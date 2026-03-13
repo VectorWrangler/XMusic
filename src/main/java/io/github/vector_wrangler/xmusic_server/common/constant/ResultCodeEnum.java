@@ -30,6 +30,7 @@ public enum ResultCodeEnum {
     USER_NOT_EXIST(2001, "用户不存在"),
     USER_PASSWORD_ERROR(2002, "用户名或密码错误"),
     USER_TOKEN_EXPIRED(2003, "登录令牌已过期，请重新登录"),
+    MAIL_SEND_ERROR(2004, "邮件发送失败"),
 
     // ========== 歌曲模块专属 ==========
     SONG_NOT_EXIST(3001, "歌曲不存在"),

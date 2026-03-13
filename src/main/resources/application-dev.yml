@@ -1,3 +1,28 @@
 spring:
-  datasource: jdbc:mysql://localhost:3306/
-  username: xmusic_user
+  datasource:
+    url: jdbc:mysql://localhost:3306/
+    username: xmusic_user
+    password: xmusic123
+  mail:
+    host: smtp.163.com
+    port: 465
+    username: garyliu_dev@163.com
+    password: HYrRrbSSPenYkDZ2
+    from: garyliu_dev@163.com
+    from-name: XMusic
+    default-encoding: UTF-8
+    protocol: smtp
+    properties:
+      mail:
+        smtp:
+          auth: true  # 保留认证
+          starttls:
+            enable: false  # 关闭STARTTLS（465端口不需要，这是之前的坑！）
+          ssl:
+            enable: true  # 开启SSL加密（核心）
+          socketFactory:
+            class: javax.net.ssl.SSLSocketFactory  # SSL工厂类
+          # 超时配置（避免连接超时）
+          connectiontimeout: 10000
+          timeout: 10000
+          writetimeout: 10000
