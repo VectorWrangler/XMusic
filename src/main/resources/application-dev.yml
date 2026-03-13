@@ -1,0 +1,3 @@
+spring:
+  datasource: jdbc:mysql://localhost:3306/
+  username: xmusic_user
