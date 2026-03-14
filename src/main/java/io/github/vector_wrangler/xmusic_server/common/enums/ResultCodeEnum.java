@@ -1,4 +1,4 @@
-package io.github.vector_wrangler.xmusic_server.common.constant;
+package io.github.vector_wrangler.xmusic_server.common.enums;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Getter;
@@ -22,15 +22,19 @@ public enum ResultCodeEnum {
 
     // ========== 业务异常 ==========
     BUSINESS_ERROR(1001, "业务逻辑异常"),
-    PARAM_ERROR(1002, "请求参数错误"),
+    INVALID_PARAMETER(1002, "请求参数无效"),
     PERMISSION_ERROR(1003, "权限不足，无法操作"),
     RESOURCE_NOT_FOUND(1004, "请求资源不存在"),
+    TOO_FREQUENT_REQUEST(1005, "请求过于频繁，请稍后再试"),
 
     // ========== 用户模块专属 ==========
     USER_NOT_EXIST(2001, "用户不存在"),
-    USER_PASSWORD_ERROR(2002, "用户名或密码错误"),
-    USER_TOKEN_EXPIRED(2003, "登录令牌已过期，请重新登录"),
-    MAIL_SEND_ERROR(2004, "邮件发送失败"),
+    USER_ALREADY_EXIST(2002, "用户已存在"),
+    MAIL_ALREADY_EXIST(2003, "邮箱已存在"),
+    USER_CODE_ERROR(2004, "验证码错误或已过期"),
+    USER_PASSWORD_ERROR(2005, "用户名或密码错误"),
+    USER_TOKEN_EXPIRED(2006, "登录令牌已过期，请重新登录"),
+    MAIL_SEND_ERROR(2007, "邮件发送失败"),
 
     // ========== 歌曲模块专属 ==========
     SONG_NOT_EXIST(3001, "歌曲不存在"),

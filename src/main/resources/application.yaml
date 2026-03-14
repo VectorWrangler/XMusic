@@ -3,3 +3,10 @@ spring:
     name: XMusicServer
   profiles:
     active: dev
+app:
+  username-prefix: Xid_
+  init-username-length: 10
+  nickname:
+    adjectives: "节奏,旋律,音符,摇滚,爵士,古典,流行,民谣"
+    nouns: "歌者,乐手,听众,粉丝,制作人,吉他手,鼓手,音乐家"
+    emojis: "🎵,🎶,🎸,🎹,🥁,🎤,🎧,❤️"

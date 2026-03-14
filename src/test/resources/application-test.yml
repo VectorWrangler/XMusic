@@ -1,0 +1,4 @@
+spring:
+  application:
+    username-prefix: "Test_"
+    init-username-length: 8

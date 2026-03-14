@@ -11,10 +11,4 @@ import lombok.RequiredArgsConstructor;
 public class BaseException extends RuntimeException {
     private final int code;
     private final String message;
-
-    public BaseException(int code, String message, Throwable cause) {
-        super(message, cause);
-        this.code = code;
-        this.message = message;
-    }
 }

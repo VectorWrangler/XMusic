@@ -1,6 +1,6 @@
 package io.github.vector_wrangler.xmusic_server.common;
 
-import io.github.vector_wrangler.xmusic_server.common.constant.ResultCodeEnum;
+import io.github.vector_wrangler.xmusic_server.common.enums.ResultCodeEnum;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 

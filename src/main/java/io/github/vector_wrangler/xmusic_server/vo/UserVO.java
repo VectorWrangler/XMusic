@@ -4,7 +4,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 
 /**
  *
- * @param userId
+ * @param id
  * @param username
  * @param nickname
  * @param role
@@ -17,7 +17,7 @@ public record UserVO(
                 example = "1001",
                 requiredMode = Schema.RequiredMode.REQUIRED // 标记为必返字段
         )
-        Integer userId,
+        Integer id,
 
         @Schema(
                 description = "用户登录名（唯一不可修改）",
@@ -35,8 +35,8 @@ public record UserVO(
 
         @Schema(
                 description = "用户角色（用于前端权限控制）",
-                example = "USER",
-                allowableValues = {"USER", "ADMIN", "VIP"}, // 限定可选值
+                example = "user",
+                allowableValues = {"user", "admin"}, // 限定可选值
                 requiredMode = Schema.RequiredMode.REQUIRED
         )
         String role,
