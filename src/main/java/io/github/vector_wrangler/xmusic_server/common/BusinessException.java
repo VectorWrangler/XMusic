@@ -1,4 +1,4 @@
-package io.github.vector_wrangler.xmusic_server.common.exception;
+package io.github.vector_wrangler.xmusic_server.common;
 
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
@@ -8,7 +8,7 @@ import lombok.RequiredArgsConstructor;
  */
 @Getter
 @RequiredArgsConstructor
-public class BaseException extends RuntimeException {
+public class BusinessException extends RuntimeException {
     private final int code;
     private final String message;
 }

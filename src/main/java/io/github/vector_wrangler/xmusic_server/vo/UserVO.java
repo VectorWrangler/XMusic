@@ -2,6 +2,8 @@ package io.github.vector_wrangler.xmusic_server.vo;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 
+import java.time.LocalDateTime;
+
 /**
  *
  * @param id
@@ -17,7 +19,7 @@ public record UserVO(
                 example = "1001",
                 requiredMode = Schema.RequiredMode.REQUIRED // 标记为必返字段
         )
-        Integer id,
+        Long id,
 
         @Schema(
                 description = "用户登录名（唯一不可修改）",
@@ -46,7 +48,15 @@ public record UserVO(
                 example = "https://xmusic.com/avatar/default_1001.jpg",
                 requiredMode = Schema.RequiredMode.NOT_REQUIRED // 非必返字段
         )
-        String avatarUrl
+        String avatarUrl,
+
+        @Schema(
+                description = "最后登录时间",
+                example = "2024-01-15 10:30:00",
+                requiredMode = Schema.RequiredMode.NOT_REQUIRED
+        )
+        LocalDateTime lastLoginTime
+
 ) {
 
 }

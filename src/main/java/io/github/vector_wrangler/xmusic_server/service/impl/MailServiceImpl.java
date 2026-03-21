@@ -1,6 +1,6 @@
 package io.github.vector_wrangler.xmusic_server.service.impl;
 
-import io.github.vector_wrangler.xmusic_server.common.exception.MailSendException;
+import io.github.vector_wrangler.xmusic_server.utils.BusinessExceptionFactory;
 import io.github.vector_wrangler.xmusic_server.service.MailService;
 import jakarta.mail.MessagingException;
 import jakarta.mail.internet.InternetAddress;
@@ -46,7 +46,7 @@ public class MailServiceImpl implements MailService {
 
             javaMailSender.send(message);
         } catch (MessagingException | UnsupportedEncodingException e) {
-            throw new MailSendException();
+            throw BusinessExceptionFactory.mailSendError(e.getMessage());
         }
     }
 }

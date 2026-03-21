@@ -18,7 +18,7 @@ public class User {
      * 用户唯一ID
      */
     @TableId(type = IdType.AUTO)
-    private Integer id;
+    private Long id;
 
     /**
      * 用户名（登录用）

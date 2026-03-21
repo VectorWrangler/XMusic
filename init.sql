@@ -25,25 +25,27 @@ CREATE TABLE IF NOT EXISTS `user`
 ) ENGINE = InnoDB
   DEFAULT CHARSET = utf8mb4 COMMENT = '用户信息表';
 
+--
+
 -- 2. 用户信息表
-CREATE TABLE IF NOT EXISTS `user_profile`
-(
-    `id`          INT AUTO_INCREMENT PRIMARY KEY COMMENT '资料ID',
-    `user_id`     INT NOT NULL COMMENT '关联用户ID',
-    `birthday`    DATE         DEFAULT NULL COMMENT '生日',
-    `school`      VARCHAR(60)  DEFAULT NULL COMMENT '学校/院校',
-    `province`    VARCHAR(20)  DEFAULT NULL COMMENT '省份（如广东省）',
-    `city`        VARCHAR(20)  DEFAULT NULL COMMENT '城市（如深圳市）',
-    `district`    VARCHAR(20)  DEFAULT NULL COMMENT '区县（如南山区）',
-    `signature`   VARCHAR(255) DEFAULT NULL COMMENT '个性签名',
-    `gender`      TINYINT      DEFAULT 0 COMMENT '性别：0-未知，1-男，2-女',
-    `phone`       VARCHAR(20)  DEFAULT NULL COMMENT '手机号（可选）',
-    `hobby`       VARCHAR(255) DEFAULT NULL COMMENT '兴趣爱好（逗号分隔，如：听歌,跑步,看书）',
-    `create_time` DATETIME     DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
-    `update_time` DATETIME     DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
-    -- 外键约束（保证数据一致性）
-    CONSTRAINT `fk_profile_user_id` FOREIGN KEY (`user_id`) REFERENCES `user` (`id`) ON DELETE CASCADE,
-    -- 唯一索引：一个用户只能有一条资料
-    UNIQUE INDEX `idx_user_id` (`user_id`)
-) ENGINE = InnoDB
-  DEFAULT CHARSET = utf8mb4 COMMENT = '用户个人资料扩展表';
+# CREATE TABLE IF NOT EXISTS `user_profile`
+# (
+#     `id`          INT AUTO_INCREMENT PRIMARY KEY COMMENT '资料ID',
+#     `user_id`     INT NOT NULL COMMENT '关联用户ID',
+#     `birthday`    DATE         DEFAULT NULL COMMENT '生日',
+#     `school`      VARCHAR(60)  DEFAULT NULL COMMENT '学校/院校',
+#     `province`    VARCHAR(20)  DEFAULT NULL COMMENT '省份（如广东省）',
+#     `city`        VARCHAR(20)  DEFAULT NULL COMMENT '城市（如深圳市）',
+#     `district`    VARCHAR(20)  DEFAULT NULL COMMENT '区县（如南山区）',
+#     `signature`   VARCHAR(255) DEFAULT NULL COMMENT '个性签名',
+#     `gender`      TINYINT      DEFAULT 0 COMMENT '性别：0-未知，1-男，2-女',
+#     `phone`       VARCHAR(20)  DEFAULT NULL COMMENT '手机号（可选）',
+#     `hobby`       VARCHAR(255) DEFAULT NULL COMMENT '兴趣爱好（逗号分隔，如：听歌,跑步,看书）',
+#     `create_time` DATETIME     DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+#     `update_time` DATETIME     DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+#     -- 外键约束（保证数据一致性）
+#     CONSTRAINT `fk_profile_user_id` FOREIGN KEY (`user_id`) REFERENCES `user` (`id`) ON DELETE CASCADE,
+#     -- 唯一索引：一个用户只能有一条资料
+#     UNIQUE INDEX `idx_user_id` (`user_id`)
+# ) ENGINE = InnoDB
+#   DEFAULT CHARSET = utf8mb4 COMMENT = '用户个人资料扩展表';
