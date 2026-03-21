@@ -1,4 +1,4 @@
-package io.github.vector_wrangler.xmusic_server.common.util;
+package io.github.vector_wrangler.xmusic_server.utils;
 
 import jakarta.annotation.PostConstruct;
 import org.springframework.beans.factory.annotation.Value;

@@ -1,4 +1,4 @@
-package io.github.vector_wrangler.xmusic_server.common.util;
+package io.github.vector_wrangler.xmusic_server.utils;
 
 import io.github.vector_wrangler.xmusic_server.service.UserService;
 import lombok.RequiredArgsConstructor;

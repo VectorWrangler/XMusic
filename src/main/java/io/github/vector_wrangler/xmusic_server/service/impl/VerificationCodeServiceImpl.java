@@ -1,72 +1,131 @@
 package io.github.vector_wrangler.xmusic_server.service.impl;
 
-import io.github.vector_wrangler.xmusic_server.common.AppConstants;
-import io.github.vector_wrangler.xmusic_server.common.exception.CodeVerifyException;
-import io.github.vector_wrangler.xmusic_server.common.exception.TooFrequentRequestException;
+import io.github.vector_wrangler.xmusic_server.common.BusinessException;
+import io.github.vector_wrangler.xmusic_server.common.RedisKeys;
+import io.github.vector_wrangler.xmusic_server.common.enums.VerifyCodeTypeEnum;
+import io.github.vector_wrangler.xmusic_server.utils.BusinessExceptionFactory;
+import io.github.vector_wrangler.xmusic_server.dto.AuthCodeReqDTO;
 import io.github.vector_wrangler.xmusic_server.dto.VerifyCodeDTO;
+import io.github.vector_wrangler.xmusic_server.service.MailService;
 import io.github.vector_wrangler.xmusic_server.service.VerificationCodeService;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.jspecify.annotations.NonNull;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 
-import java.util.Date;
+import java.security.SecureRandom;
+import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
+import java.util.HashMap;
 import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.TimeUnit;
 
+@Slf4j
 @Service
+@RequiredArgsConstructor
 public class VerificationCodeServiceImpl implements VerificationCodeService {
+    private final StringRedisTemplate redisTemplate;
+    private final MailService mailService;
 
-    // 使用 ConcurrentHashMap 保证线程安全
-    private static final Map<String, Date> requestTimestamps = new ConcurrentHashMap<>();
-    private static final Map<String, String> verificationCodes = new ConcurrentHashMap<>();
-    private static final Map<String, Date> expirationDates = new ConcurrentHashMap<>();
+    @Value("${spring.profiles.active:dev}")
+    private String activeProfile;
+
+    // 验证码有效期：5分钟
+    private static final long CODE_EXPIRE = 5 * 60;
+
+    // 发送频率限制：1分钟
+    private static final long SEND_LIMIT = 60;
+
+    // 每日发送上限：10次
+    private static final long DAILY_LIMIT = 10;
+
+    // 验证码长度
+    private static final int CODE_LENGTH = 6;
+
+    private final SecureRandom secureRandom = new SecureRandom();
 
     @Override
-    public void checkRequestFrequency(String email) {
-        Date lastRequest = requestTimestamps.get(email);
-        if (lastRequest != null) {
-            long currentTime = System.currentTimeMillis();
-            if (currentTime - lastRequest.getTime() < AppConstants.ONE_MINUTE) {
-                throw new TooFrequentRequestException();
-            }
+    public void sendCode(@NonNull AuthCodeReqDTO codeReqDTO) throws BusinessException {
+        String email = codeReqDTO.email();
+        String type = codeReqDTO.type().name();
+
+        log.info("发送验证码：{} - {}", email, type);
+
+        // 检查发送频率
+        String lockKey = RedisKeys.getSendLockKey(email, codeReqDTO.type());
+        Boolean hasLock = redisTemplate.hasKey(lockKey);
+        if (Boolean.TRUE.equals(hasLock)) {
+            long ttl = redisTemplate.getExpire(lockKey, TimeUnit.SECONDS);
+            throw BusinessExceptionFactory.sendCodeTooFrequent((int) ttl);
+        }
+
+        // 检查每日发送次数
+        String countKey = RedisKeys.getDailyCountKey(email);
+        String countStr = redisTemplate.opsForValue().get(countKey);
+        long count = countStr == null ? 0L : Long.parseLong(countStr);
+        if (count >= DAILY_LIMIT) {
+            throw BusinessExceptionFactory.sendVarifyCodeDailyLimitExceeded(email);
+        }
+
+        // 生成验证码
+        String code = generateCode();
+
+        // 存储到Redis
+        String codeKey = RedisKeys.getVerifyCodeKey(email, codeReqDTO.type());
+        redisTemplate.opsForValue().set(codeKey, code, CODE_EXPIRE, TimeUnit.SECONDS);
+        log.info("验证码已发送并存储到redis：{} = {}", codeKey, code);
+
+        // 设置发送频率锁
+        redisTemplate.opsForValue().set(lockKey, "1", SEND_LIMIT, TimeUnit.SECONDS);
+
+        // 更新每日计数
+        long newCount = redisTemplate.opsForValue().increment(countKey, 1);
+        redisTemplate.expire(countKey, getSecondsUntilEndOfDay(), TimeUnit.SECONDS);
+        if (newCount > DAILY_LIMIT) {
+            throw BusinessExceptionFactory.sendVarifyCodeDailyLimitExceeded(email);
+        }
+
+        if (!activeProfile.equals("dev")) {
+            // 发送邮件
+            Map<String, Object> templateVariables = new HashMap<>();
+            templateVariables.put("typeTitle", codeReqDTO.type().getMailTitle());
+            templateVariables.put("code", code);
+            mailService.sendHtmlMail(email, codeReqDTO.type().getDescription(), "verification-code", templateVariables);
         }
     }
 
-    @Override
-    public void saveVerificationCode(String email, String code, Date expiration) {
-        requestTimestamps.put(email, new Date());
-        verificationCodes.put(email, code);
-        expirationDates.put(email, expiration);
-    }
 
     @Override
-    public void verifyCode(VerifyCodeDTO codeDTO) {
-        String email = codeDTO.email();
-        String inputCode = codeDTO.code();
+    public boolean verifyCode(VerifyCodeDTO verifyCodeDTO, VerifyCodeTypeEnum codeTypeEnum) throws BusinessException {
+        String email = verifyCodeDTO.email();
+        String code = verifyCodeDTO.code();
+        String key = RedisKeys.getVerifyCodeKey(email, codeTypeEnum);
+        String storedCode = redisTemplate.opsForValue().get(key);
 
-        // 1. 先获取存储的验证码信息
-        String storedCode = verificationCodes.get(email);
-        Date expiration = expirationDates.get(email);
-
-        // 2. 验证验证码是否存在或过期
-        if (storedCode == null || expiration == null || new Date().after(expiration) || !storedCode.equals(inputCode)) {
-            throw new CodeVerifyException();
+        if (code.equals(storedCode)) {
+            redisTemplate.delete(key);
+            log.info("验证码使用成功：{} - {}", email, codeTypeEnum.getMailTitle());
+            return true;
         }
-
-        // 5. 验证成功后清除验证码（一次性使用）
-        clearVerificationCode(email);
-    }
-
-    @Override
-    public String generateVerificationCode() {
-        java.security.SecureRandom random = new java.security.SecureRandom();
-        return String.format("%06d", random.nextInt(1000000)); // 改为1000000确保6位数
+        log.warn("验证码使用失败：{} - {}，输入：{}，正确：{}", email, codeTypeEnum.getMailTitle(), code, storedCode);
+        return false;
     }
 
     /**
-     * 清除验证码相关数据
+     * @return 6位随机数字验证码
      */
-    private void clearVerificationCode(String email) {
-        verificationCodes.remove(email);
-        expirationDates.remove(email);
-        // 注意：不要清除 requestTimestamps，保留发送记录用于频率检查
+    private @NonNull String generateCode() {
+        int max = (int) Math.pow(10, CODE_LENGTH);
+        return String.format("%0" + CODE_LENGTH + "d", secureRandom.nextInt(max));
     }
+
+    // 获取当天还有多少秒
+    private long getSecondsUntilEndOfDay() {
+        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime endOfDay = now.toLocalDate().plusDays(1).atStartOfDay();
+        return ChronoUnit.SECONDS.between(now, endOfDay);
+    }
+
 }

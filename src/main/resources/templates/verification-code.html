@@ -2,111 +2,218 @@
 <html xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>您的验证码</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes">
+    <title>您的XMusic验证码</title>
     <style>
+        /* 重置与全局样式 — 更适合移动设备 */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
         body {
             font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-            background-color: #f4f6f9;
+            background-color: #f2f5f9;
             margin: 0;
-            padding: 20px;
+            padding: 12px;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            line-height: 1.4;
         }
+
+
         .container {
-            max-width: 480px;
-            margin: 0 auto;
+            max-width: 440px;
+            width: 100%;
             background-color: #ffffff;
-            border-radius: 16px;
+            border-radius: 32px;
             overflow: hidden;
-            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.05);
-            border: 1px solid #e9ecf2;
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.05), 0 4px 10px rgba(0, 0, 0, 0.02);
+            transition: all 0.2s ease;
+
+            border: none;
         }
+
+
         .header {
             background-color: #4361ee;
-            padding: 32px 24px;
+            padding: 28px 20px 24px;
             text-align: center;
         }
         .header h2 {
             color: white;
             margin: 0;
             font-weight: 500;
-            font-size: 24px;
+            font-size: 22px;
+            letter-spacing: 0.3px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
         }
+
+        .header h2 span {
+            font-size: 26px;
+            line-height: 1;
+        }
+
+
         .content {
-            padding: 32px 28px;
+            padding: 28px 22px 22px;
             text-align: center;
         }
+
         .greeting {
             font-size: 16px;
+            color: #1e293b;
+            font-weight: 450;
+            margin-bottom: 8px;
+        }
+
+        .content > div:not(.code-box):not(.greeting) {
             color: #334155;
-            margin-bottom: 16px;
+            font-size: 15px;
+            margin-bottom: 18px;
         }
+
+
         .code-box {
-            background-color: #f1f5f9;
-            border-radius: 20px;
-            padding: 28px 20px;
-            margin: 20px 0 24px;
-            border: 1px dashed #94a3b8;
+            background-color: #f8fafd;
+            border-radius: 28px;
+            padding: 22px 16px;
+            margin: 18px 0 22px;
+
+            box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.02), 0 2px 4px rgba(0, 0, 0, 0.02);
+            border: none;
         }
+
         .code-label {
-            font-size: 14px;
-            color: #64748b;
+            font-size: 13px;
+            font-weight: 500;
+            color: #5b6e8c;
             margin-bottom: 8px;
             text-transform: uppercase;
-            letter-spacing: 1px;
+            letter-spacing: 1.5px;
         }
+
         .code {
-            font-size: 48px;
+            font-size: 44px;
             font-weight: 700;
-            font-family: 'Courier New', monospace;
-            letter-spacing: 8px;
-            color: #0f172a;
-            margin: 8px 0;
+            font-family: 'Courier New', 'SF Mono', monospace;
+            letter-spacing: 6px;
+            color: #0b1e42;
+            margin: 4px 0 8px;
+            word-break: break-word;
+            line-height: 1.2;
         }
+
         .hint {
-            font-size: 14px;
-            color: #475569;
-            background-color: #ffffff;
-            padding: 8px 16px;
-            border-radius: 40px;
+            font-size: 13px;
+            color: #3f5a7a;
+            background-color: #eef3fc;
+            padding: 6px 18px;
+            border-radius: 50px;
             display: inline-block;
-            margin-top: 12px;
+            margin-top: 8px;
+            font-weight: 450;
+            border: none;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.02);
         }
-        .footer {
-            background-color: #f8fafc;
-            padding: 20px 28px;
+
+        .warning-note {
+            color: #63748c;
+            font-size: 13px;
+            margin-top: 20px;
+            padding-top: 6px;
+            border-top: 1px solid #eef2f6;
+            display: inline-block;
+            width: 100%;
             text-align: center;
-            border-top: 1px solid #e2e8f0;
-            font-size: 12px;
-            color: #64748b;
         }
+
+        .footer {
+            background-color: #fafcff;
+            padding: 20px 22px;
+            text-align: center;
+            font-size: 12px;
+            color: #62748c;
+            border-top: 1px solid #ecf1f7;
+        }
+        .footer div:first-child {
+            margin-bottom: 6px;
+        }
+
+        @media (max-width: 380px) {
+            body { padding: 8px; }
+            .container { border-radius: 28px; }
+            .header { padding: 22px 16px; }
+            .header h2 { font-size: 20px; }
+            .code { font-size: 38px; letter-spacing: 4px; }
+            .content { padding: 22px 16px; }
+        }
+
     </style>
 </head>
 <body>
 <div class="container">
+    <!-- 头部：根据场景动态显示标题 -->
     <div class="header">
-        <h2>✉️ 安全验证</h2>
+        <h2>
+            <span>✉️</span>
+            <!-- 根据传入的 type 变量动态显示标题 -->
+            <span th:text="${typeTitle} ?: 'XMusic 安全验证'">XMusic 安全验证</span>
+        </h2>
     </div>
 
     <div class="content">
         <div class="greeting">您好，</div>
-        <div>您正在进行安全验证，本次验证码为：</div>
+        <!-- 根据场景动态显示操作提示，例如“正在进行注册验证”等 -->
+        <div th:text="${operationHint} ?: '您正在进行安全验证，本次验证码为：'">您正在进行安全验证，本次验证码为：</div>
 
         <div class="code-box">
             <div class="code-label">验证码</div>
-            <!-- 只使用 code 变量 -->
-            <div class="code" th:text="${code}">test</div>
+            <div class="code" th:text="${code}">123456</div>
             <div class="hint">5分钟内有效，请勿泄露</div>
         </div>
 
-        <div style="color: #64748b; font-size: 13px; margin-top: 16px;">
+        <div class="warning-note">
             ⚠️ 若非本人操作，请忽略此邮件
         </div>
     </div>
 
     <div class="footer">
         <div>此邮件由系统自动发送，请勿回复</div>
-        <div style="margin-top: 8px;">&copy; 2026 XMusic</div>
+        <div>&copy; 2026 XMusic</div>
     </div>
 </div>
+
+<!--
+说明：
+- 此模板期望接收两个动态变量：
+   1. code: 验证码字符串
+   2. type: 字符串，可选值为 REGISTER, RESET_PASSWORD, LOGIN，或其他
+- 在服务端（Java）中，请根据现有代码逻辑预先计算出 typeTitle 和 operationHint，例如：
+   switch (type) {
+       case "REGISTER":
+           typeTitle = "XMusic 注册验证码";
+           operationHint = "您正在注册 XMusic 账号，验证码为：";
+           break;
+       case "RESET_PASSWORD":
+           typeTitle = "XMusic 重置密码验证码";
+           operationHint = "您正在重置密码，验证码为：";
+           break;
+       case "LOGIN":
+           typeTitle = "XMusic 登录验证码";
+           operationHint = "您正在尝试登录 XMusic，验证码为：";
+           break;
+       default:
+           typeTitle = "XMusic 验证码";
+           operationHint = "您正在进行安全验证，本次验证码为：";
+   }
+- 然后将 typeTitle 和 operationHint 连同 code 一同传递给模板。
+-->
 </body>
 </html>

@@ -2,7 +2,6 @@ package io.github.vector_wrangler.xmusic_server.service;
 
 import lombok.RequiredArgsConstructor;
 import org.junit.jupiter.api.Test;
-import io.github.vector_wrangler.xmusic_server.common.exception.MailSendException;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.TestConstructor;
 
