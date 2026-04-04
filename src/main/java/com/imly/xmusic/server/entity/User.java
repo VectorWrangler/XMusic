@@ -1,0 +1,51 @@
+package com.imly.xmusic.server.entity;
+
+import com.baomidou.mybatisplus.annotation.IdType;
+import com.baomidou.mybatisplus.annotation.TableField;
+import com.baomidou.mybatisplus.annotation.TableId;
+import com.baomidou.mybatisplus.annotation.TableName;
+import lombok.Data;
+import java.time.LocalDateTime;
+import java.util.List;
+
+@Data
+@TableName("\"user\"")
+public class User {
+
+    @TableId(type = IdType.AUTO)
+    private Long id;
+
+    private String username;
+
+    private String password;
+
+    private String nickname;
+
+    private String avatarUrl;
+
+    private String status;
+
+    private String email;
+
+    private String qqOpenid;
+
+    private String loginType;
+
+    private LocalDateTime registerTime;
+
+    private LocalDateTime updateTime;
+
+    private LocalDateTime lastLoginTime;
+
+    private String banReason;
+
+    private LocalDateTime banEndTime;
+
+    // 非数据库字段 - 用户角色列表
+    @TableField(exist = false)
+    private List<Role> roles;
+
+    // 非数据库字段 - 用户角色代码列表
+    @TableField(exist = false)
+    private List<String> roleCodes;
+}

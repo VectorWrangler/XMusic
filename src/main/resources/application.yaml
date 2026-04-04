@@ -10,3 +10,10 @@ app:
     adjectives: "节奏,旋律,音符,摇滚,爵士,古典,流行,民谣"
     nouns: "歌者,乐手,听众,粉丝,制作人,吉他手,鼓手,音乐家"
     emojis: "🎵,🎶,🎸,🎹,🥁,🎤,🎧,❤️"
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+  global-config:
+    db-config:
+      id-type: auto

@@ -1,6 +1,6 @@
 spring:
   datasource:
-    url: jdbc:mysql://localhost:3306/xmusic
+    url: jdbc:postgresql://localhost:5432/xmusic
     username: xmusic_user
     password: xmusic123
   mail:
@@ -36,14 +36,16 @@ spring:
           max-active: 8  # 最大连接数
           max-idle: 8    # 最大空闲连接
           min-idle: 0    # 最小空闲连接
-  mvc:
-    favicon:
-      enabled: false
+
+logging:
+  level:
+    org.springframework.security: DEBUG
+    org.springframework.security.authentication: DEBUG
 
 jwt:
   secret: "stObGIsUwdiRe9l7OUrQORQB9sQEhnGR"
-  # 七天
-  expiration: 604800000
+  access-token-expiration: 900000      # Access Token 有效期：15分钟（毫秒）
+  refresh-token-expiration: 604800000  # Refresh Token 有效期：7天（毫秒）
 
 aws:
   s3:
@@ -52,6 +54,7 @@ aws:
     access-key: xmusic
     secret-key: xmusic_123
     bucket: xmusic
+    path-style-access: true
 
 cors:
   allowed-origin-patterns:
