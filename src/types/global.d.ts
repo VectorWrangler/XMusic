@@ -1,17 +1,17 @@
 import type {
-  LoadingBarInst,
+  LoadingBarApi,
+  NotificationApi,
   MessageApi,
   DialogApi,
-  NotificationApi,
   ModalApi,
 } from 'naive-ui'
 
 declare global {
   interface Window {
-    $loadingBar: LoadingBarInst
+    $loadingBar: LoadingBarApi
+    $notification: NotificationApi
     $message: MessageApi
     $dialog: DialogApi
-    $notification: NotificationApi
     $modal: ModalApi
   }
 }

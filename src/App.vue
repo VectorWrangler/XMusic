@@ -1,5 +1,11 @@
-<script setup lang="ts"></script>
+<script setup lang="ts">
+import Provider from '@/components/global/Provider.vue'
+</script>
 
-<template></template>
+<template>
+  <Provider>
+    <router-view/>
+  </Provider>
+</template>
 
 <style scoped></style>

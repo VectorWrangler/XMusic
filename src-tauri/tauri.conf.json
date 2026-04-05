@@ -14,8 +14,11 @@
       {
         "label": "main",
         "title": "XMusic",
-        "width": 1280,
-        "height": 720
+        "width": 1200,
+        "height": 800,
+        "minWidth": 950,
+        "minHeight": 450,
+        "decorations": false
       }
     ],
     "security": {
@@ -23,7 +26,7 @@
         "enable": true,
         "scope": ["**"]
       },
-      "csp": null
+      "csp": "default-src 'self' asset: http://asset.localhost; script-src 'self' 'unsafe-eval' asset: http://asset.localhost; style-src 'self' 'unsafe-inline' asset: http://asset.localhost; img-src 'self' asset: http://asset.localhost; media-src 'self' asset: http://asset.localhost;"
     }
   },
   "bundle": {

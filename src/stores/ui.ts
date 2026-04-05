@@ -1,0 +1,27 @@
+import { defineStore } from 'pinia'
+import { SetupStoreId } from '@/enum'
+
+export const useUIStore = defineStore(SetupStoreId.UI, () => {
+  // state
+  /** 菜单折叠状态 */
+  const menuCollapsed = ref<boolean>(false)
+  /** 全屏播放器 */
+  const showFullPlayer = ref<boolean>(false)
+  /** 播放列表状态 */
+  const playListShow = ref<boolean>(false)
+  /** 搜索框状态 */
+  const searchFocus = ref<boolean>(false)
+  /** 搜索框输入值 */
+  const searchInputValue = ref<string>('')
+  // getters
+
+  return {
+    // state
+    menuCollapsed,
+    showFullPlayer,
+    playListShow,
+    searchFocus,
+    searchInputValue,
+    // getters
+  }
+})

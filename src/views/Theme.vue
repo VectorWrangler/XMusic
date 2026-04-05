@@ -1,0 +1,237 @@
+<script setup lang="ts">
+import { useThemeStore } from '@/stores'
+import themeColor from '@/assets/themeColor.json'
+import { ThemeColorType } from '@/types/color'
+import SvgIcon from '@/components/global/SvgIcon.vue'
+
+const themeStore = useThemeStore()
+
+const isCustomBackground = themeStore.isCustomBackground
+
+// 主题色数据
+const themeColors = themeColor as Record<
+  string,
+  { label: string; name: string; color: string }
+>
+
+// 选择颜色
+const selectColor = (key: ThemeColorType) => {
+  themeStore.themeColorType = key
+}
+</script>
+
+<template>
+  <n-scrollbar class="theme">
+    <n-h1 style="margin: 0; font-weight: bold">个性主题</n-h1>
+    <div class="config-section">
+      <n-card class="set-item">
+        <div class="label">
+          <n-text class="name">全局着色</n-text>
+          <n-text class="tip" :depth="3">将主题色应用至所有元素</n-text>
+        </div>
+        <n-switch
+          v-model:value="themeStore.themeGlobalColor"
+          :disabled="isCustomBackground"
+        />
+      </n-card>
+      <n-card class="set-item">
+        <div class="label">
+          <n-text class="name">动态颜色</n-text>
+          <n-text class="tip" :depth="3">主题色跟随当前歌曲封面</n-text>
+        </div>
+        <n-switch
+          v-model:value="themeStore.themeFollowCover"
+          :disabled="isCustomBackground"
+        />
+      </n-card>
+      <n-card class="set-item">
+        <div class="label">
+          <n-text class="name">自定义背景</n-text>
+          <n-text class="tip" :depth="3">支持图片或视频（50MB以内）</n-text>
+        </div>
+        <div class="bg-actions">
+          <n-button v-if="isCustomBackground" size="small" type="error" strong secondary>
+            取消
+          </n-button>
+          <n-button size="small" type="primary" strong secondary>
+            {{ isCustomBackground ? '更换' : '选择文件' }}
+          </n-button>
+          <input
+            ref="fileInputRef"
+            type="file"
+            accept="image/*, video/*"
+            style="display: none"
+          />
+        </div>
+      </n-card>
+    </div>
+    <!--纯色模式：选择主题色-->
+    <div
+      v-if="!isCustomBackground"
+      class="color-section"
+      :class="{ disable: themeStore.themeFollowCover }"
+    >
+      <n-text class="section-title" :depth="2">选择主题色</n-text>
+      <div class="color-grid">
+        <div
+          v-for="(colorData, key) in themeColors"
+          :key="key"
+          class="color-item"
+          :class="{
+            active: themeStore.themeColorType === key && !themeStore.themeFollowCover,
+          }"
+          :style="{
+            '--color':
+              key === 'custom' ? themeStore.themeCustomColor || '#888' : colorData.color,
+          }"
+          :title="colorData.name"
+          @click="
+            !themeStore.themeFollowCover &&
+            key !== 'custom' &&
+            selectColor(key as ThemeColorType)
+          "
+        >
+          <!--普通颜色-->
+          <template v-if="key !== 'custom'">
+            <div class="color-circle">
+              <Transition name="fade">
+                <SvgIcon
+                  v-if="themeStore.themeColorType === key && !themeStore.themeFollowCover"
+                  :size="20"
+                  name="Check"
+                />
+              </Transition>
+            </div>
+            <n-text class="color-name" :depth="2">{{ colorData.name }}</n-text>
+          </template>
+          <!--自定义颜色-->
+          <template v-else>
+            <div class="color-circle custom-trigger">
+              <SvgIcon
+                v-if="
+                  themeStore.themeColorType === 'custom' && !themeStore.themeFollowCover
+                "
+                name="Check"
+                :size="16"
+              />
+              <div class="color-picker-overlay">
+                <n-color-picker
+                  v-model:value="themeStore.themeCustomColor"
+                  :show-alpha="false"
+                  :modes="['hex']"
+                  placement="top"
+                  :disabled="themeStore.themeFollowCover"
+                  @update:show="(show: boolean) => show && selectColor('custom')"
+                />
+              </div>
+            </div>
+            <n-text class="color-name" :depth="2">{{ colorData.name }}</n-text>
+          </template>
+        </div>
+      </div>
+    </div>
+    <!--自定义背景：背景配置-->
+    <div v-else class="config-section"></div>
+  </n-scrollbar>
+</template>
+
+<style scoped lang="scss">
+.config-section {
+  margin: 16px 0;
+  display: flex;
+  flex-direction: row;
+  gap: 16px;
+  .set-item {
+    border-radius: 8px;
+    :deep(.n-card-content) {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .label {
+      display: flex;
+      flex-direction: column;
+      .name {
+        font-size: 14px;
+      }
+      .tip {
+        font-size: 12px;
+        margin-top: 2px;
+      }
+    }
+    .bg-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+  }
+}
+.color-section {
+  transition: opacity 0.3s ease;
+  &.disable {
+    opacity: 0.4;
+    pointer-events: none;
+  }
+  .section-title {
+    display: block;
+    font-size: 13px;
+    margin-bottom: 12px;
+  }
+  .color-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(60px, 1fr));
+    gap: 12px;
+    .color-item {
+      border-radius: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      padding: 8px;
+      cursor: pointer;
+      transition:
+        background-color 0.3s ease,
+        box-shadow 0.3s ease;
+      &:hover {
+        background-color: rgba(var(--primary), 0.08);
+      }
+      &.active {
+        background-color: rgba(var(--primary), 0.12);
+        .color-circle {
+          box-shadow: 0 0 0 3px rgba(var(--primary), 0.3);
+        }
+      }
+      .color-circle {
+        position: relative;
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        background-color: var(--color);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: background-color 0.3s ease;
+        color: #fff;
+        &.custom-trigger {
+          cursor: pointer;
+          overflow: hidden;
+          .color-picker-overlay {
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0;
+            cursor: pointer;
+          }
+        }
+      }
+      .color-name {
+        font-size: 12px;
+        text-align: center;
+      }
+    }
+  }
+}
+</style>
