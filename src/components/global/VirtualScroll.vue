@@ -433,7 +433,7 @@ onMounted(() => {
           <!-- 单条列表项：绝对定位+位移实现虚拟占位 -->
           <div
             v-for="(item, index) in visibleItems"
-            :key="getItemKey(item, actualStartIndex + index)"
+            :key="getItemKey?.(item, actualStartIndex + index)"
             ref="itemRefs"
             class="virtual-item"
             :data-index="actualStartIndex + index"

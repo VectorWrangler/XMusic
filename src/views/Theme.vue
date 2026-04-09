@@ -1,10 +1,19 @@
 <script setup lang="ts">
-import { useThemeStore } from '@/stores'
+import { usePlayStore, useThemeStore } from '@/stores'
 import themeColor from '@/assets/themeColor.json'
 import { ThemeColorType } from '@/types/color'
 import SvgIcon from '@/components/global/SvgIcon.vue'
+import { getCoverColor, getCoverColorData } from '@/utils/color'
+import { useDataStore } from '@/stores/data'
+import { useBlobURLManager } from '@/core/resource/BlobURLManager'
+import { LocalforageKeys } from '@/enum'
 
 const themeStore = useThemeStore()
+const playStore = usePlayStore()
+const dataStore = useDataStore()
+const blobURLManager = useBlobURLManager()
+
+const fileInputRef = ref<HTMLInputElement | null>(null)
 
 const isCustomBackground = themeStore.isCustomBackground
 
@@ -17,6 +26,90 @@ const themeColors = themeColor as Record<
 // 选择颜色
 const selectColor = (key: ThemeColorType) => {
   themeStore.themeColorType = key
+}
+
+// 全局着色更改
+const themeGlobalColorChange = (val: boolean) => {
+  if (val) getCoverColor(playStore.songCover as string)
+}
+
+// 选择背景图
+const selectBackgroundImage = () => {
+  fileInputRef.value?.click()
+}
+
+// 处理文件选择
+const handleFileSelect = async (event: Event) => {
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0]
+  if (!file) return
+  // 检查文件大小（限制50M）
+  const maxSize = 50 * 1024 * 1024
+  if (file.size > maxSize) {
+    window.$message.error('文件大小不能超过50MB')
+    input.value = ''
+    return
+  }
+  // 检查文件类型
+  const isVideo = file.type.startsWith('video/')
+  const isImage = file.type.startsWith('image/')
+  if (!isVideo && !isImage) {
+    window.$message.error('请选择图片或适配文件')
+    input.value = ''
+    return
+  }
+  try {
+    await dataStore.saveBackgroundImage(file)
+    // 生成 Blob URL
+    const arrayBuffer = await file.arrayBuffer()
+    // 强制清理旧的 URL，确保生成新的
+    blobURLManager.revokeBlobURL(LocalforageKeys.BG_Image)
+    const url = blobURLManager.createBlobURL(
+      arrayBuffer,
+      file.type,
+      LocalforageKeys.BG_Image,
+    )
+
+    if (isImage) {
+      // 提取图片主色
+      const image = new Image()
+      image.src = url
+      await new Promise((resolve) => (image.onload = resolve))
+      const colorData = getCoverColorData(image)
+      image.remove()
+      // 保存提取的主色
+      if (colorData?.main) {
+        const { r, g, b } = colorData.main
+        themeStore.backgroundConfig.themeColor = `#${r.toString(16).padStart(2, '0')}${g.toString(16).padStart(2, '0')}${b.toString(16).padStart(2, '0')}`
+      }
+      themeStore.themeBackgroundMode = 'image'
+    } else {
+      themeStore.themeBackgroundMode = 'video'
+    }
+    // 切换模式
+    themeStore.backgroundImgUrl = url
+    themeStore.themeFollowCover = false
+    themeStore.themeGlobalColor = true
+    window.$message.success('背景设置成功')
+  } catch (error) {
+    console.error('Error setting background:', error)
+    window.$message.error('背景设置失败')
+  }
+  input.value = ''
+}
+
+const clearBackgroundImage = async () => {
+  try {
+    await dataStore.clearBackgroundImage()
+    blobURLManager.revokeBlobURL(LocalforageKeys.BG_Image)
+    themeStore.backgroundImgUrl = null
+    themeStore.themeBackgroundMode = 'color'
+    themeStore.backgroundConfig.themeColor = null
+    window.$message.success('已恢复纯色模式')
+  } catch (error) {
+    console.error('Error clearing background image:', error)
+    window.$message.error('操作失败')
+  }
 }
 </script>
 
@@ -32,6 +125,7 @@ const selectColor = (key: ThemeColorType) => {
         <n-switch
           v-model:value="themeStore.themeGlobalColor"
           :disabled="isCustomBackground"
+          @update:value="themeGlobalColorChange"
         />
       </n-card>
       <n-card class="set-item">
@@ -50,10 +144,23 @@ const selectColor = (key: ThemeColorType) => {
           <n-text class="tip" :depth="3">支持图片或视频（50MB以内）</n-text>
         </div>
         <div class="bg-actions">
-          <n-button v-if="isCustomBackground" size="small" type="error" strong secondary>
+          <n-button
+            v-if="isCustomBackground"
+            size="small"
+            type="error"
+            strong
+            secondary
+            @click="clearBackgroundImage"
+          >
             取消
           </n-button>
-          <n-button size="small" type="primary" strong secondary>
+          <n-button
+            size="small"
+            type="primary"
+            strong
+            secondary
+            @click="selectBackgroundImage"
+          >
             {{ isCustomBackground ? '更换' : '选择文件' }}
           </n-button>
           <input
@@ -61,6 +168,7 @@ const selectColor = (key: ThemeColorType) => {
             type="file"
             accept="image/*, video/*"
             style="display: none"
+            @change="handleFileSelect"
           />
         </div>
       </n-card>
@@ -142,6 +250,7 @@ const selectColor = (key: ThemeColorType) => {
   flex-direction: row;
   gap: 16px;
   .set-item {
+    min-width: 290px;
     border-radius: 8px;
     :deep(.n-card-content) {
       display: flex;

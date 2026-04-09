@@ -12,9 +12,11 @@ export {}
 declare module 'vue' {
   export interface GlobalComponents {
     AppLayout: typeof import('./src/components/global/AppLayout.vue')['default']
+    BackgroundRender: typeof import('./src/components/AMLL/BackgroundRender.vue')['default']
     LocalMusicDirectory: typeof import('./src/components/modal/LocalMusicDirectory.vue')['default']
     LoginOrRegister: typeof import('./src/components/modal/LoginOrRegister.vue')['default']
     Logo: typeof import('./src/components/layout/Logo.vue')['default']
+    LyricPlayer: typeof import('./src/components/AMLL/LyricPlayer.vue')['default']
     Marquee: typeof import('./src/components/global/Marquee.vue')['default']
     Menu: typeof import('./src/components/layout/Menu.vue')['default']
     Nav: typeof import('./src/components/layout/Nav.vue')['default']
@@ -39,6 +41,7 @@ declare module 'vue' {
     NScrollbar: typeof import('naive-ui')['NScrollbar']
     NSwitch: typeof import('naive-ui')['NSwitch']
     NText: typeof import('naive-ui')['NText']
+    PlayerProvider: typeof import('./src/components/global/PlayerProvider.vue')['default']
     Provider: typeof import('./src/components/global/Provider.vue')['default']
     RouterLink: typeof import('vue-router')['RouterLink']
     RouterView: typeof import('vue-router')['RouterView']

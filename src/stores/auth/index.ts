@@ -1,7 +1,8 @@
 import { defineStore } from 'pinia'
-import { SetupStoreId } from '@/enum'
+import { LocalforageKeys, SetupStoreId } from '@/enum'
 import { fetchGetUserInfo, fetchLogin } from '@/api/auth'
 import { clearAuthStorage } from '@/stores/auth/shared'
+import localforage from 'localforage'
 
 export const useAuthStore = defineStore(SetupStoreId.Auth, () => {
   const authStore = useAuthStore()
@@ -40,8 +41,8 @@ export const useAuthStore = defineStore(SetupStoreId.Auth, () => {
 
   async function loginByToken(loginToken: Api.Auth.LoginToken) {
     // 存储 token
-    localStorage.setItem('accessToken', loginToken.accessToken)
-    localStorage.setItem('refreshToken', loginToken.refreshToken)
+    await localforage.setItem(LocalforageKeys.AccessToken, loginToken.accessToken)
+    await localforage.setItem(LocalforageKeys.RefreshToken, loginToken.refreshToken)
 
     // 获取用户信息
     const pass = await getUserInfo()
@@ -65,7 +66,7 @@ export const useAuthStore = defineStore(SetupStoreId.Auth, () => {
   }
 
   async function initUserInfo() {
-    const maybeToken = localStorage.getItem('accessToken')
+    const maybeToken = await localforage.getItem<string>(LocalforageKeys.AccessToken)
 
     if (maybeToken) {
       accessToken.value = maybeToken

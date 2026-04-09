@@ -65,6 +65,22 @@ export const formatFileSize = (bytes: number): string => {
 }
 
 /**
+ * 格式化数字
+ * @param num 要格式化的数字
+ * @returns 格式化后的数字字符串
+ */
+export const formatNumber = (num: number): string => {
+  if (num < 10000) {
+    return num.toString()
+  } else if (num < 100000000) {
+    return `${(num / 10000).toFixed(1)}万`
+  } else {
+    return `${(num / 100000000).toFixed(1)}亿`
+  }
+}
+
+
+/**
  * 判断当前是否在 Tauri 环境中
  * @returns boolean
  */

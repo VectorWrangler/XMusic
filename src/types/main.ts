@@ -15,22 +15,44 @@ export type CoverSize = {
 
 /** 歌曲信息 */
 export type SongType = {
+  /** 歌曲ID */
   id: number
+  /** 歌曲名称 */
   name: string
+  /** 歌手 */
   artists: MetaData[] | string
+  /** 专辑 */
   album: MetaData | string
+  /** 封面 */
   cover?: string
+  /** 封面大小 */
   coverSize?: CoverSize
-  url?: string
-  /** 本地音乐原路径 */
-  originalUrl?: string
+  /** 时长 */
   duration: number
-  free: boolean
+  /**
+   * 原曲类型
+   * 0: 未知 | 1: 原曲 | 2: 翻唱
+   */
+  originCoverType?: number
+  /** 免费或无版权
+   * 1: VIP 歌曲 | 4: 购买专辑 | 8: 非会员可免费播放低音质，会员可播放高音质及下载 */
+  free: 0 | 1 | 4 | 8
+  /** MV */
   mv: number | null
+  /** 本地路径 */
+  path?: string
+  /** 是否为云盘歌曲 */
+  isCloud?: boolean
+  /** 大小 */
   size?: number
+  /** 曲目序号 */
+  trackNumber?: number
+  /** 创建时间 */
+  createTime?: number
+  /** 更新时间 */
+  updateTime?: number
+  /** 播放量 */
   playCount?: number
-  addedAt?: number
-  lastPlayed?: number
 }
 
 /**
@@ -59,3 +81,18 @@ export interface UserDataType {
   avatarUrl?: string
   registerTime?: number
 }
+
+// sort
+export type SortField =
+  | "default"
+  | "title"
+  | "artist"
+  | "album"
+  | "trackNumber"
+  | "filename"
+  | "duration"
+  | "size"
+  | "createTime"
+  | "updateTime";
+
+export type SortOrder = "default" | "asc" | "desc";

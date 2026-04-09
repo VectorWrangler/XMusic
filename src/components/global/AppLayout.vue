@@ -2,10 +2,11 @@
 // 主内容
 import { useElementSize } from '@vueuse/core'
 import SvgIcon from '@/components/global/SvgIcon.vue'
-import { useUIStore } from '@/stores'
+import { useThemeStore, useUIStore } from '@/stores'
 import Sider from '@/components/layout/Sider.vue'
 
 const uiStore = useUIStore()
+const themeStore = useThemeStore()
 
 const contentRef = ref<HTMLElement | null>(null)
 
@@ -15,6 +16,46 @@ const { height: contentHeight } = useElementSize(contentRef)
 
 <template>
   <div id="app-layout">
+    <Transition name="fade">
+      <div
+        v-if="
+          (themeStore.themeBackgroundMode === 'image' ||
+            themeStore.themeBackgroundMode === 'video') &&
+          themeStore.backgroundImgUrl
+        "
+        :key="themeStore.backgroundImgUrl"
+        class="background-container"
+      >
+        <div
+          v-if="themeStore.themeBackgroundMode === 'image'"
+          class="background-image"
+          :style="{
+            backgroundImage: `url(${themeStore.backgroundImgUrl})`,
+            transform: `scale(${themeStore.backgroundConfig.scale})`,
+            filter: `blur(${themeStore.backgroundConfig.blur}px)`,
+          }"
+        />
+        <video
+          v-else-if="themeStore.themeBackgroundMode === 'video'"
+          class="background-image"
+          :src="themeStore.backgroundImgUrl"
+          autoplay
+          loop
+          muted
+          :style="{
+            objectFit: 'cover',
+            transform: `scale(${themeStore.backgroundConfig.scale})`,
+            filter: `blur(${themeStore.backgroundConfig.blur}px)`,
+          }"
+        />
+        <div
+          class="background-mask"
+          :style="{
+            backgroundColor: `rgba(0, 0, 0, ${themeStore.backgroundConfig.maskOpacity / 100})`,
+          }"
+        />
+      </div>
+    </Transition>
     <!-- 主框架 -->
     <n-layout id="main" has-sider>
       <!-- 侧边栏 -->
@@ -77,6 +118,36 @@ const { height: contentHeight } = useElementSize(contentRef)
   flex-direction: column;
   position: relative;
 }
+
+.background-container {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: -1;
+  pointer-events: none;
+  overflow: hidden;
+  .background-image {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    transform-origin: center center;
+  }
+  .background-mask {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+  }
+}
+
 #main {
   flex: 1;
   height: 100%;
