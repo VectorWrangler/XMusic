@@ -1,10 +1,12 @@
 package com.imly.xmusic.server.service.impl;
 
+import com.imly.xmusic.server.common.BusinessException;
 import com.imly.xmusic.server.common.RedisKeys;
 import com.imly.xmusic.server.common.enums.VerifyCodeTypeEnum;
 import com.imly.xmusic.server.common.enums.user.UserRoleEnum;
 import com.imly.xmusic.server.dto.RefreshTokenDTO;
 import com.imly.xmusic.server.dto.RegisterByMailDTO;
+import com.imly.xmusic.server.dto.admin.AdminPWDLoginDTO;
 import com.imly.xmusic.server.utils.BusinessExceptionFactory;
 import com.imly.xmusic.server.utils.JwtUtil;
 import com.imly.xmusic.server.utils.NicknameGenerator;
@@ -123,7 +125,7 @@ public class AuthServiceImpl implements AuthService {
             List<String> roleCodes = userService.getUserRoleCodes(user.getId());
             List<UserRoleEnum> userRoles = roleCodes.stream()
                     .map(UserRoleEnum::getByValue)
-                    .collect(Collectors.toList());
+                    .toList();
 
             // 生成 Access Token 和 Refresh Token
             String accessToken = jwtUtil.generateAccessToken(user.getId(), user.getUsername(), userRoles);
@@ -144,6 +146,61 @@ public class AuthServiceImpl implements AuthService {
         } catch (Exception e) {
             recordLoginFail(identifier);
             log.warn("登录失败：{}，原因：{}", identifier, e.getMessage());
+            throw BusinessExceptionFactory.loginFail();
+        }
+    }
+
+    @Override
+    public LoginVO adminLoginWithPWD(AdminPWDLoginDTO loginDTO) {
+        String username = loginDTO.userName();
+        String password = loginDTO.password();
+
+        checkLoginFail(username);
+
+        try {
+            // 1. 用户名密码认证
+            User user = loginWithUsernameAndPassword(username, password);
+
+            // 2. 获取用户角色
+            List<String> roleCodes = userService.getUserRoleCodes(user.getId());
+            List<UserRoleEnum> userRoles = roleCodes.stream()
+                    .map(UserRoleEnum::getByValue)
+                    .toList();
+
+            // 3. 管理员权限校验
+            if (!userRoles.contains(UserRoleEnum.ADMIN)) {
+                log.warn("非管理员用户尝试登录后台：{}", username);
+                throw BusinessExceptionFactory.permissionDenied("无管理员权限");
+            }
+
+            // 4. 清除失败记录
+            clearLoginFail(username);
+
+            // 5. 生成 Token
+            String accessToken = jwtUtil.generateAccessToken(user.getId(), user.getUsername(), userRoles);
+            String refreshToken = jwtUtil.generateRefreshToken(user.getId(), user.getUsername());
+
+            // 6. 存储 Refresh Token
+            storeRefreshToken(refreshToken, user.getId());
+
+            // 7. 更新最后登录时间
+            user.setLastLoginTime(LocalDateTime.now());
+            userService.updateById(user);
+
+            log.info("管理员登录成功：{}，角色：{}", username, roleCodes);
+
+            long expiresIn = accessTokenExpiration / 1000;
+            return new LoginVO(accessToken, refreshToken, expiresIn);
+
+        } catch (BusinessException e) {
+            // 业务异常直接抛出，同时记录失败次数（非认证失败类异常是否需要记录可酌情调整）
+            recordLoginFail(username);
+            log.warn("管理员登录失败（业务异常）：{}，原因：{}", username, e.getMessage());
+            throw e;
+        } catch (Exception e) {
+            // 其他未知异常包装为登录失败
+            recordLoginFail(username);
+            log.error("管理员登录异常：{}", username, e);
             throw BusinessExceptionFactory.loginFail();
         }
     }

@@ -7,7 +7,7 @@ spring:
     host: smtp.163.com
     port: 465
     username: garyliu_dev@163.com
-    password: HYrRrbSSPenYkDZ2
+    password: ${MAIL_PASSWORD}
     from: garyliu_dev@163.com
     from-name: XMusic
     default-encoding: UTF-8
@@ -52,7 +52,7 @@ aws:
     endpoint: http://localhost:9000
     region: us-east-1
     access-key: xmusic
-    secret-key: xmusic_123
+    secret-key: ${AWS_S3_SECRET_KEY}
     bucket: xmusic
     path-style-access: true
 

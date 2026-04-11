@@ -54,13 +54,13 @@ public class AuthController {
 
 
 
-    @GetMapping("/user-info")
+    @GetMapping("/userinfo")
     @Operation(summary = "获取当前登录用户信息")
     public Result<UserInfoVO> getUserInfo(){
         return Result.success(userService.getCurrentUserInfo());
     }
 
-    @PostMapping("/set-password")
+    @PostMapping("/password")
     public Result<String> setPassword() {
         return null;
     }
