@@ -26,7 +26,8 @@
         "enable": true,
         "scope": ["**"]
       },
-      "csp": "default-src 'self' asset: http://asset.localhost; script-src 'self' 'unsafe-eval' asset: http://asset.localhost; style-src 'self' 'unsafe-inline' asset: http://asset.localhost; img-src 'self' asset: http://asset.localhost; media-src 'self' asset: http://asset.localhost;"
+      "devCsp": "default-src 'self' 'unsafe-inline' 'unsafe-eval' data: asset: https://asset.localhost ws: http://localhost:* https://localhost:* http://127.0.0.1:*; connect-src 'self' ipc: http://ipc.localhost http://localhost:* https://localhost:* http://127.0.0.1:* ws://localhost:* ws://127.0.0.1:*; script-src 'self' 'unsafe-eval' 'unsafe-inline' http://localhost:* http://127.0.0.1:*; style-src 'self' 'unsafe-inline' http://localhost:* http://127.0.0.1:*; media-src 'self' http://localhost:* http://127.0.0.1:*;",
+      "csp": "default-src 'self' asset: http://asset.localhost http://localhost:* http://127.0.0.1:* ws://localhost:* ws://127.0.0.1:*; connect-src 'self' ipc: http://ipc.localhost http://localhost:* https://localhost:* http://127.0.0.1:* ws://localhost:* ws://127.0.0.1:*; script-src 'self' 'unsafe-eval' asset: http://asset.localhost http://localhost:* http://127.0.0.1:*; style-src 'self' 'unsafe-inline' asset: http://asset.localhost http://localhost:* http://127.0.0.1:*; img-src 'self' asset: http://asset.localhost http://localhost:* http://127.0.0.1:*; media-src 'self' asset: http://asset.localhost http://localhost:* http://127.0.0.1:*;"
     }
   },
   "bundle": {

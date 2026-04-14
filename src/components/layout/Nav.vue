@@ -1,16 +1,13 @@
 <script setup lang="ts">
 import router from '@/router'
 import { NLayoutHeader, NFlex, NButton, NDivider } from 'naive-ui'
-import { isTauriEnv } from '@/utils/helper'
 import type { Window } from '@tauri-apps/api/window'
 import SvgIcon from '../global/SvgIcon.vue'
 import SearchInp from '../search/SearchInp.vue'
 import User from './User.vue'
+import { isTauri } from '@/utils/env'
 
 let appWindow: Window | null = null
-
-// 检查是否是Tauri环境
-const isTauri = isTauriEnv()
 
 // 检查窗口是否已加载完毕
 const isWindowReady = ref(false)
@@ -25,7 +22,7 @@ if (isTauri) {
 
 // 窗口最小化
 const min = async () => {
-  if (!isTauriEnv || !appWindow) return
+  if (!isTauri || !appWindow) return
   await appWindow.minimize()
 }
 
@@ -34,24 +31,24 @@ const isMax = ref(false)
 
 // 更新最大化状态
 const updateMaxState = async () => {
-  if (!isTauriEnv || !appWindow) return
+  if (!isTauri || !appWindow) return
   isMax.value = await appWindow.isMaximized()
 }
 
 // 切换窗口最大化/还原状态
 const toggleWindowMaximize = async () => {
-  if (!isTauriEnv || !appWindow) return
+  if (!isTauri || !appWindow) return
   await appWindow.toggleMaximize()
   isMax.value = await appWindow.isMaximized()
 }
 
 const close = () => {
-  if (!isTauriEnv || !appWindow) return
+  if (!isTauri || !appWindow) return
   appWindow.close()
 }
 
 onMounted(() => {
-  if (!isTauriEnv || !appWindow) return
+  if (!isTauri || !appWindow) return
   // 先获取一次初始状态
   updateMaxState()
 
@@ -75,7 +72,7 @@ onMounted(() => {
     console.log('窗口聚焦')
   })
   onUnmounted(() => {
-    if (!isTauriEnv || !appWindow) return
+    if (!isTauri || !appWindow) return
     if (unlistenFn) {
       unlistenFn()
     }

@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
 import { SetupStoreId } from '@/enum'
+import { TimeFormat } from '@/composables/useTimeFormat'
 
 export const useSettingStore = defineStore(SetupStoreId.Setting, () => {
   // state
@@ -59,6 +60,28 @@ export const useSettingStore = defineStore(SetupStoreId.Setting, () => {
     video: false,
     videoDetail: false,
   })
+  /** 播放设备 */
+  const playDevice = ref<'default' | string>('default')
+  /** Web Audio 延迟策略 */
+  const audioLatencyHint = ref<'interactive' | 'playback'>('interactive')
+  /** 时间显示格式 **/
+  const timeFormat = ref<TimeFormat>('current-total')
+  /** 显示歌词条 */
+  const barLyricShow = ref<boolean>(true)
+  /** 显示歌词翻译 */
+  const showTran = ref<boolean>(true)
+  /** 显示歌词音译 */
+  const showRoma = ref<boolean>(true)
+  /** 路由动画 */
+  const routeAnimation = ref<
+    'none' | 'fade' | 'zoom' | 'slide' | 'up' | 'flow' | 'mask-left' | 'mask-top'
+  >('slide')
+  /** 是否使用 keep-alive */
+  const useKeepAlive = ref<boolean>(true)
+  /** 音频延迟手动补偿（毫秒） */
+  const audioDelayCompensation = ref<number>(0)
+  /** 进度调节吸附最近歌词 */
+  const progressAdjustLyric = ref<boolean>(false)
 
   // getters
 
@@ -72,7 +95,17 @@ export const useSettingStore = defineStore(SetupStoreId.Setting, () => {
     showSongAlbum,
     showSongDuration,
     showSongOperations,
-    hiddenCovers
+    hiddenCovers,
+    playDevice,
+    audioLatencyHint,
+    timeFormat,
+    barLyricShow,
+    showTran,
+    showRoma,
+    routeAnimation,
+    useKeepAlive,
+    audioDelayCompensation,
+    progressAdjustLyric,
 
     // getters
   }

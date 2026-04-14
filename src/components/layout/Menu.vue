@@ -4,12 +4,10 @@ import { renderIcon } from '@/utils/helper'
 import { type MenuGroupOption, type MenuInst, type MenuOption, NMenu } from 'naive-ui'
 import { RouterLink } from 'vue-router'
 import { useSettingStore, useUIStore } from '@/stores'
-import { isTauriEnv } from '@/utils/helper'
+import { isTauri } from '@/utils/env'
 
 const settingStore = useSettingStore()
 const uiStore = useUIStore()
-
-const isTauri = isTauriEnv()
 
 // 菜单数据
 const menuRef = ref<MenuInst | null>(null)
@@ -50,6 +48,16 @@ const menuOptions: MenuOption[] | MenuGroupOption[] = [
     label: '本地歌曲',
     show: isTauri,
     icon: renderIcon('FolderMusic'),
+  },
+  {
+    key: 'divider-two',
+    type: 'divider',
+  },
+  {
+    key: 'test',
+    link: 'test',
+    label: '测试',
+    icon:()=> h("div", '测')
   },
 ]
 /**

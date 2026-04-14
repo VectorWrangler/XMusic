@@ -2,10 +2,11 @@
 // 主内容
 import { useElementSize } from '@vueuse/core'
 import SvgIcon from '@/components/global/SvgIcon.vue'
-import { useThemeStore, useUIStore } from '@/stores'
+import { useSettingStore, useThemeStore, useUIStore } from '@/stores'
 import Sider from '@/components/layout/Sider.vue'
 
 const uiStore = useUIStore()
+const settingStore = useSettingStore()
 const themeStore = useThemeStore()
 
 const contentRef = ref<HTMLElement | null>(null)
@@ -95,7 +96,20 @@ const { height: contentHeight } = useElementSize(contentRef)
           embedded
         >
           <!-- 路由页面 -->
-          <router-view />
+          <RouterView v-slot="{ Component }">
+            <Transition :name="`router-${settingStore.routeAnimation}`" mode="out-in">
+              <div>
+                <KeepAlive
+                  v-if="settingStore.useKeepAlive"
+                  :max="20"
+                  :exclude="['layout']"
+                >
+                  <component :is="Component" class="router-view" />
+                </KeepAlive>
+                <component v-else :is="Component" class="router-view" />
+              </div>
+            </Transition>
+          </RouterView>
           <n-back-top :right="40" :bottom="120">
             <SvgIcon :size="22" name="Up" />
           </n-back-top>
@@ -104,7 +118,7 @@ const { height: contentHeight } = useElementSize(contentRef)
     </n-layout>
     <!--<SongPlayList />-->
     <!--&lt;!&ndash;全局播放器&ndash;&gt;-->
-    <!--<MainPlayer />-->
+        <MainPlayer />
     <!--&lt;!&ndash;全屏播放页&ndash;&gt;-->
     <!--<FullPlayer />-->
   </div>

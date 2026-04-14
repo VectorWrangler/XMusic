@@ -5,6 +5,8 @@ export const useUIStore = defineStore(SetupStoreId.UI, () => {
   // state
   /** 菜单折叠状态 */
   const menuCollapsed = ref<boolean>(false)
+  /** 播放控制条 */
+  const showPlayBar = ref<boolean>(true)
   /** 全屏播放器 */
   const showFullPlayer = ref<boolean>(false)
   /** 播放列表状态 */
@@ -18,6 +20,7 @@ export const useUIStore = defineStore(SetupStoreId.UI, () => {
   return {
     // state
     menuCollapsed,
+    showPlayBar,
     showFullPlayer,
     playListShow,
     searchFocus,

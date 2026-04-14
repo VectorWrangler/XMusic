@@ -90,6 +90,7 @@ export const useThemeStore = defineStore(
         'songCoverTheme',
         'pureLyricMode',
         'backgroundConfig',
+
       ],
       storage: localStorage,
     },

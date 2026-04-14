@@ -30,6 +30,11 @@ const router = createRouter({
           component: () => import('@/views/Local.vue'),
         },
         {
+          path: 'test',
+          name: 'test',
+          component: ()=> import('@/views/Test.vue')
+        },
+        {
           path: 'theme',
           name: 'theme',
           component: () => import('@/views/Theme.vue'),

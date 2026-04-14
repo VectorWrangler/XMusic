@@ -5,6 +5,7 @@ import piniaPluginPersistedstate from 'pinia-plugin-persistedstate'
 import router from '@/router'
 import '@/style/main.scss'
 import '@/style/animate.scss'
+import { debounceDirective } from '@/utils/instruction'
 
 const app = createApp(App)
 const pinia = createPinia()
@@ -13,6 +14,7 @@ pinia.use(piniaPluginPersistedstate)
 
 app.use(pinia)
 app.use(router)
+app.directive('debounce', debounceDirective)
 
 
 app.mount('#app')
