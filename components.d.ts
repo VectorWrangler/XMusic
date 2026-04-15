@@ -13,6 +13,7 @@ declare module 'vue' {
   export interface GlobalComponents {
     AppLayout: typeof import('./src/components/global/AppLayout.vue')['default']
     BackgroundRender: typeof import('./src/components/AMLL/BackgroundRender.vue')['default']
+    ChangeRate: typeof import('./src/components/modal/ChangeRate.vue')['default']
     LocalMusicDirectory: typeof import('./src/components/modal/LocalMusicDirectory.vue')['default']
     LoginOrRegister: typeof import('./src/components/modal/LoginOrRegister.vue')['default']
     Logo: typeof import('./src/components/layout/Logo.vue')['default']
@@ -42,6 +43,7 @@ declare module 'vue' {
     NScrollbar: typeof import('naive-ui')['NScrollbar']
     NSlider: typeof import('naive-ui')['NSlider']
     NSwitch: typeof import('naive-ui')['NSwitch']
+    NTag: typeof import('naive-ui')['NTag']
     NText: typeof import('naive-ui')['NText']
     PlayerProvider: typeof import('./src/components/global/PlayerProvider.vue')['default']
     PlayerSlider: typeof import('./src/components/player/player-components/PlayerSlider.vue')['default']

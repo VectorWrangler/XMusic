@@ -1,5 +1,7 @@
-// audio-engine/SpectrumAnalyzer.ts
-import type { SpectrumData } from './types'
+// core/audio-player/SpectrumAnalyzer.ts
+
+
+import { SpectrumData } from '@/types/player'
 
 export class SpectrumAnalyzer {
   private analyser: AnalyserNode

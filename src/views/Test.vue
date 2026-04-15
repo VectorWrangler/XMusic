@@ -4,11 +4,11 @@
 
     <!-- 频谱可视化 - 左右对称 -->
     <canvas
-        ref="canvasRef"
-        width="800"
-        height="200"
-        class="visualizer"
-        style="background: #0a0a14; border-radius: 8px"
+      ref="canvasRef"
+      width="800"
+      height="200"
+      class="visualizer"
+      style="background: #0a0a14; border-radius: 8px"
     ></canvas>
 
     <!-- 播放状态显示 -->
@@ -22,30 +22,62 @@
       <div>音量: {{ (spectrumData.average * 100).toFixed(1) }}%</div>
     </div>
 
-    <!-- 控制按钮 -->
-    <div class="controls">
-      <button @click="testPlay1">🧪 测试歌曲 1</button>
-      <button @click="testPlay2">🧪 测试歌曲 2</button>
-      <button @click="testPlay3">🧪 测试歌曲 3</button>
+    <!-- 歌曲列表 -->
+    <div class="song-list">
+      <div class="list-header">
+        <span>歌曲列表 ({{ songs.length }} 首)</span>
+      </div>
+      <div class="list-container">
+        <div
+          v-for="(song, index) in songs"
+          :key="song.id"
+          class="song-item"
+          :class="{ active: store.playSong.id === song.id }"
+          @click="playSongByIndex(index)"
+        >
+          <span class="song-index">{{ index + 1 }}</span>
+          <span class="song-name">{{ song.name }}</span>
+          <span class="song-artist">{{ formatArtists(song.artists) }}</span>
+          <span class="song-status">
+            {{ store.playSong.id === song.id && store.playStatus ? '▶️' : '' }}
+          </span>
+        </div>
+      </div>
     </div>
 
+    <!-- 控制按钮 -->
     <div class="controls">
-      <button @click="store.playStatus ? pause() : resume()">
+      <button @click="playPrev" :disabled="songs.length === 0">⏮ 上一首</button>
+      <button @click="store.playStatus ? pause() : resume()" :disabled="songs.length === 0">
         {{ store.playStatus ? '⏸ 暂停' : '▶ 播放' }}
       </button>
-      <button @click="stop">⏹ 停止</button>
+      <button @click="playNext" :disabled="songs.length === 0">⏭ 下一首</button>
+      <button @click="stop" :disabled="songs.length === 0">⏹ 停止</button>
+    </div>
+
+    <!-- 循环模式 -->
+    <div class="mode-controls">
+      <button
+        v-for="mode in loopModes"
+        :key="mode.value"
+        class="mode-btn"
+        :class="{ active: store.loopMode === mode.value }"
+        @click="setLoopMode(mode.value)"
+      >
+        {{ mode.label }}
+      </button>
     </div>
 
     <!-- 音量控制 -->
     <div class="volume">
       <span>🔊</span>
       <input
-          type="range"
-          min="0"
-          max="1"
-          step="0.01"
-          v-model="store.playVolume"
-          @input="setVolume(store.playVolume)"
+        type="range"
+        min="0"
+        max="1"
+        step="0.01"
+        v-model="store.playVolume"
+        @input="setVolume(store.playVolume)"
       />
       <span>{{ (store.playVolume * 100).toFixed(0) }}%</span>
     </div>
@@ -53,67 +85,84 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { ref, watch, onMounted } from 'vue'
 import { usePlayStore } from '@/stores/play'
 import { useAudioPlayer } from '@/composables/useAudioPlayer'
 import type { SongType } from '@/types/main'
+import type { LoopMode } from '@/stores/play'
+
+// ✅ 直接导入 JSON 文件
+import songsData from '@/test-data/playList.json'
 
 const store = usePlayStore()
-const { play, pause, resume, stop, setVolume, spectrumData } = useAudioPlayer()
+const { play, pause, resume, stop, setVolume, setLoopMode, spectrumData } = useAudioPlayer()
 
 const canvasRef = ref<HTMLCanvasElement>()
 
-// ========== 测试歌曲（URL 写死在这里）==========
-const testSongs = [
-  {
-    id: 1,
-    name: '992',
-    artists: '橙汁&Micskr',
-    album: '熬',
-    cover: '',
-    duration: 0,
-    free: 0 as const,
-    mv: null,
-    path: 'http://127.0.0.1:8080/992%20-%20%E6%A9%99%E6%B1%81%26Micskr.mp3',
-  },
-  {
-    id: 2,
-    name: '霸王别姬',
-    artists: '薛之谦&张靓颖',
-    album: '霸王别姬',
-    cover: '',
-    duration: 0,
-    free: 0 as const,
-    mv: null,
-    path: 'http://127.0.0.1:8080/%E9%9C%B8%E7%8E%8B%E5%88%AB%E5%A7%AC%20-%20%E8%96%9B%E4%B9%8B%E8%B0%A6%26%E5%BC%A0%E9%9D%93%E9%A2%96.mp3',
-  },
-  {
-    id: 3,
-    name: '本地测试音频',
-    artists: '本地',
-    album: '测试',
-    cover: '',
-    duration: 0,
-    free: 0 as const,
-    mv: null,
-    path: '/audio/test.mp3',
-  },
-] as SongType[]
+// ✅ 直接使用导入的数据
+const songs = ref<SongType[]>(songsData as SongType[])
 
-// 测试播放函数
-async function testPlay1() {
-  console.log('🎵 播放测试歌曲 1')
-  await play(testSongs[0])
+// 循环模式选项
+const loopModes: { value: LoopMode; label: string }[] = [
+  { value: 'listLoop', label: '🔁 列表循环' },
+  { value: 'singleLoop', label: '🔂 单曲循环' },
+  { value: 'shuffle', label: '🔀 随机播放' },
+]
+
+// 格式化歌手名
+function formatArtists(artists: string | any[]): string {
+  if (Array.isArray(artists)) {
+    return artists.map(a => a.name || a).join(' & ')
+  }
+  return String(artists)
 }
 
-async function testPlay2() {
-  console.log('🎵 播放测试歌曲 2')
-  await play(testSongs[1])
+// 初始化播放列表
+onMounted(() => {
+  if (songs.value.length > 0) {
+    store.setPlayList(songs.value)
+    console.log(`✅ 加载了 ${songs.value.length} 首歌曲`)
+  }
+})
+
+// 播放指定索引的歌曲
+async function playSongByIndex(index: number) {
+  if (index < 0 || index >= songs.value.length) return
+
+  store.playIndex = index
+  await play(songs.value[index])
 }
 
-async function testPlay3() {
-  console.log('🎵 播放本地测试歌曲')
-  await play(testSongs[2])
+// 播放上一首
+function playPrev() {
+  if (songs.value.length === 0) return
+
+  const currentIndex = store.playIndex
+  let prevIndex: number
+
+  if (store.loopMode === 'shuffle') {
+    prevIndex = Math.floor(Math.random() * songs.value.length)
+  } else {
+    prevIndex = currentIndex <= 0 ? songs.value.length - 1 : currentIndex - 1
+  }
+
+  playSongByIndex(prevIndex)
+}
+
+// 播放下一首
+function playNext() {
+  if (songs.value.length === 0) return
+
+  const currentIndex = store.playIndex
+  let nextIndex: number
+
+  if (store.loopMode === 'shuffle') {
+    nextIndex = Math.floor(Math.random() * songs.value.length)
+  } else {
+    nextIndex = currentIndex === -1 ? 0 : (currentIndex + 1) % songs.value.length
+  }
+
+  playSongByIndex(nextIndex)
 }
 
 // 绘制频谱 - 左右对称版本
@@ -126,13 +175,11 @@ watch(spectrumData, ({ frequency }) => {
 
   const w = canvas.width
   const h = canvas.height
-  const centerX = w / 2  // 中心线
-  const barWidth = w / frequency.length / 2  // 每个半边的条宽度
+  const centerX = w / 2
+  const barWidth = w / frequency.length / 2
 
-  // 清空画布
   ctx.clearRect(0, 0, w, h)
 
-  // 创建渐变（左右对称渐变）
   const gradientLeft = ctx.createLinearGradient(centerX, h, 0, h)
   gradientLeft.addColorStop(0, '#00bcd4')
   gradientLeft.addColorStop(1, '#ff4081')
@@ -141,23 +188,20 @@ watch(spectrumData, ({ frequency }) => {
   gradientRight.addColorStop(0, '#00bcd4')
   gradientRight.addColorStop(1, '#ff4081')
 
-  // 绘制频谱条（左右对称）
   for (let i = 0; i < frequency.length; i++) {
     const value = frequency[i]
     const barHeight = (value / 255) * h
 
-    // 左侧频谱（镜像）
     ctx.fillStyle = gradientLeft
     const leftX = centerX - (i + 1) * barWidth
     ctx.fillRect(leftX, h - barHeight, barWidth - 1, barHeight)
 
-    // 右侧频谱（正常）
     ctx.fillStyle = gradientRight
     const rightX = centerX + i * barWidth
     ctx.fillRect(rightX, h - barHeight, barWidth - 1, barHeight)
   }
 
-  // 绘制中心线（可选）
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)'
   ctx.lineWidth = 1
   ctx.beginPath()
   ctx.moveTo(centerX, 0)
@@ -168,6 +212,7 @@ watch(spectrumData, ({ frequency }) => {
 
 <style scoped>
 .player-test {
+  touch-action: pan-y;
   max-width: 800px;
   margin: 0 auto;
   padding: 20px;
@@ -193,6 +238,74 @@ watch(spectrumData, ({ frequency }) => {
   margin: 4px 0;
 }
 
+.song-list {
+  margin-bottom: 20px;
+}
+
+.list-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+  padding: 0 8px;
+  font-weight: bold;
+  color: #aaa;
+}
+
+.list-container {
+  max-height: 200px;
+  overflow-y: auto;
+  background: #2a2a40;
+  border-radius: 8px;
+}
+
+.song-item {
+  display: flex;
+  align-items: center;
+  padding: 8px 12px;
+  cursor: pointer;
+  border-bottom: 1px solid #3a3a5c;
+  transition: background 0.2s;
+}
+
+.song-item:hover {
+  background: #3a3a5c;
+}
+
+.song-item.active {
+  background: #00bcd4;
+  color: white;
+}
+
+.song-index {
+  width: 40px;
+  color: #888;
+}
+
+.song-item.active .song-index {
+  color: white;
+}
+
+.song-name {
+  flex: 2;
+  font-weight: 500;
+}
+
+.song-artist {
+  flex: 1;
+  color: #aaa;
+  font-size: 0.9em;
+}
+
+.song-item.active .song-artist {
+  color: rgba(255, 255, 255, 0.8);
+}
+
+.song-status {
+  width: 30px;
+  text-align: center;
+}
+
 .controls {
   display: flex;
   gap: 12px;
@@ -211,8 +324,41 @@ watch(spectrumData, ({ frequency }) => {
   transition: background 0.2s;
 }
 
-.controls button:hover {
+.controls button:hover:not(:disabled) {
   background: #5a5a8c;
+}
+
+.controls button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.mode-controls {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
+  justify-content: center;
+}
+
+.mode-btn {
+  background: #2a2a40;
+  border: none;
+  color: #aaa;
+  padding: 8px 16px;
+  border-radius: 20px;
+  font-size: 12px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.mode-btn:hover {
+  background: #3a3a5c;
+  color: white;
+}
+
+.mode-btn.active {
+  background: #00bcd4;
+  color: white;
 }
 
 .volume {

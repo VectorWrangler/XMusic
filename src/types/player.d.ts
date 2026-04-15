@@ -1,4 +1,3 @@
-// audio-engine/types.ts
 import type { SongType } from '@/types/main'
 
 export interface AudioEngineOptions {

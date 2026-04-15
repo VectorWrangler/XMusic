@@ -70,7 +70,7 @@ const { height: contentHeight } = useElementSize(contentRef)
         :native-scrollbar="false"
         :collapsed="uiStore.menuCollapsed"
         :collapsed-width="64"
-        :width="240"
+        :width="200"
         collapse-mode="width"
         show-trigger="bar"
         bordered

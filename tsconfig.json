@@ -20,10 +20,13 @@
     "noUnusedParameters": false,
     "noFallthroughCasesInSwitch": true,
 
+    /* Json */
+    "esModuleInterop": true,
+
     "paths": {
       "@/*": ["./src/*"]
     },
-    "types": ["node", "./auto-imports.d.ts", "./components.d.ts"],
+    "types": ["node", "./auto-imports.d.ts", "./components.d.ts"]
   },
   "include": [
     "src/**/*.ts",

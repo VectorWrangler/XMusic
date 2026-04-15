@@ -14,7 +14,7 @@ export const getPlaySongData = (): SongType | null => {
     return dataStore.personalFMSong
   }
   // 播放列表
-  const playlist = dataStore.playList
+  const playlist = playStore.playList
   if (!playlist.length) return null
   return playlist[playStore.playIndex]
 }

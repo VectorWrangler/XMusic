@@ -34,9 +34,7 @@ const defaultMusicData: SongType = {
 }
 
 export const useDataStore = defineStore(SetupStoreId.Data, () => {
-  const playList = ref<SongType[]>([])
-  // 原始播放列表（用于随机播放时还原顺序）
-  const originalPlayList = ref<SongType[]>([])
+
 
   // 私人FM数据
   const personalFM = ref<{ playIndex: number; list: SongType[] }>({
@@ -74,17 +72,7 @@ export const useDataStore = defineStore(SetupStoreId.Data, () => {
     }
   }
 
-  function setPlayList(list: SongType[]) {
-    playList.value = list
-  }
 
-  function setOriginalPlayList(list: SongType[]) {
-    originalPlayList.value = list
-  }
-
-  function clearOriginalPlayList() {
-    originalPlayList.value = []
-  }
 
   function setPersonalFMList(list: SongType[]) {
     personalFM.value.list = list
@@ -96,19 +84,10 @@ export const useDataStore = defineStore(SetupStoreId.Data, () => {
     dailySongsData.value.timestamp = timestamp ?? Date.now()
   }
 
-  async function setNextPlaySong(song: SongType, currentIndex: number): Promise<number> {
-    // 在播放列表的当前播放歌曲之后插入歌曲
-    const newList = [...playList.value]
-    const insertIndex = currentIndex + 1
-    newList.splice(insertIndex, 0, song)
-    setPlayList(newList)
-    return insertIndex
-  }
+
 
   return {
     // state
-    playList,
-    originalPlayList,
     personalFM,
     dailySongsData,
     // getters
@@ -116,11 +95,8 @@ export const useDataStore = defineStore(SetupStoreId.Data, () => {
     // actions
     saveBackgroundImage,
     clearBackgroundImage,
-    setPlayList,
-    setOriginalPlayList,
-    clearOriginalPlayList,
+
     setPersonalFMList,
     setDailySongsList,
-    setNextPlaySong,
   }
 })

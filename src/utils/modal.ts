@@ -28,9 +28,7 @@ const setModalClosed = (modalKey: string): void => {
   openedModals.delete(modalKey)
 }
 
-/**
- * 打开用户登录模态框
- */
+/** 打开用户登录模态框 */
 export const openLogin = async (showTip: boolean) => {
   if (showTip) window.$message.warning('请先登录您的账号')
   const LoginOrReg = (await import('@/components/modal/LoginOrRegister.vue')).default
@@ -46,7 +44,8 @@ export const openLogin = async (showTip: boolean) => {
 }
 
 export const openLocalMusicDirectoryModal = async () => {
-  const LocalMusicDirectory = (await import('@/components/modal/LocalMusicDirectory.vue')).default
+  const LocalMusicDirectory = (await import('@/components/modal/LocalMusicDirectory.vue'))
+    .default
   window.$modal.create({
     preset: 'card',
     transformOrigin: 'center',
@@ -56,5 +55,18 @@ export const openLocalMusicDirectoryModal = async () => {
     style: { width: '600px' },
     title: '目录管理',
     content: () => h(LocalMusicDirectory),
+  })
+}
+
+/** 打开播放速度弹窗 */
+export const openChangeRate = async () => {
+  const { default: ChangeRate } = await import('@/components/modal/ChangeRate.vue')
+  window.$modal.create({
+    preset: 'card',
+    transformOrigin: 'mouse',
+    autoFocus: false,
+    style: { width: '600px' },
+    title: '播放速度',
+    content: () => h(ChangeRate),
   })
 }

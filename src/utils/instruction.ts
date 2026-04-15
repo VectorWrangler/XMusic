@@ -1,5 +1,4 @@
-import { useIntersectionObserver } from '@vueuse/core'
-import { debounce, throttle } from 'lodash-es'
+import { debounce } from 'lodash-es'
 import { DirectiveBinding } from 'vue'
 interface HTMLElementWithDebounce extends HTMLElement {
   _debouncedFn?: EventListener

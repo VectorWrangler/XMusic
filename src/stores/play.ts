@@ -27,6 +27,7 @@ export const usePlayStore = defineStore(SetupStoreId.Play, () => {
   // 音量
   const playVolume = ref<number>(0.7)
   const playVolumeMute = ref<number>(0)
+  const isMuted = ref<boolean>(false)
 
   // 当前播放歌曲
   const playSong = ref<SongType>({ ...defaultSongData })
@@ -44,13 +45,13 @@ export const usePlayStore = defineStore(SetupStoreId.Play, () => {
 
   // 播放列表索引
   const playIndex = ref<number>(-1)
-
+  // 播放列表
+  const playList = ref<SongType[]>([])
+  // 原始播放列表（用于随机播放时还原顺序）
+  const originalPlayList = ref<SongType[]>([])
   // 循环模式（随机播放、列表循环、单曲循环）
   const loopMode = ref<LoopMode>('listLoop')
 
-  // 均衡器（可选，兼容旧逻辑）
-  const eqBands = ref<number[]>([0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
-  const eqEnabled = ref<boolean>(false)
 
   // getters
   const isHasLrc = computed(() => songLyric.value.lrcData.length > 0)
@@ -79,16 +80,28 @@ export const usePlayStore = defineStore(SetupStoreId.Play, () => {
     loopMode.value = mode
   }
 
-  function toggleLoopMode() {
-    if (loopMode.value === 'listLoop') loopMode.value = 'singleLoop'
-    else if (loopMode.value === 'singleLoop') loopMode.value = 'shuffle'
-    else loopMode.value = 'listLoop'
+  function setPlayList(list: SongType[]) {
+    playList.value = list
   }
 
-  // 获取歌词偏移量（默认0，可扩展）
-  function getSongOffset(songId: number): number {
-    return 0
+  function setOriginalPlayList(list: SongType[]) {
+    originalPlayList.value = list
   }
+
+  function clearOriginalPlayList() {
+    originalPlayList.value = []
+  }
+
+  async function setNextPlaySong(song: SongType, currentIndex: number): Promise<number> {
+    // 在播放列表的当前播放歌曲之后插入歌曲
+    const newList = [...playList.value]
+    const insertIndex = currentIndex + 1
+    newList.splice(insertIndex, 0, song)
+    setPlayList(newList)
+    return insertIndex
+  }
+
+
 
   return {
     // state
@@ -97,6 +110,7 @@ export const usePlayStore = defineStore(SetupStoreId.Play, () => {
     playRate,
     playVolume,
     playVolumeMute,
+    isMuted,
     playSong,
     playlistId,
     songLyric,
@@ -106,7 +120,10 @@ export const usePlayStore = defineStore(SetupStoreId.Play, () => {
     currentTime,
     duration,
     progress,
+    playList,
+    originalPlayList,
     loopMode,
+
     // getters
     isHasLrc,
     isHasYrc,
@@ -115,7 +132,9 @@ export const usePlayStore = defineStore(SetupStoreId.Play, () => {
     // actions
     resetPlayState,
     setLoopMode,
-    toggleLoopMode,
-    getSongOffset,
+    setPlayList,
+    setOriginalPlayList,
+    clearOriginalPlayList,
+    setNextPlaySong,
   }
 })
