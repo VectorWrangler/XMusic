@@ -47,11 +47,14 @@
 
     <!-- 控制按钮 -->
     <div class="controls">
-      <button @click="playPrev" :disabled="songs.length === 0">⏮ 上一首</button>
-      <button @click="store.playStatus ? pause() : resume()" :disabled="songs.length === 0">
+      <button @click="prev" :disabled="songs.length === 0">⏮ 上一首</button>
+      <button
+        @click="store.playStatus ? pause() : resume()"
+        :disabled="songs.length === 0"
+      >
         {{ store.playStatus ? '⏸ 暂停' : '▶ 播放' }}
       </button>
-      <button @click="playNext" :disabled="songs.length === 0">⏭ 下一首</button>
+      <button @click="next" :disabled="songs.length === 0">⏭ 下一首</button>
       <button @click="stop" :disabled="songs.length === 0">⏹ 停止</button>
     </div>
 
@@ -87,85 +90,46 @@
 <script setup lang="ts">
 import { ref, watch, onMounted } from 'vue'
 import { usePlayStore } from '@/stores/play'
-import { useAudioPlayer } from '@/composables/useAudioPlayer'
+import { useAudioManager } from '@/core/audio-player/AudioManager'
 import type { SongType } from '@/types/main'
 import type { LoopMode } from '@/stores/play'
-
-// ✅ 直接导入 JSON 文件
 import songsData from '@/test-data/playList.json'
 
 const store = usePlayStore()
-const { play, pause, resume, stop, setVolume, setLoopMode, spectrumData } = useAudioPlayer()
+const { play, pause, resume, stop, next, prev, setVolume, setLoopMode, spectrumData } =
+  useAudioManager({
+    enableSpectrum: true,
+  })
 
 const canvasRef = ref<HTMLCanvasElement>()
-
-// ✅ 直接使用导入的数据
 const songs = ref<SongType[]>(songsData as SongType[])
 
-// 循环模式选项
 const loopModes: { value: LoopMode; label: string }[] = [
   { value: 'listLoop', label: '🔁 列表循环' },
   { value: 'singleLoop', label: '🔂 单曲循环' },
   { value: 'shuffle', label: '🔀 随机播放' },
 ]
 
-// 格式化歌手名
 function formatArtists(artists: string | any[]): string {
   if (Array.isArray(artists)) {
-    return artists.map(a => a.name || a).join(' & ')
+    return artists.map((a) => a.name || a).join(' & ')
   }
   return String(artists)
 }
 
-// 初始化播放列表
 onMounted(() => {
   if (songs.value.length > 0) {
     store.setPlayList(songs.value)
-    console.log(`✅ 加载了 ${songs.value.length} 首歌曲`)
   }
 })
 
-// 播放指定索引的歌曲
 async function playSongByIndex(index: number) {
   if (index < 0 || index >= songs.value.length) return
-
   store.playIndex = index
   await play(songs.value[index])
 }
 
-// 播放上一首
-function playPrev() {
-  if (songs.value.length === 0) return
-
-  const currentIndex = store.playIndex
-  let prevIndex: number
-
-  if (store.loopMode === 'shuffle') {
-    prevIndex = Math.floor(Math.random() * songs.value.length)
-  } else {
-    prevIndex = currentIndex <= 0 ? songs.value.length - 1 : currentIndex - 1
-  }
-
-  playSongByIndex(prevIndex)
-}
-
-// 播放下一首
-function playNext() {
-  if (songs.value.length === 0) return
-
-  const currentIndex = store.playIndex
-  let nextIndex: number
-
-  if (store.loopMode === 'shuffle') {
-    nextIndex = Math.floor(Math.random() * songs.value.length)
-  } else {
-    nextIndex = currentIndex === -1 ? 0 : (currentIndex + 1) % songs.value.length
-  }
-
-  playSongByIndex(nextIndex)
-}
-
-// 绘制频谱 - 左右对称版本
+// 绘制频谱
 watch(spectrumData, ({ frequency }) => {
   const canvas = canvasRef.value
   if (!canvas) return

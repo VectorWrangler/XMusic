@@ -1,4 +1,3 @@
-// stores/play.ts
 import { defineStore } from 'pinia'
 import { SetupStoreId } from '@/enum'
 import type { SongLyric, SongType } from '@/types/main'
@@ -16,125 +15,143 @@ const defaultSongData: SongType = {
   mv: null,
 }
 
-export const usePlayStore = defineStore(SetupStoreId.Play, () => {
-  // 播放状态
-  const playStatus = ref<boolean>(false)
-  const playLoading = ref<boolean>(true)
+export const usePlayStore = defineStore(
+  SetupStoreId.Play,
+  () => {
+    const playStatus = ref<boolean>(false)
+    const playLoading = ref<boolean>(false)
+    const playRate = ref<number>(1)
+    const playVolume = ref<number>(0.7)
+    const playVolumeMute = ref<number>(0.7)
+    const isMuted = ref<boolean>(false)
 
-  // 播放速度
-  const playRate = ref<number>(1)
+    const playSong = ref<SongType>({ ...defaultSongData })
+    const playlistId = ref<number>(0)
 
-  // 音量
-  const playVolume = ref<number>(0.7)
-  const playVolumeMute = ref<number>(0)
-  const isMuted = ref<boolean>(false)
+    const songLyric = ref<SongLyric>({ lrcData: [], yrcData: [] })
+    const lyricIndex = ref<number>(-1)
+    const lyricLoading = ref<boolean>(false)
 
-  // 当前播放歌曲
-  const playSong = ref<SongType>({ ...defaultSongData })
-  const playlistId = ref<number>(0)
+    const currentTime = ref<number>(0)
+    const duration = ref<number>(0)
+    const progress = ref<number>(0)
 
-  // 歌词
-  const songLyric = ref<SongLyric>({ lrcData: [], yrcData: [] })
-  const lyricIndex = ref<number>(-1)
-  const lyricLoading = ref<boolean>(false)
+    const playIndex = ref<number>(-1)
+    const playList = ref<SongType[]>([])
+    const originalPlayList = ref<SongType[]>([])
+    const loopMode = ref<LoopMode>('listLoop')
 
-  // 播放进度
-  const currentTime = ref<number>(0) // 毫秒
-  const duration = ref<number>(0) // 毫秒
-  const progress = ref<number>(0) // 0-100
+    const isHasLrc = computed(() => songLyric.value.lrcData.length > 0)
+    const isHasYrc = computed(() => songLyric.value.yrcData.length > 0)
+    const isHasPlayer = computed(() => playSong.value.id !== 0)
+    const songCover = computed(() => {
+      return playSong.value.path
+        ? playSong.value.cover
+        : playSong.value.coverSize?.s || playSong.value.cover
+    })
 
-  // 播放列表索引
-  const playIndex = ref<number>(-1)
-  // 播放列表
-  const playList = ref<SongType[]>([])
-  // 原始播放列表（用于随机播放时还原顺序）
-  const originalPlayList = ref<SongType[]>([])
-  // 循环模式（随机播放、列表循环、单曲循环）
-  const loopMode = ref<LoopMode>('listLoop')
+    function resetPlayState() {
+      playStatus.value = false
+      playLoading.value = false
+      playIndex.value = -1
+      currentTime.value = 0
+      duration.value = 0
+      progress.value = 0
+      lyricIndex.value = -1
+      lyricLoading.value = false
+      playSong.value = { ...defaultSongData }
+    }
 
+    function setPlaySong(song: SongType, resetProgress: boolean = true) {
+      playSong.value = song
+      duration.value = song.duration || 0
+      playLoading.value = true
+      lyricIndex.value = -1
 
-  // getters
-  const isHasLrc = computed(() => songLyric.value.lrcData.length > 0)
-  const isHasYrc = computed(() => songLyric.value.yrcData.length > 0)
-  const isHasPlayer = computed(() => playSong.value.id !== 0)
-  const songCover = computed(() => {
-    return playSong.value.path
-      ? playSong.value.cover
-      : playSong.value.coverSize?.s || playSong.value.cover
-  })
+      if (resetProgress) {
+        currentTime.value = 0
+        progress.value = 0
+      }
+    }
 
-  // actions
-  function resetPlayState() {
-    playStatus.value = false
-    playLoading.value = false
-    playIndex.value = -1
-    currentTime.value = 0
-    duration.value = 0
-    progress.value = 0
-    lyricIndex.value = -1
-    lyricLoading.value = false
-    playSong.value = { ...defaultSongData }
-  }
+    function setLoopMode(mode: LoopMode) {
+      loopMode.value = mode
+    }
 
-  function setLoopMode(mode: LoopMode) {
-    loopMode.value = mode
-  }
+    function setPlayList(list: SongType[]) {
+      playList.value = list
+    }
 
-  function setPlayList(list: SongType[]) {
-    playList.value = list
-  }
+    function setOriginalPlayList(list: SongType[]) {
+      originalPlayList.value = list
+    }
 
-  function setOriginalPlayList(list: SongType[]) {
-    originalPlayList.value = list
-  }
+    function clearOriginalPlayList() {
+      originalPlayList.value = []
+    }
 
-  function clearOriginalPlayList() {
-    originalPlayList.value = []
-  }
+    async function setNextPlaySong(
+      song: SongType,
+      currentIndex: number,
+    ): Promise<number> {
+      const newList = [...playList.value]
+      const insertIndex = currentIndex + 1
+      newList.splice(insertIndex, 0, song)
+      setPlayList(newList)
+      return insertIndex
+    }
 
-  async function setNextPlaySong(song: SongType, currentIndex: number): Promise<number> {
-    // 在播放列表的当前播放歌曲之后插入歌曲
-    const newList = [...playList.value]
-    const insertIndex = currentIndex + 1
-    newList.splice(insertIndex, 0, song)
-    setPlayList(newList)
-    return insertIndex
-  }
-
-
-
-  return {
-    // state
-    playStatus,
-    playLoading,
-    playRate,
-    playVolume,
-    playVolumeMute,
-    isMuted,
-    playSong,
-    playlistId,
-    songLyric,
-    playIndex,
-    lyricIndex,
-    lyricLoading,
-    currentTime,
-    duration,
-    progress,
-    playList,
-    originalPlayList,
-    loopMode,
-
-    // getters
-    isHasLrc,
-    isHasYrc,
-    isHasPlayer,
-    songCover,
-    // actions
-    resetPlayState,
-    setLoopMode,
-    setPlayList,
-    setOriginalPlayList,
-    clearOriginalPlayList,
-    setNextPlaySong,
-  }
-})
+    return {
+      playStatus,
+      playLoading,
+      playRate,
+      playVolume,
+      playVolumeMute,
+      isMuted,
+      playSong,
+      playlistId,
+      songLyric,
+      playIndex,
+      lyricIndex,
+      lyricLoading,
+      currentTime,
+      duration,
+      progress,
+      playList,
+      originalPlayList,
+      loopMode,
+      isHasLrc,
+      isHasYrc,
+      isHasPlayer,
+      songCover,
+      resetPlayState,
+      setPlaySong,
+      setLoopMode,
+      setPlayList,
+      setOriginalPlayList,
+      clearOriginalPlayList,
+      setNextPlaySong,
+    }
+  },
+  {
+    persist: {
+      key: SetupStoreId.Play,
+      storage: localStorage,
+      pick: [
+        'playRate',
+        'playVolume',
+        'playVolumeMute',
+        'isMuted',
+        'playSong',
+        'playlistId',
+        'playIndex',
+        'currentTime',
+        'duration',
+        'progress',
+        'playList',
+        'originalPlayList',
+        'loopMode',
+      ],
+    },
+  },
+)

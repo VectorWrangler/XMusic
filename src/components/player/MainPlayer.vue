@@ -9,7 +9,7 @@ import {
 import PlayerSlider from '@/components/player/player-components/PlayerSlider.vue'
 import { coverLoaded } from '@/utils/helper'
 import { openChangeRate } from '@/utils/modal'
-import { useAudioPlayer } from '@/composables/useAudioPlayer'
+import { useAudioManager } from '@/core/audio-player/AudioManager'
 import { useTimeFormat } from '@/composables/useTimeFormat'
 
 const uiStore = useUIStore()
@@ -18,13 +18,12 @@ const playStore = usePlayStore()
 const statusStore = useStatusStore()
 const settingStore = useSettingStore()
 
-const player = useAudioPlayer()
+const { togglePlay, prev, next, toggleMute } = useAudioManager()
 
 const { timeDisplay, toggleTimeFormat } = useTimeFormat()
 
 const playerRef = ref<HTMLElement | null>(null)
 
-// 是否展示歌词
 const isShowLyrics = computed(() => {
   const isHasLrc = playStore.isHasLrc
   return (
@@ -36,7 +35,6 @@ const isShowLyrics = computed(() => {
   )
 })
 
-// 当前实时歌词
 const instantLyrics = computed(() => {
   const isYrc = playStore.songLyric.yrcData?.length
   const content = isYrc
@@ -71,11 +69,8 @@ const playVolumeIcon = computed(() => {
       },
     ]"
   >
-    <!-- 进度条 -->
     <PlayerSlider />
-    <!-- 信息 -->
     <div :class="['play-data', { 'hidden-cover': settingStore.hiddenCovers.player }]">
-      <!-- 封面 -->
       <Transition name="fade">
         <div
           v-if="!settingStore.hiddenCovers.player"
@@ -96,15 +91,12 @@ const playVolumeIcon = computed(() => {
               </div>
             </template>
           </n-image>
-          <!-- 打开播放器 -->
           <SvgIcon name="Expand" :size="30" />
         </div>
       </Transition>
-      <!-- 歌曲信息 -->
       <Transition name="left-sm" mode="out-in">
         <div :key="playStore.playSong.id" class="info">
           <div class="data">
-            <!-- 名称 -->
             <TextContainer
               :key="playStore.playSong.name"
               :text="playStore.playSong.name"
@@ -115,7 +107,6 @@ const playVolumeIcon = computed(() => {
                 settingStore.hiddenCovers.player && (uiStore.showFullPlayer = true)
               "
             />
-            <!-- 倍速 -->
             <n-tag
               v-if="playStore.playRate !== 1"
               type="primary"
@@ -125,7 +116,6 @@ const playVolumeIcon = computed(() => {
             >
               {{ playStore.playRate }}
             </n-tag>
-            <!-- 喜欢 -->
             <SvgIcon
               :name="
                 userStore.isLikeSong(playStore.playSong.id)
@@ -136,10 +126,8 @@ const playVolumeIcon = computed(() => {
               class="like"
             />
           </div>
-          <!-- 更多操作TODO -->
           <div class="lyric-container">
             <Transition name="lyric-slide">
-              <!-- 歌词 -->
               <TextContainer
                 v-if="isShowLyrics && !!instantLyrics"
                 :key="instantLyrics"
@@ -148,7 +136,6 @@ const playVolumeIcon = computed(() => {
                 :delay="500"
                 class="lyric"
               />
-              <!-- 歌手 -->
               <div v-else class="artists">
                 <TextContainer :speed="0.5" class="artists-container">
                   <template v-if="Array.isArray(playStore.playSong.artists)">
@@ -170,13 +157,10 @@ const playVolumeIcon = computed(() => {
         </div>
       </Transition>
     </div>
-    <!-- 控制 -->
     <n-flex :size="8" align="center" justify="center" class="play-control">
-      <!--上一曲-->
-      <div class="play-icon" v-debounce="() => player.prev()">
+      <div class="play-icon" v-debounce="() => prev()">
         <SvgIcon :size="26" name="SkipPrev" />
       </div>
-      <!--播放暂停-->
       <n-button
         :loading="playStore.playLoading"
         :focusable="false"
@@ -186,7 +170,7 @@ const playVolumeIcon = computed(() => {
         strong
         secondary
         circle
-        @click.stop="player.togglePlay()"
+        @click.stop="togglePlay()"
       >
         <template #icon>
           <Transition name="fade" mode="out-in">
@@ -198,12 +182,10 @@ const playVolumeIcon = computed(() => {
           </Transition>
         </template>
       </n-button>
-      <!--下一曲-->
-      <div class="play-icon" v-debounce="() => player.next()">
+      <div class="play-icon" v-debounce="() => next()">
         <SvgIcon :size="26" name="SkipNext" />
       </div>
     </n-flex>
-    <!--功能-->
     <div id="operation">
       <n-flex
         :key="statusStore.isPersonalFmMode ? 'fm' : 'normal'"
@@ -211,7 +193,6 @@ const playVolumeIcon = computed(() => {
         class="play-menu"
         justify="end"
       >
-        <!--时间相关-->
         <Transition name="fade" mode="out-in">
           <div class="time" @click="toggleTimeFormat">
             <n-text depth="2">{{ timeDisplay[0] }}</n-text>
@@ -220,7 +201,7 @@ const playVolumeIcon = computed(() => {
         </Transition>
         <n-popover :show-arrow="false" :style="{ padding: 0 }">
           <template #trigger>
-            <div class="menu-icon" @click.stop="player.toggleMute()">
+            <div class="menu-icon" @click.stop="toggleMute()">
               <SvgIcon :name="playVolumeIcon" />
             </div>
           </template>

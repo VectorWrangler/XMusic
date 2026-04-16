@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { useAudioPlayer } from '@/composables/useAudioPlayer'
 import { usePlayStore } from '@/stores'
+import { useAudioManager } from '@/core/audio-player/AudioManager'
 
-const player = useAudioPlayer()
+const { setPlaybackRate } = useAudioManager()
+
 const playStore = usePlayStore()
 </script>
 <template>
@@ -15,7 +16,7 @@ const playStore = usePlayStore()
         :key="index"
         size="large"
         round
-        @click="player.setPlaybackRate(item)"
+        @click="setPlaybackRate(item)"
       >
         {{ item }}x
       </n-tag>
@@ -32,7 +33,7 @@ const playStore = usePlayStore()
         1: '1x',
         2: '2x',
       }"
-      @update:value="(value) => player.setPlaybackRate(value)"
+      @update:value="(value) => setPlaybackRate(value)"
     />
   </n-flex>
 </template>
