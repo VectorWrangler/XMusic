@@ -1,9 +1,13 @@
 // core/audio-player/AudioEngine.ts
-
 import { SpectrumAnalyzer } from '@/core/audio-player/SpectrumAnalyzer'
-import { SongType } from '@/types/main'
-import { AudioEngineOptions, PlayUrlGetter, SpectrumData } from '@/types/player'
+import type { SongType } from '@/types/main'
+import type { AudioEngineOptions, PlayUrlGetter, SpectrumData } from '@/types/player'
 
+/**
+ * 音频引擎
+ * 封装 Web Audio API，提供音频加载、播放、暂停、进度控制等核心功能
+ * 支持音量控制、静音、倍速播放、频谱分析
+ */
 export class AudioEngine {
   private context: AudioContext | null = null
   private gainNode: GainNode | null = null
@@ -21,11 +25,10 @@ export class AudioEngine {
   private playbackRate: number = 1
   private fftSize: number = 256
 
-  private currentSong: SongType | null = null
   private getPlayUrl: PlayUrlGetter | null = null
   private abortController: AbortController | null = null
+  private loadId: number = 0
 
-  // 回调
   public onPlay: (() => void) | null = null
   public onPause: (() => void) | null = null
   public onStop: (() => void) | null = null
@@ -53,23 +56,49 @@ export class AudioEngine {
     this.getPlayUrl = getter
   }
 
+  private cleanupSourceNode(): void {
+    if (this.sourceNode) {
+      this.sourceNode.onended = null
+      try {
+        this.sourceNode.stop()
+      } catch (e) {}
+      this.sourceNode.disconnect()
+      this.sourceNode = null
+    }
+  }
+
+  private cleanupAnalyzer(): void {
+    if (this.analyzer) {
+      this.analyzer.disconnect()
+      this.analyzer = null
+    }
+  }
+
+  /**
+   * 加载并播放歌曲
+   * @param song 歌曲信息
+   * @param loop 是否循环播放
+   */
   async playSong(song: SongType, loop: boolean = false): Promise<void> {
     if (!this.getPlayUrl) {
       throw new Error('PlayUrlGetter is not set')
     }
 
-    // ✅ 取消之前的请求
     if (this.abortController) {
       this.abortController.abort()
+      this.abortController = null
     }
 
-    // ✅ 创建新的 AbortController
+    const currentLoadId = ++this.loadId
     this.abortController = new AbortController()
 
-    console.log('🛑 停止当前播放，准备播放:', song.name)
+    this.cleanupSourceNode()
+    this.cleanupAnalyzer()
+    this.audioBuffer = null
+    this.isPlaying = false
+    this.isPaused = false
+    this.pausedAt = 0
 
-    this.reset()
-    this.currentSong = song
     this.onLoadStart?.()
 
     try {
@@ -78,31 +107,43 @@ export class AudioEngine {
       }
 
       const url = await this.getPlayUrl(song)
-      console.log('📥 加载音频:', url)
 
-      // ✅ 使用 AbortController 的 signal
       const response = await fetch(url, {
         signal: this.abortController.signal,
       })
 
+      if (currentLoadId !== this.loadId) {
+        return
+      }
+
       const arrayBuffer = await response.arrayBuffer()
+
+      if (currentLoadId !== this.loadId) {
+        return
+      }
+
       this.audioBuffer = await this.context!.decodeAudioData(arrayBuffer)
+
+      if (currentLoadId !== this.loadId) {
+        this.audioBuffer = null
+        return
+      }
 
       this.onLoadEnd?.()
       this.startPlayback(loop)
     } catch (error) {
-      // ✅ 如果是取消请求，不报错，也不触发 onError
       if (error instanceof Error && error.name === 'AbortError') {
-        console.log('🛑 请求已取消')
         return
       }
-      console.error('❌ 播放失败:', error)
       this.onError?.(error as Error)
     }
   }
 
   private startPlayback(loop: boolean): void {
     if (!this.context || !this.gainNode || !this.audioBuffer) return
+
+    this.cleanupSourceNode()
+    this.cleanupAnalyzer()
 
     this.sourceNode = this.context.createBufferSource()
     this.sourceNode.buffer = this.audioBuffer
@@ -113,22 +154,17 @@ export class AudioEngine {
     this.analyzer.connectDestination(this.gainNode)
 
     let isEnded = false
-    this.sourceNode.onended = (event) => {
-      if (isEnded) {
-        console.warn('⚠️ onended 重复触发，已忽略')
-        return
-      }
+    this.sourceNode.onended = () => {
+      if (isEnded) return
 
       const currentTime = this.context?.currentTime || 0
       const expectedEndTime = this.startedAt + (this.audioBuffer?.duration || 0)
 
       if (currentTime < expectedEndTime - 0.5) {
-        console.warn('⚠️ onended 提前触发，已忽略')
         return
       }
 
       isEnded = true
-      console.log('⏹️ 播放正常结束')
       this.isPlaying = false
       this.isPaused = false
       this.onEnded?.()
@@ -149,50 +185,31 @@ export class AudioEngine {
     if (!this.context || !this.sourceNode || !this.isPlaying) return
 
     this.pausedAt = this.context.currentTime - this.startedAt
-    this.sourceNode.stop()
-    this.sourceNode.disconnect()
-    this.sourceNode = null
 
-    if (this.analyzer) {
-      this.analyzer.disconnect()
-      this.analyzer = null
-    }
+    this.cleanupSourceNode()
+    this.cleanupAnalyzer()
 
     this.isPlaying = false
     this.isPaused = true
     this.onPause?.()
-    console.log('⏸️ 播放暂停')
   }
 
   resume(): void {
-    if (!this.isPaused || !this.audioBuffer) {
-      console.warn('⚠️ resume 失败')
-      return
-    }
-    console.log('▶️ 恢复播放')
+    if (!this.isPaused || !this.audioBuffer) return
     this.startPlayback(false)
   }
 
-  stop(): void {
-    if (this.sourceNode) {
-      this.sourceNode.onended = null
-      try {
-        this.sourceNode.stop()
-      } catch (e) {}
-      this.sourceNode.disconnect()
-      this.sourceNode = null
-    }
+  canResume(): boolean {
+    return this.isPaused && !!this.audioBuffer
+  }
 
-    if (this.analyzer) {
-      this.analyzer.disconnect()
-      this.analyzer = null
-    }
+  stop(): void {
+    this.cleanupSourceNode()
+    this.cleanupAnalyzer()
 
     const wasPlaying = this.isPlaying
     this.isPlaying = false
     this.isPaused = false
-
-    console.log('⏹️ 播放已停止')
 
     if (wasPlaying) {
       this.onStop?.()
@@ -200,28 +217,29 @@ export class AudioEngine {
   }
 
   reset(): void {
-    if (this.sourceNode) {
-      this.sourceNode.onended = null
-    }
-    this.stop()
+    this.cleanupSourceNode()
+    this.cleanupAnalyzer()
     this.audioBuffer = null
-    this.currentSong = null
     this.pausedAt = 0
-    console.log('🔄 引擎已完全重置')
+    this.isPlaying = false
+    this.isPaused = false
   }
 
+  /**
+   * 跳转到指定位置
+   * @param time 目标时间（秒）
+   */
   seek(time: number): void {
-    if (!this.audioBuffer) {
-      console.warn('⚠️ seek 失败')
-      return
-    }
+    if (!this.audioBuffer) return
 
     const clampedTime = Math.max(0, Math.min(time, this.audioBuffer.duration))
     const wasPlaying = this.isPlaying
 
-    console.log('⏩ 跳转到:', clampedTime.toFixed(2), '秒')
+    this.cleanupSourceNode()
+    this.cleanupAnalyzer()
 
-    this.stop()
+    this.isPlaying = false
+    this.isPaused = false
     this.pausedAt = clampedTime
 
     if (wasPlaying) {
@@ -231,6 +249,7 @@ export class AudioEngine {
 
   /**
    * 设置音量
+   * @param value 音量值 0-1
    */
   setVolume(value: number): void {
     this.volume = Math.max(0, Math.min(1, value))
@@ -241,18 +260,17 @@ export class AudioEngine {
 
   /**
    * 切换静音状态
+   * @returns 当前静音状态
    */
   toggleMute(): boolean {
     this.isMuted = !this.isMuted
 
     if (this.isMuted) {
-      // 静音：记录当前音量，然后设为 0
       this.preMuteVolume = this.volume
       if (this.gainNode) {
         this.gainNode.gain.value = 0
       }
     } else {
-      // 取消静音：恢复之前的音量
       if (this.gainNode) {
         this.gainNode.gain.value = this.preMuteVolume
       }
@@ -261,21 +279,19 @@ export class AudioEngine {
     return this.isMuted
   }
 
-  /**
-   * 获取静音状态
-   */
   getMuteState(): boolean {
     return this.isMuted
   }
 
-  /**
-   * 设置静音状态（不切换，直接设置）
-   */
   setMute(muted: boolean): void {
     if (this.isMuted === muted) return
     this.toggleMute()
   }
 
+  /**
+   * 设置播放速率
+   * @param rate 播放速率 0.5-2
+   */
   setPlaybackRate(rate: number): void {
     this.playbackRate = Math.max(0.5, Math.min(2, rate))
     if (this.sourceNode) {
@@ -283,6 +299,9 @@ export class AudioEngine {
     }
   }
 
+  /**
+   * 获取当前播放时间（秒）
+   */
   getCurrentTime(): number {
     if (!this.isPlaying || !this.context || !this.sourceNode) {
       return this.pausedAt
@@ -291,6 +310,9 @@ export class AudioEngine {
     return Math.max(0, Math.min(current, this.audioBuffer?.duration || 0))
   }
 
+  /**
+   * 获取总时长（秒）
+   */
   getDuration(): number {
     return this.audioBuffer?.duration || 0
   }
@@ -310,6 +332,5 @@ export class AudioEngine {
       this.context = null
       this.gainNode = null
     }
-    console.log('💥 引擎已销毁')
   }
 }
