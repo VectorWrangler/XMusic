@@ -3,15 +3,17 @@ import { usePlayStore } from '@/stores/play'
 import type { SongType } from '@/types/main'
 import type { LoopMode } from '@/stores/play'
 import { AudioEngine } from './AudioEngine'
-import { SpectrumData } from '@/types/player'
+import { SpectrumManager } from './SpectrumManager'
+import type { SpectrumData } from '@/types/player'
 
-export class AudioManager {
+class AudioManager {
   private static instance: AudioManager | null = null
   private store: ReturnType<typeof usePlayStore> | null = null
   private engine: AudioEngine | null = null
+  private spectrumManager: SpectrumManager | null = null
   private rafId: number | null = null
-  private _spectrumData: SpectrumData = { frequency: new Uint8Array(0), average: 0 }
-  private spectrumCallbacks: ((data: SpectrumData) => void)[] = []
+  private isRestoringPersisted: boolean = false
+  private spectrumRefCount: number = 0
   private initialized: boolean = false
 
   private constructor() {}
@@ -25,40 +27,30 @@ export class AudioManager {
       playbackRate: this.store.playRate,
     })
 
-    this.initEngineCallbacks()
-    this.initPlayUrlGetter()
-    this.startRafLoop()
+    this.setupEngineCallbacks()
+    this.setupPlayUrlGetter()
+    this.startProgressLoop()
+    this.setupStoreWatchers()
+    this.handlePersistedState()
 
     this.initialized = true
-    console.log('✅ AudioManager 初始化完成')
+  }
+
+  ensureInitialized(): void {
+    if (!this.initialized) {
+      this.init()
+    }
   }
 
   static getInstance(): AudioManager {
     if (!AudioManager.instance) {
       AudioManager.instance = new AudioManager()
     }
-    if (!AudioManager.instance.initialized) {
-      AudioManager.instance.init()
-    }
     return AudioManager.instance
   }
 
-  private getStore(): ReturnType<typeof usePlayStore> {
-    if (!this.store) {
-      this.init()
-    }
-    return this.store!
-  }
-
-  private getEngine(): AudioEngine {
-    if (!this.engine) {
-      this.init()
-    }
-    return this.engine!
-  }
-
-  private initPlayUrlGetter(): void {
-    this.getEngine().setPlayUrlGetter(async (song: SongType) => {
+  private setupPlayUrlGetter(): void {
+    this.engine!.setPlayUrlGetter(async (song: SongType) => {
       if (song.path) return song.path
       const response = await fetch(`/api/song/url?id=${song.id}`)
       const data = await response.json()
@@ -66,9 +58,9 @@ export class AudioManager {
     })
   }
 
-  private initEngineCallbacks(): void {
-    const engine = this.getEngine()
-    const store = this.getStore()
+  private setupEngineCallbacks(): void {
+    const engine = this.engine!
+    const store = this.store!
 
     engine.onPlay = () => {
       store.playStatus = true
@@ -95,17 +87,16 @@ export class AudioManager {
       store.playLoading = false
     }
 
-    engine.onError = (error) => {
-      console.error('播放错误:', error)
+    engine.onError = () => {
       store.playLoading = false
       store.playStatus = false
     }
   }
 
-  private startRafLoop(): void {
+  private startProgressLoop(): void {
     const loop = () => {
-      const store = this.getStore()
-      const engine = this.getEngine()
+      const store = this.store!
+      const engine = this.engine!
 
       if (store.playStatus) {
         const currentSec = engine.getCurrentTime()
@@ -116,84 +107,163 @@ export class AudioManager {
           store.duration = durationSec * 1000
           store.progress = (currentSec / durationSec) * 100
         }
-
-        const spectrum = engine.getSpectrumData()
-        if (spectrum) {
-          this._spectrumData = spectrum
-          this.spectrumCallbacks.forEach((cb) => cb(spectrum))
-        }
       }
       this.rafId = requestAnimationFrame(loop)
     }
     this.rafId = requestAnimationFrame(loop)
   }
 
-  private handleSongEnded(): void {
-    const store = this.getStore()
-    const { loopMode } = store
+  private setupStoreWatchers(): void {
+    const store = this.store!
+    const engine = this.engine!
 
-    console.log('🎬 歌曲播放结束，当前模式:', loopMode)
+    watch(
+      () => store.playVolume,
+      (newVolume) => engine.setVolume(newVolume),
+    )
+
+    watch(
+      () => store.isMuted,
+      (isMuted) => (isMuted ? engine.setMute(true) : engine.setMute(false)),
+    )
+
+    watch(
+      () => store.playRate,
+      (rate) => engine.setPlaybackRate(rate),
+    )
+  }
+
+  private handlePersistedState(): void {
+    const store = this.store!
+    const engine = this.engine!
+
+    if (store.playSong.id !== 0) {
+      this.isRestoringPersisted = true
+
+      const savedTime = store.currentTime
+      const wasPlaying = store.playStatus
+
+      store.playLoading = true
+
+      const loop = store.loopMode === 'singleLoop'
+
+      engine.playSong(store.playSong, loop).then(() => {
+        if (savedTime > 0) {
+          engine.seek(savedTime / 1000)
+        }
+
+        if (!wasPlaying) {
+          engine.pause()
+          store.playStatus = false
+        } else {
+          store.playStatus = true
+        }
+
+        store.playLoading = false
+        this.isRestoringPersisted = false
+      })
+    }
+  }
+
+  private handleSongEnded(): void {
+    const store = this.store!
+    const { loopMode } = store
 
     switch (loopMode) {
       case 'singleLoop':
-        console.log('🔄 单曲循环，自动重播')
         break
-
       case 'listLoop':
-        console.log('⏭️ 列表循环，播放下一首')
         this.next()
         break
-
       case 'shuffle':
-        console.log('🎲 随机播放，播放下一首')
         this.next()
         break
     }
   }
 
-  // ========== 公开方法 ==========
+  enableSpectrum(): SpectrumManager {
+    this.ensureInitialized()
+    if (!this.spectrumManager) {
+      this.spectrumManager = new SpectrumManager(this.engine!)
+    }
+    this.spectrumRefCount++
+    return this.spectrumManager
+  }
 
-  async play(song: SongType): Promise<void> {
-    const store = this.getStore()
+  disableSpectrum(): void {
+    if (this.spectrumRefCount > 0) {
+      this.spectrumRefCount--
+    }
+    if (this.spectrumRefCount === 0 && this.spectrumManager) {
+      this.spectrumManager.destroy()
+      this.spectrumManager = null
+    }
+  }
 
-    if (store.playSong.id === song.id && store.playStatus) {
-      console.log('🔄 重新播放当前歌曲')
+  getSpectrumManager(): SpectrumManager | null {
+    return this.spectrumManager
+  }
+
+  async play(song: SongType, resetProgress: boolean = true): Promise<void> {
+    const store = this.store!
+    const engine = this.engine!
+
+    store.setPlaySong(song, resetProgress)
+
+    if (!this.isRestoringPersisted) {
+      store.playStatus = true
     }
 
-    store.playSong = song
-
     const loop = store.loopMode === 'singleLoop'
-    await this.getEngine().playSong(song, loop)
+    await engine.playSong(song, loop)
   }
 
   togglePlay(): void {
-    const store = this.getStore()
+    const store = this.store!
     store.playStatus ? this.pause() : this.resume()
   }
 
   pause(): void {
-    this.getEngine().pause()
+    this.store!.playStatus = false
+    this.engine!.pause()
   }
 
   resume(): void {
-    this.getEngine().resume()
+    const store = this.store!
+    const engine = this.engine!
+
+    if (engine.canResume()) {
+      store.playStatus = true
+      engine.resume()
+      return
+    }
+
+    if (store.playSong.id !== 0) {
+      const savedTime = store.currentTime
+      store.playStatus = true
+
+      this.play(store.playSong, false).then(() => {
+        if (savedTime > 0) {
+          this.seek(savedTime)
+        }
+      })
+      return
+    }
   }
 
   stop(): void {
-    const store = this.getStore()
-    this.getEngine().stop()
+    const store = this.store!
+    store.playStatus = false
     store.currentTime = 0
     store.progress = 0
+    this.engine!.stop()
   }
 
   next(): void {
-    const store = this.getStore()
+    const store = this.store!
     const { playList, loopMode, playSong } = store
 
-    if (playList.length === 0) {
-      console.warn('⚠️ 播放列表为空')
-      return
-    }
+    if (playList.length === 0) return
 
     let nextIndex: number
     const currentIndex = playList.findIndex((s) => s.id === playSong.id)
@@ -205,32 +275,27 @@ export class AudioManager {
     }
 
     store.playIndex = nextIndex
-    this.play(playList[nextIndex])
+    this.play(playList[nextIndex], true)
   }
 
   prev(): void {
-    const store = this.getStore()
+    const store = this.store!
     const { playList, playSong } = store
 
-    if (playList.length === 0) {
-      console.warn('⚠️ 播放列表为空')
-      return
-    }
+    if (playList.length === 0) return
 
     const currentIndex = playList.findIndex((s) => s.id === playSong.id)
     const prevIndex = currentIndex <= 0 ? playList.length - 1 : currentIndex - 1
 
     store.playIndex = prevIndex
-    this.play(playList[prevIndex])
+    this.play(playList[prevIndex], true)
   }
 
-  /**
-   * 切换静音状态
-   * @returns 当前的静音状态
-   */
   toggleMute(): boolean {
-    const isMuted = this.getEngine().toggleMute()
-    const store = this.getStore()
+    const store = this.store!
+    const engine = this.engine!
+
+    const isMuted = engine.toggleMute()
 
     store.isMuted = isMuted
     if (isMuted) {
@@ -240,54 +305,45 @@ export class AudioManager {
       store.playVolume = store.playVolumeMute
     }
 
-    console.log('🔇 静音状态:', isMuted)
     return isMuted
   }
 
-  /**
-   * 获取静音状态
-   */
   isMuted(): boolean {
-    return this.getEngine().getMuteState()
+    return this.engine!.getMuteState()
   }
 
   setLoopMode(mode: LoopMode): void {
-    this.getStore().setLoopMode(mode)
-    console.log('🔄 切换循环模式:', mode)
+    this.store!.setLoopMode(mode)
   }
 
-  setVolume(value: number): void {
-    const store = this.getStore()
-    const engine = this.getEngine()
+  setVolume(actions: number | 'up' | 'down' | WheelEvent): void {
+    const store = this.store!
 
-    engine.setVolume(value)
-    store.playVolume = value
+    const increment = 0.05
+    let newVolume: number
 
-    // 如果当前是静音状态，更新静音前的音量记录
-    if (engine.getMuteState()) {
-      store.playVolumeMute = value
+    if (typeof actions === 'number') {
+      newVolume = Math.max(0, Math.min(actions, 1))
+    } else if (actions === 'up' || actions === 'down') {
+      newVolume = Math.max(
+        0,
+        Math.min(store.playVolume + (actions === 'up' ? increment : -increment), 1),
+      )
+    } else {
+      const deltaY = actions.deltaY
+      const volumeChange = deltaY > 0 ? -increment : increment
+      newVolume = Math.max(0, Math.min(store.playVolume + volumeChange, 1))
     }
+
+    store.playVolume = newVolume
   }
 
   setPlaybackRate(rate: number): void {
-    this.getEngine().setPlaybackRate(rate)
-    this.getStore().playRate = rate
+    this.store!.playRate = rate
   }
 
   seek(time: number): void {
-    this.getEngine().seek(time / 1000)
-  }
-
-  onSpectrumUpdate(callback: (data: SpectrumData) => void): () => void {
-    this.spectrumCallbacks.push(callback)
-    return () => {
-      const idx = this.spectrumCallbacks.indexOf(callback)
-      if (idx !== -1) this.spectrumCallbacks.splice(idx, 1)
-    }
-  }
-
-  getSpectrumData(): SpectrumData {
-    return this._spectrumData
+    this.engine!.seek(time / 1000)
   }
 
   destroy(): void {
@@ -295,12 +351,80 @@ export class AudioManager {
       cancelAnimationFrame(this.rafId)
       this.rafId = null
     }
+    if (this.spectrumManager) {
+      this.spectrumManager.destroy()
+      this.spectrumManager = null
+    }
     if (this.engine) {
       this.engine.destroy()
       this.engine = null
     }
     AudioManager.instance = null
     this.initialized = false
-    console.log('💥 AudioManager 已销毁')
+  }
+}
+
+const audioManagerInstance = AudioManager.getInstance()
+
+export const audioManager = new Proxy({} as AudioManager, {
+  get(_, prop) {
+    audioManagerInstance.ensureInitialized()
+    const value = audioManagerInstance[prop as keyof AudioManager]
+    if (typeof value === 'function') {
+      return value.bind(audioManagerInstance)
+    }
+    return value
+  },
+})
+
+export function useAudioManager(options?: { enableSpectrum?: boolean }) {
+  const spectrumData = ref<SpectrumData>({ frequency: new Uint8Array(0), average: 0 })
+  let unsubscribe: (() => void) | null = null
+  let isSpectrumActive = false
+
+  const startSpectrum = () => {
+    if (isSpectrumActive) return
+    const manager = audioManager.enableSpectrum()
+    spectrumData.value = manager.getData()
+    unsubscribe = manager.onUpdate((data) => {
+      spectrumData.value = data
+    })
+    isSpectrumActive = true
+  }
+
+  const stopSpectrum = () => {
+    if (!isSpectrumActive) return
+    unsubscribe?.()
+    audioManager.disableSpectrum()
+    unsubscribe = null
+    isSpectrumActive = false
+  }
+
+  if (options?.enableSpectrum) {
+    startSpectrum()
+  }
+
+  onDeactivated(() => stopSpectrum())
+  onActivated(() => {
+    if (options?.enableSpectrum) startSpectrum()
+  })
+  onUnmounted(() => stopSpectrum())
+
+  return {
+    play: (song: SongType) => audioManager.play(song),
+    pause: () => audioManager.pause(),
+    resume: () => audioManager.resume(),
+    stop: () => audioManager.stop(),
+    next: () => audioManager.next(),
+    prev: () => audioManager.prev(),
+    togglePlay: () => audioManager.togglePlay(),
+    setVolume: (actions: number | 'up' | 'down' | WheelEvent) =>
+      audioManager.setVolume(actions),
+    setPlaybackRate: (r: number) => audioManager.setPlaybackRate(r),
+    setLoopMode: (m: LoopMode) => audioManager.setLoopMode(m),
+    seek: (t: number) => audioManager.seek(t),
+    toggleMute: () => audioManager.toggleMute(),
+    isMuted: () => audioManager.isMuted(),
+    spectrumData,
   }
 }
