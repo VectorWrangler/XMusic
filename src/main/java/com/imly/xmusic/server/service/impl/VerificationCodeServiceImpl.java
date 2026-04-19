@@ -2,9 +2,9 @@ package com.imly.xmusic.server.service.impl;
 
 import com.imly.xmusic.server.common.BusinessException;
 import com.imly.xmusic.server.common.RedisKeys;
+import com.imly.xmusic.server.common.enums.ErrorCode;
 import com.imly.xmusic.server.common.enums.VerifyCodeTypeEnum;
-import com.imly.xmusic.server.utils.BusinessExceptionFactory;
-import com.imly.xmusic.server.dto.AuthCodeReqDTO;
+import com.imly.xmusic.server.dto.AuthCodeDTO;
 import com.imly.xmusic.server.dto.VerifyCodeDTO;
 import com.imly.xmusic.server.service.MailService;
 import com.imly.xmusic.server.service.VerificationCodeService;
@@ -47,7 +47,7 @@ public class VerificationCodeServiceImpl implements VerificationCodeService {
     private final SecureRandom secureRandom = new SecureRandom();
 
     @Override
-    public void sendCode(@NonNull AuthCodeReqDTO codeReqDTO) throws BusinessException {
+    public void sendCode(@NonNull AuthCodeDTO codeReqDTO) throws BusinessException {
         String email = codeReqDTO.email();
         String type = codeReqDTO.type().name();
 
@@ -58,7 +58,7 @@ public class VerificationCodeServiceImpl implements VerificationCodeService {
         Boolean hasLock = redisTemplate.hasKey(lockKey);
         if (Boolean.TRUE.equals(hasLock)) {
             long ttl = redisTemplate.getExpire(lockKey, TimeUnit.SECONDS);
-            throw BusinessExceptionFactory.sendCodeTooFrequent((int) ttl);
+            throw new BusinessException(ErrorCode.TOO_FREQUENT_REQUEST, "验证码发送过于频繁，请" + ttl + "后再试！");
         }
 
         // 检查每日发送次数
@@ -66,7 +66,7 @@ public class VerificationCodeServiceImpl implements VerificationCodeService {
         String countStr = redisTemplate.opsForValue().get(countKey);
         long count = countStr == null ? 0L : Long.parseLong(countStr);
         if (count >= DAILY_LIMIT) {
-            throw BusinessExceptionFactory.sendVarifyCodeDailyLimitExceeded(email);
+            throw new BusinessException(ErrorCode.VERIFY_CODE_LIMIT_EXCEEDED);
         }
 
         // 生成验证码
@@ -84,7 +84,7 @@ public class VerificationCodeServiceImpl implements VerificationCodeService {
         long newCount = redisTemplate.opsForValue().increment(countKey, 1);
         redisTemplate.expire(countKey, getSecondsUntilEndOfDay(), TimeUnit.SECONDS);
         if (newCount > DAILY_LIMIT) {
-            throw BusinessExceptionFactory.sendVarifyCodeDailyLimitExceeded(email);
+            throw new BusinessException(ErrorCode.VERIFY_CODE_LIMIT_EXCEEDED);
         }
 
         if (!activeProfile.equals("dev")) {

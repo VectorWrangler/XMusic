@@ -1,5 +1,7 @@
 package com.imly.xmusic.server.entity;
 
+import com.baomidou.mybatisplus.annotation.FieldFill;
+import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.Data;
 
@@ -25,6 +27,7 @@ public class Artist implements Serializable {
     /** 关联用户表ID，可为空 */
     private Long userId;
 
+    @TableField(fill = FieldFill.INSERT)
     private LocalDateTime createTime;
 
 }

@@ -1,6 +1,6 @@
 package com.imly.xmusic.server.controller;
 
-import com.imly.xmusic.server.common.Result;
+import com.imly.xmusic.server.dto.R;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -20,7 +20,7 @@ public class SongController {
 
     @GetMapping("/{id}/url")
     @Operation(summary = "获取歌曲播放链接", description = "根据歌曲ID获取歌曲播放链接")
-    public Result<Map<String, Object>> getSongUrl(@Parameter(description = "歌曲ID") @PathVariable Long id) {
+    public R<Map<String, Object>> getSongUrl(@Parameter(description = "歌曲ID") @PathVariable Long id) {
         return null;
     }
 }

@@ -22,6 +22,22 @@ CREATE TABLE IF NOT EXISTS "user"
     CONSTRAINT "user_login_type_check" CHECK ("login_type" IN ('system', 'qq'))
 );
 
+COMMENT ON TABLE "user" IS '用户账户表';
+COMMENT ON COLUMN "user"."id" IS '用户ID（主键）';
+COMMENT ON COLUMN "user"."username" IS '用户名（唯一）';
+COMMENT ON COLUMN "user"."password" IS '密码（加密存储，第三方登录可为空）';
+COMMENT ON COLUMN "user"."nickname" IS '用户昵称';
+COMMENT ON COLUMN "user"."avatar_url" IS '头像URL';
+COMMENT ON COLUMN "user"."status" IS '用户状态：normal-正常，disabled-禁用，banned-封禁，cancelled-注销';
+COMMENT ON COLUMN "user"."email" IS '电子邮箱（唯一）';
+COMMENT ON COLUMN "user"."qq_openid" IS 'QQ开放ID（QQ登录使用）';
+COMMENT ON COLUMN "user"."login_type" IS '登录类型：system-系统账号，qq-QQ登录';
+COMMENT ON COLUMN "user"."register_time" IS '注册时间';
+COMMENT ON COLUMN "user"."update_time" IS '更新时间';
+COMMENT ON COLUMN "user"."last_login_time" IS '最后登录时间';
+COMMENT ON COLUMN "user"."ban_reason" IS '封禁原因';
+COMMENT ON COLUMN "user"."ban_end_time" IS '封禁结束时间';
+
 -- 2. 角色表
 CREATE TABLE IF NOT EXISTS "role"
 (
@@ -33,6 +49,13 @@ CREATE TABLE IF NOT EXISTS "role"
 
     CONSTRAINT "role_code_check" CHECK ("code" IN ('user', 'admin'))
 );
+
+COMMENT ON TABLE "role" IS '角色表';
+COMMENT ON COLUMN "role"."id" IS '角色ID（主键）';
+COMMENT ON COLUMN "role"."code" IS '角色代码：user-普通用户，admin-管理员';
+COMMENT ON COLUMN "role"."name" IS '角色名称';
+COMMENT ON COLUMN "role"."create_time" IS '创建时间';
+COMMENT ON COLUMN "role"."update_time" IS '更新时间';
 
 -- 3. 用户-角色关联表
 CREATE TABLE IF NOT EXISTS "user_role"
@@ -46,6 +69,12 @@ CREATE TABLE IF NOT EXISTS "user_role"
     CONSTRAINT "fk_user_role_role_id" FOREIGN KEY ("role_id") REFERENCES "role" ("id") ON DELETE CASCADE,
     CONSTRAINT "uk_user_role" UNIQUE ("user_id", "role_id")
 );
+
+COMMENT ON TABLE "user_role" IS '用户-角色关联表';
+COMMENT ON COLUMN "user_role"."id" IS '关联ID（主键）';
+COMMENT ON COLUMN "user_role"."user_id" IS '用户ID';
+COMMENT ON COLUMN "user_role"."role_id" IS '角色ID';
+COMMENT ON COLUMN "user_role"."create_time" IS '创建时间';
 
 -- 4. 用户信息表
 CREATE TABLE IF NOT EXISTS "user_profile"
@@ -69,6 +98,21 @@ CREATE TABLE IF NOT EXISTS "user_profile"
     CONSTRAINT "user_profile_gender_check" CHECK ("gender" IN (0, 1, 2))
 );
 
+COMMENT ON TABLE "user_profile" IS '用户信息扩展表';
+COMMENT ON COLUMN "user_profile"."id" IS '信息ID（主键）';
+COMMENT ON COLUMN "user_profile"."user_id" IS '用户ID';
+COMMENT ON COLUMN "user_profile"."birthday" IS '出生日期';
+COMMENT ON COLUMN "user_profile"."school" IS '学校';
+COMMENT ON COLUMN "user_profile"."province" IS '省份';
+COMMENT ON COLUMN "user_profile"."city" IS '城市';
+COMMENT ON COLUMN "user_profile"."district" IS '区县';
+COMMENT ON COLUMN "user_profile"."signature" IS '个性签名';
+COMMENT ON COLUMN "user_profile"."gender" IS '性别：0-未知，1-男，2-女';
+COMMENT ON COLUMN "user_profile"."phone" IS '手机号码';
+COMMENT ON COLUMN "user_profile"."hobby" IS '兴趣爱好';
+COMMENT ON COLUMN "user_profile"."create_time" IS '创建时间';
+COMMENT ON COLUMN "user_profile"."update_time" IS '更新时间';
+
 -- ==================== 音乐核心表 ====================
 
 -- 1. 艺人表
@@ -78,16 +122,20 @@ CREATE TABLE IF NOT EXISTS "artist"
     "name"        VARCHAR(100) NOT NULL,
     "avatar_url"  VARCHAR(255) DEFAULT 'covers/artist/default.png',
     "intro"       TEXT,
-    "user_id"     BIGINT       NULL,                     -- 关联本站用户ID
+    "user_id"     BIGINT       NULL,
     "create_time" TIMESTAMP    DEFAULT CURRENT_TIMESTAMP,
 
     CONSTRAINT "fk_artist_user_id" FOREIGN KEY ("user_id") REFERENCES "user" ("id") ON DELETE SET NULL,
     CONSTRAINT "uk_artist_user_id" UNIQUE ("user_id")
 );
 
-COMMENT ON TABLE "artist" IS '艺人/创作者';
+COMMENT ON TABLE "artist" IS '艺人/创作者表';
+COMMENT ON COLUMN "artist"."id" IS '艺人ID（主键）';
+COMMENT ON COLUMN "artist"."name" IS '艺人名称';
+COMMENT ON COLUMN "artist"."avatar_url" IS '艺人头像URL';
 COMMENT ON COLUMN "artist"."intro" IS '艺人简介';
-COMMENT ON COLUMN "artist"."user_id" IS '若该艺人有平台账号则关联用户ID';
+COMMENT ON COLUMN "artist"."user_id" IS '关联用户ID（若该艺人有平台账号）';
+COMMENT ON COLUMN "artist"."create_time" IS '创建时间';
 
 CREATE INDEX "idx_artist_name" ON "artist" ("name");
 
@@ -100,13 +148,17 @@ CREATE TABLE IF NOT EXISTS "album"
     "create_time" TIMESTAMP    DEFAULT CURRENT_TIMESTAMP
 );
 
-COMMENT ON TABLE "album" IS '专辑';
+COMMENT ON TABLE "album" IS '专辑表';
+COMMENT ON COLUMN "album"."id" IS '专辑ID（主键）';
+COMMENT ON COLUMN "album"."name" IS '专辑名称';
+COMMENT ON COLUMN "album"."cover_url" IS '专辑封面URL';
+COMMENT ON COLUMN "album"."create_time" IS '创建时间';
 
 -- 3. 专辑-艺人关联表（多对多）
 CREATE TABLE IF NOT EXISTS "album_artist"
 (
-    "album_id"    BIGINT    NOT NULL,
-    "artist_id"   BIGINT    NOT NULL,
+    "album_id"    BIGINT NOT NULL,
+    "artist_id"   BIGINT NOT NULL,
     "create_time" TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
 
     PRIMARY KEY ("album_id", "artist_id"),
@@ -114,42 +166,60 @@ CREATE TABLE IF NOT EXISTS "album_artist"
     CONSTRAINT "fk_album_artist_artist_id" FOREIGN KEY ("artist_id") REFERENCES "artist" ("id") ON DELETE CASCADE
 );
 
-COMMENT ON TABLE "album_artist" IS '专辑与艺人多对多关联';
+COMMENT ON TABLE "album_artist" IS '专辑-艺人关联表';
+COMMENT ON COLUMN "album_artist"."album_id" IS '专辑ID';
+COMMENT ON COLUMN "album_artist"."artist_id" IS '艺人ID';
+COMMENT ON COLUMN "album_artist"."create_time" IS '创建时间';
 
 CREATE INDEX "idx_album_artist_artist_id" ON "album_artist" ("artist_id");
 
 -- 4. 歌曲表
 CREATE TABLE IF NOT EXISTS "song"
 (
-    "id"          BIGSERIAL PRIMARY KEY,
-    "name"        VARCHAR(200) NOT NULL,
-    "album_id"    BIGINT       NULL,                    -- 所属专辑（单专辑场景）
-    "audio_url"   VARCHAR(255) NOT NULL,
-    "file_size"   INTEGER      NULL,                    -- 单位：KB
-    "duration"    INTEGER      NULL,                    -- 单位：毫秒
-    "lyric"       TEXT         NULL,
-    "mv"          BIGINT       DEFAULT 0,
-    "play_count"  INTEGER      DEFAULT 0,
-    "create_time" TIMESTAMP    DEFAULT CURRENT_TIMESTAMP,
+    "id"           BIGSERIAL PRIMARY KEY,
+    "name"         VARCHAR(200) NOT NULL,
+    "album_id"     BIGINT       NULL,
+    "audio_key"    VARCHAR(255) NOT NULL,
+    "file_size"    INTEGER      NULL,
+    "duration"     INTEGER      NULL,
+    "lyric_key"    VARCHAR(500) NULL,
+    "lyric_format" VARCHAR(10)  NULL,
+    "lyric_text"   TEXT         NULL,
+    "lyric_fts"    TSVECTOR     NULL,
+    "mv"           BIGINT    DEFAULT 0,
+    "play_count"   INTEGER   DEFAULT 0,
+    "create_time"  TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    "update_time"  TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
 
     CONSTRAINT "fk_song_album_id" FOREIGN KEY ("album_id") REFERENCES "album" ("id") ON DELETE SET NULL
 );
 
-COMMENT ON TABLE "song" IS '歌曲';
-COMMENT ON COLUMN "song"."file_size" IS '音频文件大小（KB）';
+COMMENT ON TABLE "song" IS '歌曲表';
+COMMENT ON COLUMN "song"."id" IS '歌曲ID（主键）';
+COMMENT ON COLUMN "song"."name" IS '歌曲名称';
+COMMENT ON COLUMN "song"."album_id" IS '所属专辑ID';
+COMMENT ON COLUMN "song"."audio_key" IS '音频文件对象存储Key';
+COMMENT ON COLUMN "song"."file_size" IS '文件大小（KB）';
 COMMENT ON COLUMN "song"."duration" IS '歌曲时长（毫秒）';
-COMMENT ON COLUMN "song"."lyric" IS '歌词文本';
-COMMENT ON COLUMN "song"."mv" IS '关联MV的ID，0表示无MV';
+COMMENT ON COLUMN "song"."lyric_key" IS '歌词文件对象存储Key';
+COMMENT ON COLUMN "song"."lyric_format" IS '歌词格式：yrc/lrc/txt';
+COMMENT ON COLUMN "song"."lyric_text" IS '纯文本歌词';
+COMMENT ON COLUMN "song"."lyric_fts" IS '歌词全文搜索向量';
+COMMENT ON COLUMN "song"."mv" IS '关联MV ID（0表示无MV）';
+COMMENT ON COLUMN "song"."play_count" IS '播放次数';
+COMMENT ON COLUMN "song"."create_time" IS '创建时间';
+COMMENT ON COLUMN "song"."update_time" IS '更新时间';
 
 CREATE INDEX "idx_song_album_id" ON "song" ("album_id");
 CREATE INDEX "idx_song_play_count" ON "song" ("play_count");
 CREATE INDEX "idx_song_create_time" ON "song" ("create_time");
+CREATE INDEX "idx_song_lyric_fts" ON "song" USING GIN ("lyric_fts");
 
--- 5. 歌曲-艺人关联表（多对多，无主次之分）
+-- 5. 歌曲-艺人关联表（多对多）
 CREATE TABLE IF NOT EXISTS "song_artist"
 (
-    "song_id"     BIGINT    NOT NULL,
-    "artist_id"   BIGINT    NOT NULL,
+    "song_id"     BIGINT NOT NULL,
+    "artist_id"   BIGINT NOT NULL,
     "create_time" TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
 
     PRIMARY KEY ("song_id", "artist_id"),
@@ -157,6 +227,32 @@ CREATE TABLE IF NOT EXISTS "song_artist"
     CONSTRAINT "fk_song_artist_artist_id" FOREIGN KEY ("artist_id") REFERENCES "artist" ("id") ON DELETE CASCADE
 );
 
-COMMENT ON TABLE "song_artist" IS '歌曲与艺人多对多关联';
+COMMENT ON TABLE "song_artist" IS '歌曲-艺人关联表';
+COMMENT ON COLUMN "song_artist"."song_id" IS '歌曲ID';
+COMMENT ON COLUMN "song_artist"."artist_id" IS '艺人ID';
+COMMENT ON COLUMN "song_artist"."create_time" IS '创建时间';
 
 CREATE INDEX "idx_song_artist_artist_id" ON "song_artist" ("artist_id");
+
+-- ==================== 触发器 ====================
+
+-- 歌词全文搜索向量自动更新函数
+CREATE OR REPLACE FUNCTION update_song_lyric_fts()
+    RETURNS TRIGGER AS
+$$
+BEGIN
+    NEW."lyric_fts" = to_tsvector('simple', COALESCE(NEW."lyric_text", ''));
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+COMMENT ON FUNCTION update_song_lyric_fts() IS '更新歌词全文搜索向量的触发器函数';
+
+-- 歌词全文搜索向量自动更新触发器
+CREATE OR REPLACE TRIGGER trigger_update_song_lyric_fts
+    BEFORE INSERT OR UPDATE OF "lyric_text"
+    ON "song"
+    FOR EACH ROW
+EXECUTE FUNCTION update_song_lyric_fts();
+
+COMMENT ON TRIGGER trigger_update_song_lyric_fts ON "song" IS '插入或更新歌词时自动更新全文搜索向量';

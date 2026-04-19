@@ -12,7 +12,6 @@ import java.util.List;
 @Mapper
 public interface RoleMapper extends BaseMapper<Role> {
 
-    // 只需要自定义关联查询方法
     @Select("SELECT r.* FROM role r INNER JOIN user_role ur ON r.id = ur.role_id WHERE ur.user_id = #{userId}")
     List<Role> getRolesByUserId(@Param("userId") Long userId);
 

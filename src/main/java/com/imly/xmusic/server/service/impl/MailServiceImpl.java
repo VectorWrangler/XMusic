@@ -1,6 +1,7 @@
 package com.imly.xmusic.server.service.impl;
 
-import com.imly.xmusic.server.utils.BusinessExceptionFactory;
+import com.imly.xmusic.server.common.BusinessException;
+import com.imly.xmusic.server.common.enums.ErrorCode;
 import com.imly.xmusic.server.service.MailService;
 import jakarta.mail.MessagingException;
 import jakarta.mail.internet.InternetAddress;
@@ -46,7 +47,7 @@ public class MailServiceImpl implements MailService {
 
             javaMailSender.send(message);
         } catch (MessagingException | UnsupportedEncodingException e) {
-            throw BusinessExceptionFactory.mailSendError(e.getMessage());
+            throw new BusinessException(ErrorCode.MAIL_SEND_ERROR);
         }
     }
 }

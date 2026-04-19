@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.imly.xmusic.server.mapper.UserMapper">
+    <resultMap id="UserWithRolesMap" type="com.imly.xmusic.server.entity.User">
+        <id column="id" property="id"/>
+        <result column="username" property="username"/>
+        <result column="nickname" property="nickname"/>
+        <result column="avatar_url" property="avatarUrl"/>
+        <result column="status" property="status"/>
+        <result column="email" property="email"/>
+        <result column="register_time" property="registerTime"/>
+        <result column="last_login_time" property="lastLoginTime"/>
+        <collection property="roleCodes" ofType="string" javaType="list">
+            <result column="role_code"/>
+        </collection>
+    </resultMap>
+
+    <select id="selectUserPageWithRoles" resultMap="UserWithRolesMap">
+        SELECT u.*, r.code as role_code
+        FROM "user" u
+                 LEFT JOIN user_role ur ON u.id = ur.user_id
+                 LEFT JOIN role r ON ur.role_id = r.id
+        <where>
+            <if test="req.username != null and req.username != ''">
+                AND u.username LIKE CONCAT('%', #{req.username}, '%')
+            </if>
+            <if test="req.nickname != null and req.nickname != ''">
+                AND u.nickname LIKE CONCAT('%', #{req.nickname}, '%')
+            </if>
+            <if test="req.email != null and req.email != ''">
+                AND u.email LIKE CONCAT('%', #{req.email}, '%')
+            </if>
+            <if test="req.status != null and req.status != ''">
+                AND u.status = #{req.status}
+            </if>
+        </where>
+        ORDER BY u.register_time DESC
+    </select>
+
+</mapper>

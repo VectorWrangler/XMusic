@@ -1,10 +1,14 @@
 package com.imly.xmusic.server.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.imly.xmusic.server.common.BusinessException;
+import com.imly.xmusic.server.common.enums.ErrorCode;
 import com.imly.xmusic.server.common.enums.user.LoginTypeEnum;
 import com.imly.xmusic.server.common.enums.user.UserRoleEnum;
-import com.imly.xmusic.server.common.enums.user.UserStatusEnum;
+import com.imly.xmusic.server.common.enums.user.UserStatus;
+import com.imly.xmusic.server.dto.admin.UserQueryDTO;
 import com.imly.xmusic.server.entity.Role;
 import com.imly.xmusic.server.entity.User;
 import com.imly.xmusic.server.entity.UserRole;
@@ -12,9 +16,10 @@ import com.imly.xmusic.server.mapper.RoleMapper;
 import com.imly.xmusic.server.mapper.UserMapper;
 import com.imly.xmusic.server.mapper.UserRoleMapper;
 import com.imly.xmusic.server.service.UserService;
-import com.imly.xmusic.server.utils.BusinessExceptionFactory;
 import com.imly.xmusic.server.utils.S3Util;
+import com.imly.xmusic.server.vo.PageResult;
 import com.imly.xmusic.server.vo.UserInfoVO;
+import com.imly.xmusic.server.vo.admin.UserVO;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -72,10 +77,8 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
     @Override
     @Transactional
     public boolean saveWithDefaultRole(User user) {
-        LocalDateTime now = LocalDateTime.now();
-        user.setRegisterTime(now);
-        user.setUpdateTime(now);
-        user.setStatus(UserStatusEnum.NORMAL.getValue());
+        // 自动填充会处理 registerTime 和 updateTime
+        user.setStatus(UserStatus.NORMAL.getValue());
         user.setLoginType(LoginTypeEnum.SYSTEM.getValue());
 
         boolean saved = save(user);
@@ -88,7 +91,6 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
     }
 
     private void assignDefaultRole(Long userId) {
-        // 使用 MyBatis-Plus 查询
         Role defaultRole = roleMapper.selectOne(
                 new LambdaQueryWrapper<Role>().eq(Role::getCode, UserRoleEnum.USER.getValue())
         );
@@ -116,14 +118,12 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
         // 删除原有角色
         userRoleMapper.delete(new LambdaQueryWrapper<UserRole>().eq(UserRole::getUserId, userId));
 
-        // 添加新角色
+        // 添加新角色（createTime 由自动填充处理）
         if (roleIds != null && !roleIds.isEmpty()) {
-            LocalDateTime now = LocalDateTime.now();
             for (Long roleId : roleIds) {
                 UserRole userRole = new UserRole();
                 userRole.setUserId(userId);
                 userRole.setRoleId(roleId);
-                userRole.setCreateTime(now);
                 userRoleMapper.insert(userRole);
             }
         }
@@ -134,7 +134,6 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
     @Override
     @Transactional
     public void addRole(Long userId, Long roleId) {
-        // 检查是否已存在
         long count = userRoleMapper.selectCount(
                 new LambdaQueryWrapper<UserRole>()
                         .eq(UserRole::getUserId, userId)
@@ -145,7 +144,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
             UserRole userRole = new UserRole();
             userRole.setUserId(userId);
             userRole.setRoleId(roleId);
-            userRole.setCreateTime(LocalDateTime.now());
+            // createTime 由自动填充处理
             userRoleMapper.insert(userRole);
             log.info("为用户 {} 添加角色 {}", userId, roleId);
         }
@@ -184,22 +183,19 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
 
         User user = getById(userId);
         if (user == null) {
-            throw BusinessExceptionFactory.userNotExist();
+            throw new BusinessException(ErrorCode.USER_NOT_EXIST);
         }
 
         List<String> roleCodes = getUserRoleCodes(userId);
-
-        String avatarUrl = user.getAvatarUrl();
 
         return new UserInfoVO(
                 user.getId(),
                 user.getUsername(),
                 user.getNickname(),
                 roleCodes,
-                s3Util.generatePresignedUrl(avatarUrl, 24),
+                s3Util.generatePresignedUrl(user.getAvatarUrl(), 24),
                 user.getLastLoginTime()
         );
-
     }
 
     @Override
@@ -210,13 +206,45 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
         return updateById(user);
     }
 
-    /**
-     * 从 SecurityContext 获取当前用户ID
-     */
+    @Override
+    public PageResult<UserVO> queryUserPage(UserQueryDTO request) {
+        // 使用自定义分页查询
+        Page<User> page = new Page<>(request.getCurrent(), request.getSize());
+        Page<User> userPage = baseMapper.selectUserPageWithRoles(page, request);
+
+        // 转换为 VO
+        return new PageResult<>(userPage).map(user ->
+                UserVO.fromWithRoles(user, user.getRoleCodes())
+        );
+    }
+
+    @Override
+    @Transactional
+    public void deleteUser(Long id) {
+        boolean success = removeById(id);
+        if (!success) {
+            throw new BusinessException(ErrorCode.USER_DELETE_FAILED);
+        }
+        log.info("删除用户成功: {}", id);
+    }
+
+    @Override
+    @Transactional
+    public void batchDeleteUsers(List<Long> ids) {
+        if (ids == null || ids.isEmpty()) {
+            throw new BusinessException(ErrorCode.INVALID_PARAMETER, "请选择要删除的用户！");
+        }
+        boolean success = this.removeByIds(ids);
+        if (!success) {
+            throw new BusinessException(ErrorCode.USER_BATCH_DELETE_FAILED);
+        }
+        log.info("批量删除用户成功: {}", ids);
+    }
+
     private Long getCurrentUserId() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         if (authentication == null || authentication.getPrincipal() == null) {
-            throw BusinessExceptionFactory.invalidToken("用户未登录");
+            throw new BusinessException(ErrorCode.BUSINESS_ERROR, "获取用户信息失败");
         }
         String username = (String) authentication.getPrincipal();
         User user = getByUsername(username);

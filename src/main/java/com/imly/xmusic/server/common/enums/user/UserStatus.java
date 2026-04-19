@@ -6,7 +6,7 @@ import com.baomidou.mybatisplus.annotation.EnumValue;
 
 @Getter
 @AllArgsConstructor
-public enum UserStatusEnum {
+public enum UserStatus {
 
     NORMAL("normal", "正常"),
     DISABLED("disabled", "禁用"),
@@ -18,8 +18,8 @@ public enum UserStatusEnum {
 
     private final String desc;
 
-    public static UserStatusEnum getByValue(String value) {
-        for (UserStatusEnum status : UserStatusEnum.values()) {
+    public static UserStatus getByValue(String value) {
+        for (UserStatus status : UserStatus.values()) {
             if (status.getValue().equals(value)) {
                 return status;
             }

@@ -5,18 +5,15 @@ import lombok.Getter;
 import org.springframework.http.HttpStatus;
 
 /**
- * 全局响应状态码枚举
+ * 全局错误响应状态码枚举
  * 规范：
- * 1. 2xx：成功（200 通用成功）
- * 2. 5xx：系统异常（500 通用系统异常）
- * 3. 10xx：业务异常（1001 通用业务异常，1002 权限异常，1003 参数异常...）
- * 4. 20xx：模块专属异常（2001 用户模块，2002 歌曲模块...）
+ * 1. 5xx：系统异常（500 通用系统异常）
+ * 2. 10xx：业务异常（1001 通用业务异常，1002 权限异常，1003 参数异常...）
+ * 3. 20xx：模块专属异常（2001 用户模块，2002 歌曲模块...）
  */
 @Getter
 @Schema(description = "响应状态码枚举")
-public enum ResultCodeEnum {
-    // ==================== 通用成功 ====================
-    SUCCESS(200, "操作成功", HttpStatus.OK),
+public enum ErrorCode {
 
     // ==================== 系统异常 ====================
     SYSTEM_ERROR(500, "系统异常，请稍后重试", HttpStatus.INTERNAL_SERVER_ERROR),
@@ -28,6 +25,8 @@ public enum ResultCodeEnum {
     PERMISSION_ERROR(1003, "权限不足，无法操作", HttpStatus.FORBIDDEN),
     RESOURCE_NOT_FOUND(1004, "请求资源不存在", HttpStatus.NOT_FOUND),
     TOO_FREQUENT_REQUEST(1005, "请求过于频繁，请稍后再试", HttpStatus.TOO_MANY_REQUESTS),
+    UPLOAD_TYPE_UNSUPPORTED(1006, "上传文件类型无效", HttpStatus.UNSUPPORTED_MEDIA_TYPE),
+    FILE_NOT_FOUND(1007, "文件不存在", HttpStatus.NOT_FOUND),
 
     // ==================== 用户模块专属 ====================
     USER_NOT_EXIST(2001, "用户不存在", HttpStatus.NOT_FOUND),
@@ -43,6 +42,9 @@ public enum ResultCodeEnum {
     REFRESH_TOKEN_INVALID(2011, "Refresh Token 无效或已过期", HttpStatus.UNAUTHORIZED),
     ACCOUNT_BANNED(2012, "账号已被封禁", HttpStatus.FORBIDDEN),
     ACCOUNT_DISABLED(2013, "账号已被禁用", HttpStatus.FORBIDDEN),
+    USER_DELETE_FAILED(2014, "删除用户失败", HttpStatus.INTERNAL_SERVER_ERROR),
+    USER_BATCH_DELETE_FAILED(2015, "批量删除用户失败", HttpStatus.INTERNAL_SERVER_ERROR),
+    USER_IDS_EMPTY(2016, "请选择要删除的用户", HttpStatus.BAD_REQUEST),
 
     // ==================== 验证码模块 ====================
     VERIFY_CODE_SEND_FAILED(2101, "验证码发送失败", HttpStatus.INTERNAL_SERVER_ERROR),
@@ -73,7 +75,7 @@ public enum ResultCodeEnum {
     @Schema(description = "响应Http状态码")
     private final HttpStatus httpStatus;
 
-    ResultCodeEnum(int code, String message, HttpStatus httpStatus) {
+    ErrorCode(int code, String message, HttpStatus httpStatus) {
         this.code = code;
         this.message = message;
         this.httpStatus = httpStatus;
@@ -82,33 +84,12 @@ public enum ResultCodeEnum {
     /**
      * 根据状态码获取枚举
      */
-    public static ResultCodeEnum getByCode(int code) {
-        for (ResultCodeEnum value : values()) {
+    public static ErrorCode getByCode(int code) {
+        for (ErrorCode value : values()) {
             if (value.code == code) {
                 return value;
             }
         }
         return null;
-    }
-
-    /**
-     * 判断是否为成功状态码
-     */
-    public boolean isSuccess() {
-        return this == SUCCESS;
-    }
-
-    /**
-     * 判断是否为客户端错误（4xx）
-     */
-    public boolean isClientError() {
-        return code >= 400 && code < 500;
-    }
-
-    /**
-     * 判断是否为服务器错误（5xx）
-     */
-    public boolean isServerError() {
-        return code >= 500 && code < 600;
     }
 }

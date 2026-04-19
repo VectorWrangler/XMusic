@@ -4,7 +4,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
 
 @Schema(description = "登录请求")
-public record LoginReqDTO (
+public record LoginDTO(
         @Schema(description = "用户名或邮箱")
         @NotBlank(message = "账号不能为空")
         String identifier,

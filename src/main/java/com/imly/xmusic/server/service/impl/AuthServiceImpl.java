@@ -2,16 +2,16 @@ package com.imly.xmusic.server.service.impl;
 
 import com.imly.xmusic.server.common.BusinessException;
 import com.imly.xmusic.server.common.RedisKeys;
+import com.imly.xmusic.server.common.enums.ErrorCode;
 import com.imly.xmusic.server.common.enums.VerifyCodeTypeEnum;
 import com.imly.xmusic.server.common.enums.user.UserRoleEnum;
 import com.imly.xmusic.server.dto.RefreshTokenDTO;
 import com.imly.xmusic.server.dto.RegisterByMailDTO;
 import com.imly.xmusic.server.dto.admin.AdminPWDLoginDTO;
-import com.imly.xmusic.server.utils.BusinessExceptionFactory;
 import com.imly.xmusic.server.utils.JwtUtil;
 import com.imly.xmusic.server.utils.NicknameGenerator;
 import com.imly.xmusic.server.utils.UsernameGenerator;
-import com.imly.xmusic.server.dto.LoginReqDTO;
+import com.imly.xmusic.server.dto.LoginDTO;
 import com.imly.xmusic.server.dto.VerifyCodeDTO;
 import com.imly.xmusic.server.entity.User;
 import com.imly.xmusic.server.service.AuthService;
@@ -67,13 +67,13 @@ public class AuthServiceImpl implements AuthService {
         log.info("邮箱注册：{}", registerDTO.email());
 
         if (userService.isEmailExists(registerDTO.email())) {
-            throw BusinessExceptionFactory.mailAlreadyExist(registerDTO.email());
+            throw new BusinessException(ErrorCode.MAIL_ALREADY_EXIST);
         }
 
         VerifyCodeDTO codeDTO = new VerifyCodeDTO(registerDTO.email(), registerDTO.code());
         boolean valid = codeService.verifyCode(codeDTO, VerifyCodeTypeEnum.REGISTER);
         if (!valid) {
-            throw BusinessExceptionFactory.codeError();
+            throw new BusinessException(ErrorCode.USER_CODE_ERROR);
         }
 
         User user = new User();
@@ -88,7 +88,7 @@ public class AuthServiceImpl implements AuthService {
     }
 
     @Override
-    public LoginVO login(LoginReqDTO loginDTO) {
+    public LoginVO login(LoginDTO loginDTO) {
         String identifier = loginDTO.identifier();
         String password = loginDTO.password();
         String code = loginDTO.code();
@@ -116,7 +116,7 @@ public class AuthServiceImpl implements AuthService {
                 user = loginWithUsernameAndCode(identifier, code);
                 loginMethod = "用户名验证码";
             } else {
-                throw BusinessExceptionFactory.invalidParameter("登录信息不完整");
+                throw new BusinessException(ErrorCode.INVALID_PARAMETER, "登录信息不完整");
             }
 
             clearLoginFail(identifier);
@@ -146,7 +146,7 @@ public class AuthServiceImpl implements AuthService {
         } catch (Exception e) {
             recordLoginFail(identifier);
             log.warn("登录失败：{}，原因：{}", identifier, e.getMessage());
-            throw BusinessExceptionFactory.loginFail();
+            throw new BusinessException(ErrorCode.LOGIN_FAIL);
         }
     }
 
@@ -170,7 +170,7 @@ public class AuthServiceImpl implements AuthService {
             // 3. 管理员权限校验
             if (!userRoles.contains(UserRoleEnum.ADMIN)) {
                 log.warn("非管理员用户尝试登录后台：{}", username);
-                throw BusinessExceptionFactory.permissionDenied("无管理员权限");
+                throw new BusinessException(ErrorCode.PERMISSION_ERROR, "无管理员权限");
             }
 
             // 4. 清除失败记录
@@ -201,7 +201,7 @@ public class AuthServiceImpl implements AuthService {
             // 其他未知异常包装为登录失败
             recordLoginFail(username);
             log.error("管理员登录异常：{}", username, e);
-            throw BusinessExceptionFactory.loginFail();
+            throw new BusinessException(ErrorCode.LOGIN_FAIL);
         }
     }
 
@@ -212,19 +212,19 @@ public class AuthServiceImpl implements AuthService {
         // 验证 Refresh Token
         Long userId = jwtUtil.validateRefreshToken(refreshToken);
         if (userId == null) {
-            throw BusinessExceptionFactory.invalidToken("无效的 Refresh Token");
+            throw new BusinessException(ErrorCode.REFRESH_TOKEN_INVALID);
         }
 
         // 检查 Redis 中存储的 Refresh Token
         String storedToken = getRefreshToken(userId);
         if (storedToken == null || !storedToken.equals(refreshToken)) {
-            throw BusinessExceptionFactory.invalidToken("Refresh Token 已失效");
+            throw new BusinessException(ErrorCode.REFRESH_TOKEN_INVALID);
         }
 
         // 获取用户信息
         User user = userService.getById(userId);
         if (user == null) {
-            throw BusinessExceptionFactory.userNotExist("用户不存在");
+            throw new BusinessException(ErrorCode.USER_NOT_EXIST);
         }
 
         // 获取用户角色
@@ -251,12 +251,12 @@ public class AuthServiceImpl implements AuthService {
         VerifyCodeDTO codeDTO = new VerifyCodeDTO(email, code);
         boolean valid = codeService.verifyCode(codeDTO, VerifyCodeTypeEnum.LOGIN);
         if (!valid) {
-            throw BusinessExceptionFactory.codeError();
+            throw new BusinessException(ErrorCode.USER_CODE_ERROR);
         }
 
         User user = userService.getByEmail(email);
         if (user == null) {
-            throw BusinessExceptionFactory.userNotExist(email);
+            throw new BusinessException(ErrorCode.USER_NOT_EXIST);
         }
         return user;
     }
@@ -269,7 +269,7 @@ public class AuthServiceImpl implements AuthService {
 
         User user = userService.getByEmail(email);
         if (user == null) {
-            throw BusinessExceptionFactory.userNotExist(email);
+            throw new BusinessException(ErrorCode.USER_NOT_EXIST);
         }
         return user;
     }
@@ -282,7 +282,7 @@ public class AuthServiceImpl implements AuthService {
 
         User user = userService.getByUsername(username);
         if (user == null) {
-            throw BusinessExceptionFactory.userNotExist(username);
+            throw new BusinessException(ErrorCode.USER_NOT_EXIST);
         }
         return user;
     }
@@ -290,7 +290,7 @@ public class AuthServiceImpl implements AuthService {
     private User loginWithUsernameAndCode(String username, String code) {
         User user = userService.getByUsername(username);
         if (user == null) {
-            throw BusinessExceptionFactory.userNotExist(username);
+            throw new BusinessException(ErrorCode.USER_NOT_EXIST);
         }
         return loginWithEmailAndCode(user.getEmail(), code);
     }
@@ -332,7 +332,7 @@ public class AuthServiceImpl implements AuthService {
             long count = Long.parseLong(countStr);
             if (count >= MAX_LOGIN_FAIL) {
                 long ttl = redisTemplate.getExpire(key, TimeUnit.MINUTES);
-                throw BusinessExceptionFactory.loginFailTooManyTimes("登录失败次数过多，请" + ttl + "分钟后再试");
+                throw new BusinessException(ErrorCode.TOO_FREQUENT_REQUEST, "登录失败次数过多，请" + ttl + "分钟后再试");
             }
         }
     }

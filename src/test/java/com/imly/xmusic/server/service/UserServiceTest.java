@@ -2,7 +2,7 @@ package com.imly.xmusic.server.service;
 
 import com.imly.xmusic.server.common.enums.user.LoginTypeEnum;
 import com.imly.xmusic.server.common.enums.user.UserRoleEnum;
-import com.imly.xmusic.server.common.enums.user.UserStatusEnum;
+import com.imly.xmusic.server.common.enums.user.UserStatus;
 import com.imly.xmusic.server.entity.Role;
 import com.imly.xmusic.server.entity.User;
 import org.junit.jupiter.api.BeforeEach;
@@ -32,7 +32,7 @@ class UserServiceTest {
         testUser.setEmail("test@example.com");
         testUser.setPassword("password123");
         testUser.setNickname("测试用户");
-        testUser.setStatus(UserStatusEnum.NORMAL.getValue());
+        testUser.setStatus(UserStatus.NORMAL.getValue());
         testUser.setLoginType(LoginTypeEnum.SYSTEM.getValue());
         testUser.setRegisterTime(LocalDateTime.now());
         testUser.setUpdateTime(LocalDateTime.now());

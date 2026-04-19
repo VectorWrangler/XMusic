@@ -1,6 +1,6 @@
 package com.imly.xmusic.server.service.impl;
 
-import com.imly.xmusic.server.common.enums.user.UserStatusEnum;
+import com.imly.xmusic.server.common.enums.user.UserStatus;
 import com.imly.xmusic.server.entity.User;
 import com.imly.xmusic.server.service.UserService;
 import lombok.RequiredArgsConstructor;
@@ -22,6 +22,7 @@ public class CustomUserDetailsService implements UserDetailsService {
 
     private final UserService userService;
 
+    @NonNull
     @Override
     public UserDetails loadUserByUsername(@NonNull String username) throws UsernameNotFoundException {
         // 支持用户名或邮箱登录
@@ -33,12 +34,12 @@ public class CustomUserDetailsService implements UserDetailsService {
         }
 
         // 检查用户状态
-        if (UserStatusEnum.BANNED.getValue().equals(user.getStatus())) {
+        if (UserStatus.BANNED.getValue().equals(user.getStatus())) {
             log.warn("用户已被封禁: {}", username);
             throw new UsernameNotFoundException("用户已被封禁");
         }
 
-        if (UserStatusEnum.DISABLED.getValue().equals(user.getStatus())) {
+        if (UserStatus.DISABLED.getValue().equals(user.getStatus())) {
             log.warn("用户已被禁用: {}", username);
             throw new UsernameNotFoundException("用户已被禁用");
         }
@@ -57,8 +58,8 @@ public class CustomUserDetailsService implements UserDetailsService {
                 .username(user.getUsername())
                 .password(user.getPassword() != null ? user.getPassword() : "")
                 .authorities(authorities)
-                .accountLocked(UserStatusEnum.BANNED.getValue().equals(user.getStatus()))
-                .disabled(UserStatusEnum.DISABLED.getValue().equals(user.getStatus()))
+                .accountLocked(UserStatus.BANNED.getValue().equals(user.getStatus()))
+                .disabled(UserStatus.DISABLED.getValue().equals(user.getStatus()))
                 .build();
     }
 }

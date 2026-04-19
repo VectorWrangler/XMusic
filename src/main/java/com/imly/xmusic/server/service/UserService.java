@@ -1,16 +1,19 @@
 package com.imly.xmusic.server.service;
 
 import com.baomidou.mybatisplus.extension.service.IService;
+import com.imly.xmusic.server.dto.admin.UserQueryDTO;
 import com.imly.xmusic.server.entity.Role;
 import com.imly.xmusic.server.entity.User;
+import com.imly.xmusic.server.vo.PageResult;
 import com.imly.xmusic.server.vo.UserInfoVO;
+import com.imly.xmusic.server.vo.admin.UserVO;
 
 import java.util.List;
 
 /**
  * 用户服务接口
  */
-public interface UserService extends IService<User> {
+public interface UserService extends IService<User>, BaseService<User> {
 
     /**
      * 检查邮箱是否存在
@@ -86,4 +89,18 @@ public interface UserService extends IService<User> {
      * 更新用户最后登录时间
      */
     boolean updateLastLoginTime(Long userId);
+
+    PageResult<UserVO> queryUserPage(UserQueryDTO request);
+
+    /**
+     * 物理删除用户
+     * @param id 用户ID
+     */
+    void deleteUser(Long id);
+
+    /**
+     * 物理批量删除用户
+     * @param ids 用户ID列表
+     */
+    void batchDeleteUsers(List<Long> ids);
 }

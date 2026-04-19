@@ -1,5 +1,8 @@
 package com.imly.xmusic.server.entity;
 
+import com.baomidou.mybatisplus.annotation.FieldFill;
+import com.baomidou.mybatisplus.annotation.FieldStrategy;
+import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.Data;
 
@@ -7,6 +10,9 @@ import java.io.Serial;
 import java.io.Serializable;
 import java.time.LocalDateTime;
 
+/**
+ * 歌曲实体
+ */
 @Data
 @TableName("song")
 public class Song implements Serializable {
@@ -15,27 +21,34 @@ public class Song implements Serializable {
     private static final long serialVersionUID = 1L;
 
     private Long id;
-
     private String name;
-
-    /** 所属专辑ID，可为空 */
     private Long albumId;
-
-    private String audioUrl;
-
-    /** 单位：KB */
+    private String audioKey;
     private Integer fileSize;
 
-    /** 单位：毫秒 */
+    /** 歌曲时长，毫秒 */
     private Integer duration;
 
-    private String lyric;
+    // 歌词相关
+    private String lyricKey;
+    private String lyricFormat;
+    private String lyricText;
 
-    /** 单位：关联MV ID，0表示无 */
+    /**
+     * 全文搜索向量字段，由数据库触发器自动生成
+     * 应用层不插入、不更新
+     */
+    @TableField(value = "lyric_fts",
+            insertStrategy = FieldStrategy.NEVER,
+            updateStrategy = FieldStrategy.NEVER)
+    private String lyricFts;
+
     private Long mv;
-
     private Integer playCount;
 
+    @TableField(fill = FieldFill.INSERT)
     private LocalDateTime createTime;
 
+    @TableField(fill = FieldFill.INSERT_UPDATE)
+    private LocalDateTime updateTime;
 }

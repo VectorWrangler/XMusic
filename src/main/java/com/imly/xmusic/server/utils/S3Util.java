@@ -1,5 +1,7 @@
 package com.imly.xmusic.server.utils;
 
+import com.imly.xmusic.server.common.BusinessException;
+import com.imly.xmusic.server.common.enums.ErrorCode;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -56,7 +58,7 @@ public class S3Util {
             return objectKey;
         } catch (IOException e) {
             log.error("文件上传失败：{}", e.getMessage());
-            throw BusinessExceptionFactory.uploadError();
+            throw new BusinessException(ErrorCode.UPLOAD_ERROR);
         }
     }
 
