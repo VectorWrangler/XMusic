@@ -32,6 +32,11 @@ public interface SongService extends IService<Song> {
     SongVO getSong(Long id);
 
     /**
+     * 获取预签名歌曲URL
+     */
+    String getUrl(Long id);
+
+    /**
      * 删除歌曲
      */
     void deleteSong(Long id);

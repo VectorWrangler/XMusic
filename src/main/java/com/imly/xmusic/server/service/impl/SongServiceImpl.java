@@ -39,6 +39,7 @@ public class SongServiceImpl extends ServiceImpl<SongMapper, Song> implements So
     private final S3Util s3Util;
     private final SongArtistMapper songArtistMapper;
     private final ArtistMapper artistMapper;
+    private final SongMapper songMapper;
 
     @Override
     @Transactional
@@ -128,6 +129,14 @@ public class SongServiceImpl extends ServiceImpl<SongMapper, Song> implements So
     @Override
     public SongVO getSong(Long id) {
         return null;
+    }
+
+    @Override
+    public String getUrl(Long id) {
+        LambdaQueryWrapper<Song> wrapper = new LambdaQueryWrapper<>();
+        wrapper.select(Song::getAudioKey).eq(Song::getId, id);
+        String audioKey = songMapper.selectAudioKeyById(id);
+        return s3Util.generatePresignedUrl(audioKey);
     }
 
     @Override

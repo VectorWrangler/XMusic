@@ -23,14 +23,13 @@ public class UploadController {
     @Operation(summary = "获取上传链接")
     public R<FileUploadUrlResponse> getUploadUrl(
             @PathVariable String type,
-            @RequestParam String filename,
-            @RequestParam(defaultValue = "application/octet-stream") String contentType) {
+            @RequestParam String filename) {
 
         if (!type.matches("audio|lyric|cover")) {
             throw new BusinessException(ErrorCode.UPLOAD_TYPE_UNSUPPORTED);
         }
 
-        return R.success(uploadService.getUploadUrl(type, filename, contentType));
+        return R.success(uploadService.getUploadUrl(type, filename));
 
     }
 

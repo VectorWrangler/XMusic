@@ -19,9 +19,10 @@ public class UploadServiceImpl implements UploadService {
     private final S3Util s3Util;
 
     @Override
-    public FileUploadUrlResponse getUploadUrl(String prefix, String filename, String contentType) {
+    public FileUploadUrlResponse getUploadUrl(String prefix, String filename) {
         String extension = filename.substring(filename.lastIndexOf("."));
         String fileKey = prefix + "/" + UUID.randomUUID() + extension;
+        String contentType = getContentType(extension);
 
         String uploadUrl = s3Util.generatePresignedUploadUrl(fileKey, 30, TimeUnit.MINUTES);
         String accessUrl = s3Util.generatePresignedUrl(fileKey, 1, TimeUnit.HOURS);
@@ -34,7 +35,7 @@ public class UploadServiceImpl implements UploadService {
         boolean exists = s3Util.fileExists(fileKey);
 
         if (!exists) {
-            return new FileVerifyResponse(false, null,null,null);
+            return new FileVerifyResponse(false, null, null, null);
         }
 
         HeadObjectResponse metadata = s3Util.getFileMetadata(fileKey);
@@ -45,5 +46,28 @@ public class UploadServiceImpl implements UploadService {
                 metadata.contentType(),
                 metadata.lastModified()
         );
+    }
+
+    private String getContentType(String extension) {
+        switch (extension) {
+            case "mp3" -> {
+                return "audio/mpeg";
+            }
+            case "flac" -> {
+                return "audio/flac";
+            }
+            case "lrc" -> {
+                return "text/plain";
+            }
+            case "jpg", "jpeg" -> {
+                return "image/jpeg";
+            }
+            case "png" -> {
+                return "image/png";
+            }
+            default -> {
+                return "application/octet-stream";
+            }
+        }
     }
 }

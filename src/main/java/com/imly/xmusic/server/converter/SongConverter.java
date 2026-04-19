@@ -5,10 +5,14 @@ import com.imly.xmusic.server.entity.Song;
 import com.imly.xmusic.server.vo.admin.SongVO;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
-import org.mapstruct.MappingTarget;
+import org.mapstruct.NullValuePropertyMappingStrategy;
+import org.mapstruct.ReportingPolicy;
 import org.mapstruct.factory.Mappers;
 
-@Mapper
+@Mapper(
+        unmappedTargetPolicy = ReportingPolicy.IGNORE,
+        nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE
+)
 public interface SongConverter {
 
     SongConverter Instance = Mappers.getMapper(SongConverter.class);
@@ -17,16 +21,8 @@ public interface SongConverter {
     @Mapping(target = "playCount", constant = "0")
     @Mapping(target = "createTime", ignore = true)
     @Mapping(target = "updateTime", ignore = true)
+    @Mapping(target = "lyricFts", ignore = true)
     Song toEntity(SongCreateDTO dto);
-
-    /**
-     * DTO 转 Entity（更新，只更新非空字段）
-     */
-//    @Mapping(target = "id", ignore = true)
-//    @Mapping(target = "playCount", ignore = true)
-//    @Mapping(target = "createTime", ignore = true)
-//    @Mapping(target = "updateTime", ignore = true)
-//    void updateEntity(@MappingTarget Song song, SongUpdateDTO dto);
 
     /**
      * Entity 转 VO

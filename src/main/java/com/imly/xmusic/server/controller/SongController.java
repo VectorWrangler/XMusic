@@ -1,6 +1,7 @@
 package com.imly.xmusic.server.controller;
 
 import com.imly.xmusic.server.dto.R;
+import com.imly.xmusic.server.service.SongService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -14,13 +15,15 @@ import java.util.Map;
 
 @RestController
 @RequiredArgsConstructor
-@RequestMapping("/song")
+@RequestMapping("/songs")
 @Tag(name = "歌曲接口", description = "歌曲相关接口")
 public class SongController {
 
+    private final SongService songService;
+
     @GetMapping("/{id}/url")
     @Operation(summary = "获取歌曲播放链接", description = "根据歌曲ID获取歌曲播放链接")
-    public R<Map<String, Object>> getSongUrl(@Parameter(description = "歌曲ID") @PathVariable Long id) {
-        return null;
+    public R<String> getSongUrl(@Parameter(description = "歌曲ID") @PathVariable Long id) {
+        return R.success(songService.getUrl(id));
     }
 }

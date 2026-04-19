@@ -267,13 +267,21 @@ public class S3Util {
          }
 
          try {
-             GetObjectRequest getObjectRequest = GetObjectRequest.builder()
+             String contentType = ContentTypeUtils.getContentType(objectKey);
+             boolean isPreview = ContentTypeUtils.isPreviewable(objectKey);
+             GetObjectRequest.Builder builder = GetObjectRequest.builder()
                      .bucket(bucketName)
-                     .key(objectKey)
-                     .build();
+                     .key(objectKey);
+
+             if (isPreview) {
+                 builder.responseContentDisposition("inline")
+                         .responseContentType(contentType);
+             } else {
+                 builder.responseContentDisposition("attachment");
+             }
              GetObjectPresignRequest presignRequest = GetObjectPresignRequest.builder()
                      .signatureDuration(Duration.ofMillis(timeUnit.toMillis(expiryTime)))
-                     .getObjectRequest(getObjectRequest)
+                     .getObjectRequest(builder.build())
                      .build();
              PresignedGetObjectRequest presignedRequest = s3Presigner.presignGetObject(presignRequest);
 
@@ -320,9 +328,11 @@ public class S3Util {
         }
 
         try {
+            String contentType = ContentTypeUtils.getContentType(objectKey);
             PutObjectRequest putObjectRequest = PutObjectRequest.builder()
                     .bucket(bucketName)
                     .key(objectKey)
+                    .contentType(contentType)
                     .build();
 
             PutObjectPresignRequest presignRequest = PutObjectPresignRequest.builder()
