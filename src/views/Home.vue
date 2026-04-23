@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { getGreeting } from '@/utils/time'
 import { useAuthStore } from '@/stores'
+import { inTauri } from '@/utils/env'
 
 const authStore = useAuthStore()
 
@@ -16,6 +17,7 @@ const greetings = computed(() => {
     <div class="welcome">
       <n-h1>{{ greetings }}</n-h1>
       <n-text depth="3">由此开启好心情 ~</n-text>
+      <n-text depth="3">{{inTauri}}</n-text>
     </div>
   </div>
 </template>

@@ -1,5 +1,7 @@
+import { isTauri } from '@tauri-apps/api/core'
+
 /** 判断当前是否在 Tauri 环境中 */
-export const isTauri = '__TAURI_INTERNALS__' in window
+export const inTauri = isTauri()
 
 /**
  * 检查环境是否隔离

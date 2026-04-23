@@ -4,7 +4,7 @@ import { renderIcon } from '@/utils/helper'
 import { type MenuGroupOption, type MenuInst, type MenuOption, NMenu } from 'naive-ui'
 import { RouterLink } from 'vue-router'
 import { useSettingStore, useUIStore } from '@/stores'
-import { isTauri } from '@/utils/env'
+import { inTauri } from '@/utils/env'
 
 const settingStore = useSettingStore()
 const uiStore = useUIStore()
@@ -46,7 +46,7 @@ const menuOptions: MenuOption[] | MenuGroupOption[] = [
     key: 'local',
     link: 'local',
     label: '本地歌曲',
-    show: isTauri,
+    show: inTauri,
     icon: renderIcon('FolderMusic'),
   },
   {

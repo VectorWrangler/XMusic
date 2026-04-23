@@ -1,6 +1,7 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import AppLayout from '@/components/global/AppLayout.vue'
 import Home from '@/views/Home.vue'
+import { appEvents } from '@/utils/appEvents'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -32,7 +33,7 @@ const router = createRouter({
         {
           path: 'test',
           name: 'test',
-          component: ()=> import('@/views/Test.vue')
+          component: () => import('@/views/Test.vue'),
         },
         {
           path: 'theme',
@@ -45,11 +46,11 @@ const router = createRouter({
 })
 
 router.beforeEach(() => {
-  window.$loadingBar.start()
+  appEvents.emit('show-loading-bar', { type: 'start' })
 })
 
 router.afterEach((to) => {
-  window.$loadingBar.finish()
+  appEvents.emit('show-loading-bar', { type: 'finish' })
 })
 
 export default router

@@ -5,14 +5,14 @@ import type { Window } from '@tauri-apps/api/window'
 import SvgIcon from '../global/SvgIcon.vue'
 import SearchInp from '../search/SearchInp.vue'
 import User from './User.vue'
-import { isTauri } from '@/utils/env'
+import { inTauri } from '@/utils/env'
 
 let appWindow: Window | null = null
 
 // 检查窗口是否已加载完毕
 const isWindowReady = ref(false)
 
-if (isTauri) {
+if (inTauri) {
   import('@tauri-apps/api/window').then(({ Window }) => {
     appWindow = Window.getCurrent()
     isWindowReady.value = true
@@ -22,7 +22,7 @@ if (isTauri) {
 
 // 窗口最小化
 const min = async () => {
-  if (!isTauri || !appWindow) return
+  if (!inTauri || !appWindow) return
   await appWindow.minimize()
 }
 
@@ -31,24 +31,24 @@ const isMax = ref(false)
 
 // 更新最大化状态
 const updateMaxState = async () => {
-  if (!isTauri || !appWindow) return
+  if (!inTauri || !appWindow) return
   isMax.value = await appWindow.isMaximized()
 }
 
 // 切换窗口最大化/还原状态
 const toggleWindowMaximize = async () => {
-  if (!isTauri || !appWindow) return
+  if (!inTauri || !appWindow) return
   await appWindow.toggleMaximize()
   isMax.value = await appWindow.isMaximized()
 }
 
 const close = () => {
-  if (!isTauri || !appWindow) return
+  if (!inTauri || !appWindow) return
   appWindow.close()
 }
 
 onMounted(() => {
-  if (!isTauri || !appWindow) return
+  if (!inTauri || !appWindow) return
   // 先获取一次初始状态
   updateMaxState()
 
@@ -72,7 +72,7 @@ onMounted(() => {
     console.log('窗口聚焦')
   })
   onUnmounted(() => {
-    if (!isTauri || !appWindow) return
+    if (!inTauri || !appWindow) return
     if (unlistenFn) {
       unlistenFn()
     }
@@ -130,12 +130,12 @@ onMounted(() => {
       </n-flex>
 
       <!-- 客户端控制 - 右上角按钮组 -->
-      <n-flex v-if="isTauri" align="center" class="window-controls">
+      <n-flex v-if="inTauri" align="center" class="window-controls">
         <n-divider class="divider" vertical />
 
         <!-- 最小化 -->
         <n-button
-          :disabled="isTauri && !isWindowReady"
+          :disabled="inTauri && !isWindowReady"
           data-tauri-no-drag-region
           :focusable="false"
           tertiary
@@ -151,7 +151,7 @@ onMounted(() => {
 
         <!-- 最大化/还原 -->
         <n-button
-          :disabled="isTauri && !isWindowReady"
+          :disabled="inTauri && !isWindowReady"
           data-tauri-no-drag-region
           :focusable="false"
           tertiary
@@ -167,7 +167,7 @@ onMounted(() => {
 
         <!-- 关闭按钮 - 保留红色效果 -->
         <n-button
-          :disabled="isTauri && !isWindowReady"
+          :disabled="inTauri && !isWindowReady"
           data-tauri-no-drag-region
           :focusable="false"
           tertiary

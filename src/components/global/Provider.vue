@@ -10,6 +10,7 @@ import {
 import { useThemeStore } from '@/stores'
 import { setColorSchemes } from '@/utils/color'
 import themeColor from '@/assets/themeColor.json'
+import { appEvents } from '@/utils/appEvents'
 
 const themeStore = useThemeStore()
 
@@ -49,10 +50,56 @@ const { loadingBar, message, dialog, notification, modal } = createDiscreteApi(
     configProviderProps,
     messageProviderProps: {
       placement: 'bottom',
-      max: 3
-    }
+      max: 3,
+    },
   },
 )
+
+const handleShowMessage = (data: {
+  type: 'success' | 'error' | 'warning' | 'info'
+  content: string | Error | unknown
+  duration?: number
+}) => {
+  let contentStr = ''
+  if (typeof data.content === 'string') {
+    contentStr = data.content
+  } else if (data.content instanceof Error) {
+    contentStr = data.content.message
+  } else if (
+    data.content &&
+    typeof data.content === 'object' &&
+    'message' in data.content
+  ) {
+    contentStr = String(data.content.message)
+  } else {
+    contentStr = String(data.content)
+  }
+
+  message[data.type](contentStr, { duration: data.duration || 3000 })
+}
+
+const handleShowNotification = (data: {
+  type: 'success' | 'error' | 'warning' | 'info'
+  title: string
+  content: string
+  duration?: number
+}) => {
+  notification[data.type]({
+    title: data.title,
+    content: data.content,
+    duration: data.duration || 3000,
+  })
+}
+
+const handleLoadingBar = (data: { type: 'start' | 'finish' | 'error' }) => {
+  if (data.type === 'start') {
+    loadingBar.start()
+  } else if (data.type === 'finish') {
+    loadingBar.finish()
+  } else if (data.type === 'error') {
+    loadingBar.error()
+  }
+}
 
 // 类型安全的全局挂载
 window.$loadingBar = loadingBar
@@ -272,6 +319,15 @@ watchDebounced(
 
 onMounted(() => {
   changeGlobalTheme()
+  appEvents.on('show-message', handleShowMessage)
+  appEvents.on('show-notification', handleShowNotification)
+  appEvents.on('show-loading-bar', handleLoadingBar)
+})
+
+onUnmounted(() => {
+  appEvents.off('show-message', handleShowMessage)
+  appEvents.off('show-notification', handleShowNotification)
+  appEvents.off('show-loading-bar', handleLoadingBar)
 })
 </script>
 
