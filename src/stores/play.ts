@@ -1,8 +1,8 @@
 import { defineStore } from 'pinia'
 import { SetupStoreId } from '@/enum'
 import type { SongLyric, SongType } from '@/types/main'
+import { LoopMode } from '@/types/player'
 
-export type LoopMode = 'shuffle' | 'listLoop' | 'singleLoop'
 
 const defaultSongData: SongType = {
   id: 0,
@@ -18,6 +18,7 @@ const defaultSongData: SongType = {
 export const usePlayStore = defineStore(
   SetupStoreId.Play,
   () => {
+    // status
     const playStatus = ref<boolean>(false)
     const playLoading = ref<boolean>(false)
     const playRate = ref<number>(1)
@@ -49,7 +50,23 @@ export const usePlayStore = defineStore(
         ? playSong.value.cover
         : playSong.value.coverSize?.s || playSong.value.cover
     })
+    // getters
+    const playVolumeIcon = computed(() => {
+      const volume = playVolume.value
+      return volume === 0
+        ? 'VolumeOff'
+        : volume < 0.4
+          ? 'VolumeMute'
+          : volume < 0.7
+            ? 'VolumeDown'
+            : 'VolumeUp'
+    })
 
+    const playVolumePercent = computed(() => {
+      return Math.round(playVolume.value * 100)
+    })
+
+    // actions
     function resetPlayState() {
       playStatus.value = false
       playLoading.value = false
@@ -102,6 +119,7 @@ export const usePlayStore = defineStore(
     }
 
     return {
+      // status
       playStatus,
       playLoading,
       playRate,
@@ -124,6 +142,12 @@ export const usePlayStore = defineStore(
       isHasYrc,
       isHasPlayer,
       songCover,
+
+      //getters
+      playVolumeIcon,
+      playVolumePercent,
+
+      // actions
       resetPlayState,
       setPlaySong,
       setLoopMode,

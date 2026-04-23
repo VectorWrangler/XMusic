@@ -92,8 +92,8 @@ import { ref, watch, onMounted } from 'vue'
 import { usePlayStore } from '@/stores/play'
 import { useAudioManager } from '@/core/audio-player/AudioManager'
 import type { SongType } from '@/types/main'
-import type { LoopMode } from '@/stores/play'
 import songsData from '@/test-data/playList.json'
+import { LoopMode } from '@/types/player'
 
 const store = usePlayStore()
 const { play, pause, resume, stop, next, prev, setVolume, setLoopMode, spectrumData } =
@@ -125,7 +125,6 @@ onMounted(() => {
 
 async function playSongByIndex(index: number) {
   if (index < 0 || index >= songs.value.length) return
-  store.playIndex = index
   await play(songs.value[index])
 }
 

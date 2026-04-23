@@ -1,89 +1,134 @@
+// stores/auth/index.ts
 import { defineStore } from 'pinia'
 import { LocalforageKeys, SetupStoreId } from '@/enum'
 import { fetchGetUserInfo, fetchLogin } from '@/api/auth'
 import { clearAuthStorage } from '@/stores/auth/shared'
 import localforage from 'localforage'
 
-export const useAuthStore = defineStore(SetupStoreId.Auth, () => {
-  const authStore = useAuthStore()
+export const useAuthStore = defineStore(
+  SetupStoreId.Auth,
+  () => {
+    const accessToken = ref('')
 
-  const accessToken = ref('')
+    const userInfo: Api.Auth.UserInfo = reactive({
+      userId: '',
+      userName: '',
+      nickname: '',
+      roles: [],
+    })
 
-  const userInfo: Api.Auth.UserInfo = reactive({
-    userId: '',
-    userName: '',
-    nickname: '',
-    roles: [],
-  })
+    const isLogin = computed(() => Boolean(accessToken.value))
 
-  const isLogin = computed(() => Boolean(accessToken.value))
-
-  async function resetStore() {
-    clearAuthStorage()
-    authStore.$reset()
-  }
-
-  async function login(identifier: string, password: string, code: string) {
-    window.$loadingBar.start()
-
-    const { data: loginToken, error } = await fetchLogin(identifier, password, code)
-
-    if (!error && loginToken) {
-      const pass = await loginByToken(loginToken)
-      if (pass) {
-        // 登录成功逻辑
-        window.$loadingBar.finish()
-      }
-    } else {
-      window.$loadingBar.error()
-    }
-  }
-
-  async function loginByToken(loginToken: Api.Auth.LoginToken) {
-    // 存储 token
-    await localforage.setItem(LocalforageKeys.AccessToken, loginToken.accessToken)
-    await localforage.setItem(LocalforageKeys.RefreshToken, loginToken.refreshToken)
-
-    // 获取用户信息
-    const pass = await getUserInfo()
-
-    if (pass) {
-      accessToken.value = loginToken.accessToken
-      return true
-    }
-    return false
-  }
-
-  async function getUserInfo() {
-    const { data: info, error } = await fetchGetUserInfo()
-
-    if (!error) {
-      Object.assign(userInfo, info)
-      return true
+    async function resetStore() {
+      await clearAuthStorage()
+      // 手动重置状态
+      accessToken.value = ''
+      Object.assign(userInfo, {
+        userId: '',
+        userName: '',
+        nickname: '',
+        roles: [],
+      })
     }
 
-    return false
-  }
+    async function login(identifier: string, password: string, code: string) {
+      window.$loadingBar?.start()
 
-  async function initUserInfo() {
-    const maybeToken = await localforage.getItem<string>(LocalforageKeys.AccessToken)
+      try {
+        const { data: loginToken, error } = await fetchLogin(identifier, password, code)
+        console.log('Login response:', loginToken)
 
-    if (maybeToken) {
-      accessToken.value = maybeToken
-      const pass = await getUserInfo()
+        if (!error && loginToken) {
+          const pass = await loginByToken(loginToken)
+          if (pass) {
+            window.$loadingBar?.finish()
+            return true
+          }
+        }
 
-      if (!pass) {
-        await resetStore()
+        window.$loadingBar?.error()
+        return false
+      } catch (error) {
+        console.error('Login error:', error)
+        window.$loadingBar?.error()
+        return false
       }
     }
-  }
 
-  return {
-    accessToken,
-    userInfo,
-    isLogin,
-    resetStore,
-    login,
-    initUserInfo,
-  }
-})
+    async function loginByToken(loginToken: Api.Auth.LoginToken) {
+      try {
+        // 存储 token - 使用 localforage
+        await localforage.setItem(LocalforageKeys.AccessToken, loginToken.accessToken)
+        await localforage.setItem(LocalforageKeys.RefreshToken, loginToken.refreshToken)
+
+        // 验证存储是否成功
+        const stored = await localforage.getItem(LocalforageKeys.AccessToken)
+        console.log('Token stored successfully:', !!stored)
+
+        // 获取用户信息
+        const pass = await getUserInfo()
+
+        if (pass) {
+          accessToken.value = loginToken.accessToken
+          return true
+        }
+        return false
+      } catch (error) {
+        console.error('loginByToken error:', error)
+        return false
+      }
+    }
+
+    async function getUserInfo() {
+      try {
+        const { data: info, error } = await fetchGetUserInfo()
+
+        if (!error && info) {
+          Object.assign(userInfo, info)
+          console.log('User info loaded:', userInfo)
+          return true
+        }
+
+        console.error('Get user info failed:', error)
+        return false
+      } catch (error) {
+        console.error('getUserInfo error:', error)
+        return false
+      }
+    }
+
+    async function initUserInfo() {
+      try {
+        const maybeToken = await localforage.getItem<string>(LocalforageKeys.AccessToken)
+        console.log('Init user info, token exists:', !!maybeToken)
+
+        if (maybeToken) {
+          accessToken.value = maybeToken
+          const pass = await getUserInfo()
+
+          if (!pass) {
+            await resetStore()
+          }
+        }
+      } catch (error) {
+        console.error('initUserInfo error:', error)
+      }
+    }
+
+    return {
+      accessToken: accessToken,
+      userInfo: userInfo,
+      isLogin,
+      resetStore,
+      login,
+      getUserInfo,
+      initUserInfo,
+    }
+  },
+  {
+    persist: {
+      storage: localStorage,
+      pick: ['accessToken', 'userInfo'],
+    },
+  },
+)

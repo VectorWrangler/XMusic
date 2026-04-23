@@ -9,8 +9,10 @@ export const useUIStore = defineStore(SetupStoreId.UI, () => {
   const showPlayBar = ref<boolean>(true)
   /** 全屏播放器 */
   const showFullPlayer = ref<boolean>(false)
+  /** 全屏播放器功能显示 */
+  const playerMetaShow = ref<boolean>(true)
   /** 播放列表状态 */
-  const playListShow = ref<boolean>(false)
+  const showPlaylist = ref<boolean>(false)
   /** 搜索框状态 */
   const searchFocus = ref<boolean>(false)
   /** 搜索框输入值 */
@@ -22,7 +24,8 @@ export const useUIStore = defineStore(SetupStoreId.UI, () => {
     menuCollapsed,
     showPlayBar,
     showFullPlayer,
-    playListShow,
+    playerMetaShow,
+    showPlaylist,
     searchFocus,
     searchInputValue,
     // getters

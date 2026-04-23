@@ -6,7 +6,7 @@ const authStore = useAuthStore()
 
 const greetings = computed(() => {
   const greeting = getGreeting()
-  const name = authStore.isLogin ? authStore.userInfo.userName : ''
+  const name = authStore.isLogin ? authStore.userInfo.nickname : ''
   return name ? `${greeting}，${name}` : greeting
 })
 </script>

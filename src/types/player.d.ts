@@ -12,3 +12,5 @@ export interface SpectrumData {
 }
 
 export type PlayUrlGetter = (song: SongType) => Promise<string>
+
+export type LoopMode = 'shuffle' | 'listLoop' | 'singleLoop'

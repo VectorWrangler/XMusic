@@ -6,7 +6,6 @@ import {
   useUIStore,
   useUserStore,
 } from '@/stores'
-import PlayerSlider from '@/components/player/player-components/PlayerSlider.vue'
 import { coverLoaded } from '@/utils/helper'
 import { openChangeRate } from '@/utils/modal'
 import { useAudioManager } from '@/core/audio-player/AudioManager'
@@ -18,7 +17,7 @@ const playStore = usePlayStore()
 const statusStore = useStatusStore()
 const settingStore = useSettingStore()
 
-const { togglePlay, prev, next, toggleMute } = useAudioManager()
+const { togglePlay, prev, next } = useAudioManager()
 
 const { timeDisplay, toggleTimeFormat } = useTimeFormat()
 
@@ -55,6 +54,10 @@ const playVolumeIcon = computed(() => {
       : volume < 0.7
         ? 'VolumeDown'
         : 'VolumeUp'
+})
+
+const playVolumePercent = computed(() => {
+  return Math.round(playStore.playVolume * 100)
 })
 </script>
 
@@ -199,13 +202,8 @@ const playVolumeIcon = computed(() => {
             <n-text depth="2">{{ timeDisplay[1] }}</n-text>
           </div>
         </Transition>
-        <n-popover :show-arrow="false" :style="{ padding: 0 }">
-          <template #trigger>
-            <div class="menu-icon" @click.stop="toggleMute()">
-              <SvgIcon :name="playVolumeIcon" />
-            </div>
-          </template>
-        </n-popover>
+        <!-- 功能区 -->
+        <PlayerRightMenu />
       </n-flex>
     </div>
   </div>
@@ -459,28 +457,6 @@ const playVolumeIcon = computed(() => {
       &:hover {
         text-decoration: underline;
         text-decoration-color: var(--primary-hex);
-      }
-    }
-    .menu-icon {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 8px;
-      border-radius: 8px;
-      transition:
-        background-color 0.3s,
-        transform 0.3s;
-      cursor: pointer;
-      .n-icon {
-        font-size: 22px;
-        color: var(--primary-hex);
-      }
-      &:hover {
-        transform: scale(1.1);
-        background-color: rgba(var(--primary), 0.28);
-      }
-      &:active {
-        transform: scale(1);
       }
     }
   }

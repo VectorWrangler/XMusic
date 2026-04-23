@@ -18,7 +18,7 @@ export function fetchLogin(identifier: string, password?: string, code?: string)
 /** 获取用户信息 */
 export function fetchGetUserInfo() {
   return request<Api.Auth.UserInfo>({
-    url: '/auth/getUserInfo',
+    url: '/auth/userinfo',
     method: 'GET',
   })
 }

@@ -1,6 +1,8 @@
 // request.ts
 import type { AxiosError, AxiosInstance, AxiosRequestConfig, AxiosResponse } from 'axios'
 import axios from 'axios'
+import localforage from "localforage";
+import {LocalforageKeys} from "@/enum";
 
 const message = window.$message
 
@@ -17,8 +19,8 @@ const requestInstance: AxiosInstance = axios.create({
 })
 
 requestInstance.interceptors.request.use(
-  (config) => {
-    const accessToken = localStorage.getItem('accessToken')
+  async (config) => {
+    const accessToken = await localforage.getItem<string>(LocalforageKeys.AccessToken)
     if (accessToken) {
       config.headers.Authorization = `Bearer ${accessToken}`
     }

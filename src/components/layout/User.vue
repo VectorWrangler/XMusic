@@ -11,6 +11,12 @@ const userMenuShow = ref(false)
 const openMenu = () => {
   openLogin(false)
 }
+
+// onMounted(()=>{
+//   if (authStore.userInfo) {
+//     authStore.getUserInfo()
+//   }
+// })
 </script>
 
 <template>

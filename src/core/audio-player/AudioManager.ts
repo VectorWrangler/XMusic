@@ -1,10 +1,9 @@
 // core/audio-player/AudioManager.ts
 import { usePlayStore } from '@/stores/play'
 import type { SongType } from '@/types/main'
-import type { LoopMode } from '@/stores/play'
 import { AudioEngine } from './AudioEngine'
 import { SpectrumManager } from './SpectrumManager'
-import type { SpectrumData } from '@/types/player'
+import type { LoopMode, SpectrumData } from '@/types/player'
 
 class AudioManager {
   private static instance: AudioManager | null = null
@@ -169,13 +168,21 @@ class AudioManager {
     const store = this.store!
     const { loopMode } = store
 
+    console.log('🎬 歌曲播放结束，当前模式:', loopMode)
+
     switch (loopMode) {
       case 'singleLoop':
+        console.log('🔄 单曲循环，重新播放')
+        this.play(store.playSong)
         break
+
       case 'listLoop':
+        console.log('⏭️ 列表循环，播放下一首')
         this.next()
         break
+
       case 'shuffle':
+        console.log('🎲 随机播放，播放下一首')
         this.next()
         break
     }
@@ -208,6 +215,10 @@ class AudioManager {
     const store = this.store!
     const engine = this.engine!
 
+    const index = store.playList.findIndex((s) => s.id === song.id)
+    if (index !== -1) {
+      store.playIndex = index
+    }
     store.setPlaySong(song, resetProgress)
 
     if (!this.isRestoringPersisted) {
@@ -215,7 +226,7 @@ class AudioManager {
     }
 
     const loop = store.loopMode === 'singleLoop'
-    await engine.playSong(song, loop)
+    await engine.playSong(song)
   }
 
   togglePlay(): void {
@@ -291,6 +302,66 @@ class AudioManager {
     this.play(playList[prevIndex], true)
   }
 
+  /**
+   * 从播放列表中移除歌曲
+   * @param index 要移除的歌曲索引
+   * @returns 被移除的歌曲，如果索引无效则返回 null
+   */
+  removeFromPlaylist(index: number): SongType | null {
+    this.ensureInitialized()
+    const store = this.store!
+    const { playList, playSong, playIndex } = store
+
+    if (index < 0 || index >= playList.length) {
+      console.warn('⚠️ 移除歌曲失败：索引无效', index)
+      return null
+    }
+
+    const removedSong = playList[index]
+    const newList = [...playList]
+    newList.splice(index, 1)
+
+    // 如果移除的是当前播放的歌曲
+    if (removedSong.id === playSong.id) {
+      // 如果列表为空，停止播放
+      if (newList.length === 0) {
+        this.stop()
+        store.setPlayList([])
+        store.playIndex = -1
+      } else {
+        // 否则播放下一首（自动处理索引）
+        store.setPlayList(newList)
+        this.next()
+      }
+    } else {
+      // 更新播放列表
+      store.setPlayList(newList)
+
+      // 更新当前播放索引
+      if (index < playIndex) {
+        store.playIndex = playIndex - 1
+      }
+    }
+
+    console.log('🗑️ 已从播放列表移除:', removedSong.name)
+    return removedSong
+  }
+
+  /**
+   * 清空播放列表
+   */
+  clearPlaylist(): void {
+    this.ensureInitialized()
+    const store = this.store!
+
+    this.stop()
+    store.setPlayList([])
+    store.playIndex = -1
+    store.originalPlayList = []
+
+    console.log('🗑️ 播放列表已清空')
+  }
+
   toggleMute(): boolean {
     const store = this.store!
     const engine = this.engine!
@@ -314,6 +385,27 @@ class AudioManager {
 
   setLoopMode(mode: LoopMode): void {
     this.store!.setLoopMode(mode)
+  }
+
+  /**
+   * 循环切换播放模式
+   * 顺序：listLoop -> singleLoop -> shuffle -> listLoop
+   * @returns 切换后的模式
+   */
+  changeLoopMode(): LoopMode {
+    this.ensureInitialized()
+    const store = this.store!
+    const currentMode = store.loopMode
+
+    const modeOrder: LoopMode[] = ['listLoop', 'singleLoop', 'shuffle']
+    const currentIndex = modeOrder.indexOf(currentMode)
+    const nextIndex = (currentIndex + 1) % modeOrder.length
+    const nextMode = modeOrder[nextIndex]
+
+    store.setLoopMode(nextMode)
+    console.log('🔄 切换循环模式:', currentMode, '->', nextMode)
+
+    return nextMode
   }
 
   setVolume(actions: number | 'up' | 'down' | WheelEvent): void {
@@ -421,10 +513,13 @@ export function useAudioManager(options?: { enableSpectrum?: boolean }) {
     setVolume: (actions: number | 'up' | 'down' | WheelEvent) =>
       audioManager.setVolume(actions),
     setPlaybackRate: (r: number) => audioManager.setPlaybackRate(r),
+    changeLoopMode: () => audioManager.changeLoopMode(),
     setLoopMode: (m: LoopMode) => audioManager.setLoopMode(m),
     seek: (t: number) => audioManager.seek(t),
     toggleMute: () => audioManager.toggleMute(),
     isMuted: () => audioManager.isMuted(),
+    removeFromPlaylist: (index: number) => audioManager.removeFromPlaylist(index),
+    clearPlaylist: () => audioManager.clearPlaylist(),
     spectrumData,
   }
 }

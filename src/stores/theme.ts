@@ -78,6 +78,7 @@ export const useThemeStore = defineStore(
   },
   {
     persist: {
+      storage: localStorage,
       pick: [
         'themeMode',
         'themeColorType',
@@ -90,9 +91,7 @@ export const useThemeStore = defineStore(
         'songCoverTheme',
         'pureLyricMode',
         'backgroundConfig',
-
       ],
-      storage: localStorage,
     },
   },
 )

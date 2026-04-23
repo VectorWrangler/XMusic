@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "tauri dev",
     "build": "tauri build",
+    "build:debug": "tauri build --debug",
     "dev:web": "vite",
     "build:web": "vue-tsc --noEmit && vite build",
     "preview": "vite preview",
@@ -48,7 +49,6 @@
     "unplugin-auto-import": "^21.0.0",
     "unplugin-vue-components": "^32.0.0",
     "vite": "^8.0.3",
-    "vite-plugin-compression": "^0.5.1",
     "vite-plugin-vue-devtools": "^8.1.1",
     "vue-tsc": "^3.2.6"
   }

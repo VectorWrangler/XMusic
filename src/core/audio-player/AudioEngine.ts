@@ -130,7 +130,7 @@ export class AudioEngine {
       }
 
       this.onLoadEnd?.()
-      this.startPlayback(loop)
+      this.startPlayback()
     } catch (error) {
       if (error instanceof Error && error.name === 'AbortError') {
         return
@@ -139,7 +139,7 @@ export class AudioEngine {
     }
   }
 
-  private startPlayback(loop: boolean): void {
+  private startPlayback(): void {
     if (!this.context || !this.gainNode || !this.audioBuffer) return
 
     this.cleanupSourceNode()
@@ -147,7 +147,7 @@ export class AudioEngine {
 
     this.sourceNode = this.context.createBufferSource()
     this.sourceNode.buffer = this.audioBuffer
-    this.sourceNode.loop = loop
+    this.sourceNode.loop = false
     this.sourceNode.playbackRate.value = this.playbackRate
 
     this.analyzer = new SpectrumAnalyzer(this.context, this.sourceNode, this.fftSize)
@@ -196,7 +196,7 @@ export class AudioEngine {
 
   resume(): void {
     if (!this.isPaused || !this.audioBuffer) return
-    this.startPlayback(false)
+    this.startPlayback()
   }
 
   canResume(): boolean {
@@ -243,7 +243,7 @@ export class AudioEngine {
     this.pausedAt = clampedTime
 
     if (wasPlaying) {
-      this.startPlayback(false)
+      this.startPlayback()
     }
   }
 

@@ -14,3 +14,9 @@ export enum LocalforageKeys {
   AccessToken = 'accessToken',
   RefreshToken = 'refreshToken',
 }
+
+export enum LoopModeIcon {
+  Shuffle = 'Shuffle',
+  ListLoop = 'Repeat',
+  SingleLoop = 'RepeatSong',
+}

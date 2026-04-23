@@ -1,7 +1,6 @@
 import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import VueDevTools from 'vite-plugin-vue-devtools'
-import ViteCompression from 'vite-plugin-compression'
 import AutoImport from 'unplugin-auto-import/vite'
 import { NaiveUiResolver } from 'unplugin-vue-components/resolvers'
 import Components from 'unplugin-vue-components/vite'
@@ -28,7 +27,6 @@ export default defineConfig({
     Components({
       resolvers: [NaiveUiResolver()],
     }),
-    ViteCompression(),
   ],
   resolve: {
     alias: {

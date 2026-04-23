@@ -1,9 +1,7 @@
 <script setup lang="ts">
 // 主内容
 import { useElementSize } from '@vueuse/core'
-import SvgIcon from '@/components/global/SvgIcon.vue'
 import { useSettingStore, useThemeStore, useUIStore } from '@/stores'
-import Sider from '@/components/layout/Sider.vue'
 
 const uiStore = useUIStore()
 const settingStore = useSettingStore()
@@ -116,11 +114,13 @@ const { height: contentHeight } = useElementSize(contentRef)
         </n-layout>
       </n-layout>
     </n-layout>
-    <!--<SongPlayList />-->
-    <!--&lt;!&ndash;全局播放器&ndash;&gt;-->
-        <MainPlayer />
-    <!--&lt;!&ndash;全屏播放页&ndash;&gt;-->
-    <!--<FullPlayer />-->
+    <PlayList />
+    <!--全局播放器-->
+    <MainPlayer />
+    <!--全屏播放页-->
+    <PlayerProvider>
+      <FullPlayer />
+    </PlayerProvider>
   </div>
 </template>
 
