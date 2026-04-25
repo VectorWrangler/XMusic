@@ -247,6 +247,11 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
             throw new BusinessException(ErrorCode.BUSINESS_ERROR, "获取用户信息失败");
         }
         String username = (String) authentication.getPrincipal();
+
+        if (username == null || username.isEmpty() || username.equals("anonymousUser")) {
+            throw new BusinessException(ErrorCode.USER_NOT_EXIST, "匿名用户无法获取用户信息");
+        }
+
         User user = getByUsername(username);
         return user.getId();
     }

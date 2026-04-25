@@ -13,7 +13,7 @@ import java.util.List;
 /**
  * 用户服务接口
  */
-public interface UserService extends IService<User>, BaseService<User> {
+public interface UserService extends IService<User> {
 
     /**
      * 检查邮箱是否存在

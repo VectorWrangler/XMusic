@@ -8,7 +8,7 @@ import java.util.List;
 
 @Data
 @Schema(description = "歌曲响应VO")
-public class SongVO {
+public class SongAdminVO {
 
         @Schema(description = "歌曲ID")
         private Long id;
@@ -33,15 +33,6 @@ public class SongVO {
 
         @Schema(description = "歌曲时长(毫秒)")
         private Integer duration;
-
-        @Schema(description = "歌词URL")
-        private String lyricUrl;
-
-        @Schema(description = "歌词格式")
-        private String lyricFormat;
-
-        @Schema(description = "歌词文本")
-        private String lyricText;
 
         @Schema(description = "关联MV ID")
         private Long mv;

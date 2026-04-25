@@ -22,7 +22,6 @@ public class UploadServiceImpl implements UploadService {
     public FileUploadUrlResponse getUploadUrl(String prefix, String filename) {
         String extension = filename.substring(filename.lastIndexOf("."));
         String fileKey = prefix + "/" + UUID.randomUUID() + extension;
-        String contentType = getContentType(extension);
 
         String uploadUrl = s3Util.generatePresignedUploadUrl(fileKey, 30, TimeUnit.MINUTES);
         String accessUrl = s3Util.generatePresignedUrl(fileKey, 1, TimeUnit.HOURS);

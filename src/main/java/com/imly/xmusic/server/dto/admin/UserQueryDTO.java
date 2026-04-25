@@ -1,5 +1,6 @@
 package com.imly.xmusic.server.dto.admin;
 
+import com.imly.xmusic.server.dto.PageDTO;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import lombok.EqualsAndHashCode;

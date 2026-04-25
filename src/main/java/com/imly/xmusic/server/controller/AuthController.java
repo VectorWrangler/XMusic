@@ -42,6 +42,8 @@ public class AuthController {
     @PostMapping("/login")
     @Operation(summary = "统一登录")
     public R<LoginVO> login(@Valid @RequestBody LoginDTO loginDTO) {
+        System.out.println("=== LoginDTO ===");
+        System.out.println(loginDTO);
         LoginVO loginVO = authService.login(loginDTO);
         return R.success("登录成功", loginVO);
     }

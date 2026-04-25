@@ -8,23 +8,20 @@ import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
-
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 @Slf4j
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
     /**
-     * 处理业务异常 - 核心方法
+     * 处理业务异常
      */
     @ExceptionHandler(BusinessException.class)
     public ResponseEntity<R<Object>> handleBusinessException(BusinessException e) {
-        log.warn("业务异常: code={}, message={}", e.getCode(), e.getMessage());
+        ErrorCode errorCode = e.getErrorCode();
+        log.warn("业务异常: code={}, message={}", errorCode.getCode(), e.getMessage());
 
-        // 根据错误码获取对应的枚举
-        ErrorCode errorCode = getResultCodeEnum(e.getCode());
-
-        // 直接使用枚举中定义的HTTP状态码
         return ResponseEntity
                 .status(errorCode.getHttpStatus())
                 .body(R.error(errorCode, e.getMessage()));
@@ -39,24 +36,34 @@ public class GlobalExceptionHandler {
         String errorMessage = fieldError != null ? fieldError.getDefaultMessage() : "参数验证失败";
         log.warn("请求参数无效：{}", errorMessage);
 
-        return handleBusinessException(
-                new BusinessException(
-                        ErrorCode.INVALID_PARAMETER.getCode(),
-                        errorMessage
-                )
-        );
+        return ResponseEntity
+                .status(ErrorCode.INVALID_PARAMETER.getHttpStatus())
+                .body(R.error(ErrorCode.INVALID_PARAMETER, errorMessage));
     }
 
+    /**
+     * 处理非法参数异常
+     */
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<R<Object>> handleIllegalArgumentException(IllegalArgumentException ex) {
-        log.warn("参数错误：", ex);
+        log.warn("参数错误：{}", ex.getMessage());
 
-        return handleBusinessException(
-                new BusinessException(
-                        ErrorCode.INVALID_PARAMETER.getCode(),
-                        ErrorCode.INVALID_PARAMETER.getMessage()
-                )
-        );
+        return ResponseEntity
+                .status(ErrorCode.INVALID_PARAMETER.getHttpStatus())
+                .body(R.error(ErrorCode.INVALID_PARAMETER, ex.getMessage()));
+    }
+
+    /**
+     * 处理资源未找到异常（404）- 请求的URL不存在
+     */
+    @ExceptionHandler(NoResourceFoundException.class)
+    public ResponseEntity<R<Object>> handleNoResourceFoundException(NoResourceFoundException ex) {
+        log.warn("请求资源不存在: method={}, path={}", ex.getHttpMethod(), ex.getResourcePath());
+
+        return ResponseEntity
+                .status(ErrorCode.RESOURCE_NOT_FOUND.getHttpStatus())
+                .body(R.error(ErrorCode.RESOURCE_NOT_FOUND,
+                        String.format("请求的资源不存在: %s %s", ex.getHttpMethod(), ex.getResourcePath())));
     }
 
     /**
@@ -66,23 +73,8 @@ public class GlobalExceptionHandler {
     public ResponseEntity<R<Object>> handleOtherException(Exception e) {
         log.error("系统异常: ", e);
 
-        return handleBusinessException(
-                new BusinessException(
-                        ErrorCode.SYSTEM_ERROR.getCode(),
-                        ErrorCode.SYSTEM_ERROR.getMessage()
-                )
-        );
-    }
-
-    /**
-     * 根据错误码获取对应的ResultCodeEnum
-     */
-    private ErrorCode getResultCodeEnum(int code) {
-        for (ErrorCode enumItem : ErrorCode.values()) {
-            if (enumItem.getCode() == code) {
-                return enumItem;
-            }
-        }
-        return ErrorCode.SYSTEM_ERROR;
+        return ResponseEntity
+                .status(ErrorCode.SYSTEM_ERROR.getHttpStatus())
+                .body(R.error(ErrorCode.SYSTEM_ERROR, ErrorCode.SYSTEM_ERROR.getMessage()));
     }
 }

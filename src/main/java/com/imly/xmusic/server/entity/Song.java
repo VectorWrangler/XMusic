@@ -1,7 +1,6 @@
 package com.imly.xmusic.server.entity;
 
 import com.baomidou.mybatisplus.annotation.FieldFill;
-import com.baomidou.mybatisplus.annotation.FieldStrategy;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.Data;
@@ -29,21 +28,10 @@ public class Song implements Serializable {
     /** 歌曲时长，毫秒 */
     private Integer duration;
 
-    // 歌词相关
-    private String lyricKey;
-    private String lyricFormat;
-    private String lyricText;
-
-    /**
-     * 全文搜索向量字段，由数据库触发器自动生成
-     * 应用层不插入、不更新
-     */
-    @TableField(value = "lyric_fts",
-            insertStrategy = FieldStrategy.NEVER,
-            updateStrategy = FieldStrategy.NEVER)
-    private String lyricFts;
-
+    /** 关联MV ID（0表示无MV） */
     private Long mv;
+
+    /** 播放次数 */
     private Integer playCount;
 
     @TableField(fill = FieldFill.INSERT)

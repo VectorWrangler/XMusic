@@ -5,7 +5,7 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.core.metadata.OrderItem;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.IService;
-import com.imly.xmusic.server.dto.admin.PageDTO;
+import com.imly.xmusic.server.dto.PageDTO;
 import com.imly.xmusic.server.vo.PageResult;
 
 import java.util.function.Consumer;

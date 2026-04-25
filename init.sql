@@ -182,10 +182,6 @@ CREATE TABLE IF NOT EXISTS "song"
     "audio_key"    VARCHAR(255) NOT NULL,
     "file_size"    INTEGER      NULL,
     "duration"     INTEGER      NULL,
-    "lyric_key"    VARCHAR(500) NULL,
-    "lyric_format" VARCHAR(10)  NULL,
-    "lyric_text"   TEXT         NULL,
-    "lyric_fts"    TSVECTOR     NULL,
     "mv"           BIGINT    DEFAULT 0,
     "play_count"   INTEGER   DEFAULT 0,
     "create_time"  TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
@@ -201,10 +197,6 @@ COMMENT ON COLUMN "song"."album_id" IS '所属专辑ID';
 COMMENT ON COLUMN "song"."audio_key" IS '音频文件对象存储Key';
 COMMENT ON COLUMN "song"."file_size" IS '文件大小（KB）';
 COMMENT ON COLUMN "song"."duration" IS '歌曲时长（毫秒）';
-COMMENT ON COLUMN "song"."lyric_key" IS '歌词文件对象存储Key';
-COMMENT ON COLUMN "song"."lyric_format" IS '歌词格式：yrc/lrc/txt';
-COMMENT ON COLUMN "song"."lyric_text" IS '纯文本歌词';
-COMMENT ON COLUMN "song"."lyric_fts" IS '歌词全文搜索向量';
 COMMENT ON COLUMN "song"."mv" IS '关联MV ID（0表示无MV）';
 COMMENT ON COLUMN "song"."play_count" IS '播放次数';
 COMMENT ON COLUMN "song"."create_time" IS '创建时间';
@@ -213,9 +205,44 @@ COMMENT ON COLUMN "song"."update_time" IS '更新时间';
 CREATE INDEX "idx_song_album_id" ON "song" ("album_id");
 CREATE INDEX "idx_song_play_count" ON "song" ("play_count");
 CREATE INDEX "idx_song_create_time" ON "song" ("create_time");
-CREATE INDEX "idx_song_lyric_fts" ON "song" USING GIN ("lyric_fts");
 
--- 5. 歌曲-艺人关联表（多对多）
+-- 5. 歌词表
+CREATE TABLE IF NOT EXISTS "lyric"
+(
+    "id"              BIGSERIAL PRIMARY KEY,
+    "song_id"         BIGINT       NOT NULL,
+    "type"            VARCHAR(20)  NOT NULL,      -- 'original' 原文, 'translated' 翻译
+    "format"          VARCHAR(10)  DEFAULT 'lrc', -- lrc, yrc, txt
+    "content"         TEXT         NULL,          -- 原始格式歌词（带时间戳）
+    "content_text"    TEXT         NULL,          -- 纯文本歌词（去掉时间戳，由后端维护）
+    "content_fts"     TSVECTOR     NULL,          -- 纯文本歌词全文搜索向量（数据库自动维护）
+    "create_time"     TIMESTAMP    DEFAULT CURRENT_TIMESTAMP,
+    "update_time"     TIMESTAMP    DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "fk_song_lyric_song_id" FOREIGN KEY ("song_id") REFERENCES "song" ("id") ON DELETE CASCADE,
+    CONSTRAINT "uk_song_lyric_song_type" UNIQUE ("song_id", "type")
+);
+
+COMMENT ON TABLE "lyric" IS '歌词表';
+COMMENT ON COLUMN "lyric"."id" IS '歌词ID（主键）';
+COMMENT ON COLUMN "lyric"."song_id" IS '歌曲ID';
+COMMENT ON COLUMN "lyric"."type" IS '歌词类型: original(原文)/translated(翻译)';
+COMMENT ON COLUMN "lyric"."format" IS '歌词格式: lrc/yrc/txt';
+COMMENT ON COLUMN "lyric"."content" IS '原始格式歌词（带时间戳）';
+COMMENT ON COLUMN "lyric"."content_text" IS '纯文本歌词（去掉时间戳，由后端维护）';
+COMMENT ON COLUMN "lyric"."file_key" IS '歌词文件对象存储Key';
+COMMENT ON COLUMN "lyric"."is_current" IS '是否为当前使用的版本';
+COMMENT ON COLUMN "lyric"."content_fts" IS '纯文本歌词全文搜索向量（数据库自动维护）';
+COMMENT ON COLUMN "lyric"."create_time" IS '创建时间';
+COMMENT ON COLUMN "lyric"."update_time" IS '更新时间';
+
+-- 创建索引
+CREATE INDEX "idx_lyric_song_id" ON "lyric" ("song_id");
+CREATE INDEX "idx_lyric_type" ON "lyric" ("type");
+CREATE INDEX "idx_lyric_is_current" ON "lyric" ("is_current");
+CREATE INDEX "idx_lyric_content_fts" ON "lyric" USING GIN ("content_fts");
+
+-- 6. 歌曲-艺人关联表（多对多）
 CREATE TABLE IF NOT EXISTS "song_artist"
 (
     "song_id"     BIGINT NOT NULL,
@@ -232,27 +259,28 @@ COMMENT ON COLUMN "song_artist"."song_id" IS '歌曲ID';
 COMMENT ON COLUMN "song_artist"."artist_id" IS '艺人ID';
 COMMENT ON COLUMN "song_artist"."create_time" IS '创建时间';
 
-CREATE INDEX "idx_song_artist_artist_id" ON "song_artist" ("artist_id");
-
--- ==================== 触发器 ====================
-
--- 歌词全文搜索向量自动更新函数
-CREATE OR REPLACE FUNCTION update_song_lyric_fts()
+-- 向量自动更新函数
+CREATE OR REPLACE FUNCTION update_lyric_fts()
     RETURNS TRIGGER AS
 $$
 BEGIN
-    NEW."lyric_fts" = to_tsvector('simple', COALESCE(NEW."lyric_text", ''));
+    -- 只对原文歌词建立全文搜索索引
+    IF NEW."type" = 'original' AND NEW."content_text" IS NOT NULL THEN
+        NEW."content_fts" = to_tsvector('simple', NEW."content_text");
+    ELSE
+        NEW."content_fts" = NULL;
+    END IF;
     RETURN NEW;
 END;
 $$ LANGUAGE plpgsql;
 
-COMMENT ON FUNCTION update_song_lyric_fts() IS '更新歌词全文搜索向量的触发器函数';
+COMMENT ON FUNCTION update_lyric_fts() IS '更新歌词全文搜索向量的触发器函数';
 
--- 歌词全文搜索向量自动更新触发器
-CREATE OR REPLACE TRIGGER trigger_update_song_lyric_fts
-    BEFORE INSERT OR UPDATE OF "lyric_text"
-    ON "song"
+-- 触发器
+CREATE TRIGGER trigger_update_lyric_fts
+    BEFORE INSERT OR UPDATE OF "content_text", "type"
+    ON "lyric"
     FOR EACH ROW
-EXECUTE FUNCTION update_song_lyric_fts();
+EXECUTE FUNCTION update_lyric_fts();
 
-COMMENT ON TRIGGER trigger_update_song_lyric_fts ON "song" IS '插入或更新歌词时自动更新全文搜索向量';
+COMMENT ON TRIGGER trigger_update_lyric_fts ON "lyric" IS '插入或更新纯文本歌词时自动更新全文搜索向量';
