@@ -23,7 +23,7 @@ public record UserVO(
         String avatarUrl,
 
         @Schema(description = "用户状态")
-        String status,
+        UserStatus status,
 
         @Schema(description = "用户邮箱", example = "123@a.com")
         String email,

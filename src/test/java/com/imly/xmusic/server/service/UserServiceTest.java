@@ -1,6 +1,6 @@
 package com.imly.xmusic.server.service;
 
-import com.imly.xmusic.server.common.enums.user.LoginTypeEnum;
+import com.imly.xmusic.server.common.enums.user.LoginType;
 import com.imly.xmusic.server.common.enums.user.UserRoleEnum;
 import com.imly.xmusic.server.common.enums.user.UserStatus;
 import com.imly.xmusic.server.entity.Role;
@@ -32,8 +32,8 @@ class UserServiceTest {
         testUser.setEmail("test@example.com");
         testUser.setPassword("password123");
         testUser.setNickname("测试用户");
-        testUser.setStatus(UserStatus.NORMAL.getValue());
-        testUser.setLoginType(LoginTypeEnum.SYSTEM.getValue());
+        testUser.setStatus(UserStatus.NORMAL);
+        testUser.setLoginType(LoginType.SYSTEM);
         testUser.setRegisterTime(LocalDateTime.now());
         testUser.setUpdateTime(LocalDateTime.now());
     }

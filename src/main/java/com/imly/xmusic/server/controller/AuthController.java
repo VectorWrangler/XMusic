@@ -54,17 +54,10 @@ public class AuthController {
         return R.success(authService.refreshToken(refreshTokenDTO));
     }
 
-
-
     @GetMapping("/userinfo")
     @Operation(summary = "获取当前登录用户信息")
     public R<UserInfoVO> getUserInfo(){
         return R.success(userService.getCurrentUserInfo());
-    }
-
-    @PostMapping("/password")
-    public R<String> setPassword() {
-        return null;
     }
 
 

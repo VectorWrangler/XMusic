@@ -1,6 +1,7 @@
 package com.imly.xmusic.server.entity;
 
 import com.baomidou.mybatisplus.annotation.*;
+import com.imly.xmusic.server.common.enums.role.RoleCode;
 import lombok.Data;
 
 import java.io.Serial;
@@ -16,7 +17,7 @@ public class Role implements Serializable {
     @TableId(type = IdType.AUTO)
     private Long id;
 
-    private String code;
+    private RoleCode code;
 
     private String name;
 

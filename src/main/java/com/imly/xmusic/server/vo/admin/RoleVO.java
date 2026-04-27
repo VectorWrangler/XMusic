@@ -1,5 +1,6 @@
 package com.imly.xmusic.server.vo.admin;
 
+import com.imly.xmusic.server.common.enums.role.RoleCode;
 import com.imly.xmusic.server.entity.Role;
 import io.swagger.v3.oas.annotations.media.Schema;
 
@@ -14,7 +15,7 @@ public record RoleVO(
         String name,
 
         @Schema(description = "角色代码", example = "user")
-        String code
+        RoleCode code
 ) {
     public static RoleVO from(Role role) {
         return new RoleVO(

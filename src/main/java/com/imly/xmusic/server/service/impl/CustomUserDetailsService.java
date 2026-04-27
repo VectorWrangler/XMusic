@@ -34,12 +34,12 @@ public class CustomUserDetailsService implements UserDetailsService {
         }
 
         // 检查用户状态
-        if (UserStatus.BANNED.getValue().equals(user.getStatus())) {
+        if (UserStatus.BANNED.equals(user.getStatus())) {
             log.warn("用户已被封禁: {}", username);
             throw new UsernameNotFoundException("用户已被封禁");
         }
 
-        if (UserStatus.DISABLED.getValue().equals(user.getStatus())) {
+        if (UserStatus.DISABLED.equals(user.getStatus())) {
             log.warn("用户已被禁用: {}", username);
             throw new UsernameNotFoundException("用户已被禁用");
         }
@@ -58,8 +58,8 @@ public class CustomUserDetailsService implements UserDetailsService {
                 .username(user.getUsername())
                 .password(user.getPassword() != null ? user.getPassword() : "")
                 .authorities(authorities)
-                .accountLocked(UserStatus.BANNED.getValue().equals(user.getStatus()))
-                .disabled(UserStatus.DISABLED.getValue().equals(user.getStatus()))
+                .accountLocked(UserStatus.BANNED.equals(user.getStatus()))
+                .disabled(UserStatus.DISABLED.equals(user.getStatus()))
                 .build();
     }
 }

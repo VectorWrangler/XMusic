@@ -1,5 +1,6 @@
 package com.imly.xmusic.server.common.enums.user;
 
+import com.fasterxml.jackson.annotation.JsonValue;
 import lombok.Getter;
 import lombok.AllArgsConstructor;
 import com.baomidou.mybatisplus.annotation.EnumValue;
@@ -14,16 +15,17 @@ public enum UserStatus {
     CANCELLED("cancelled", "注销");
 
     @EnumValue
-    private final String value;
+    @JsonValue
+    private final String code;
 
     private final String desc;
 
-    public static UserStatus getByValue(String value) {
+    public static UserStatus fromCode(String code) {
         for (UserStatus status : UserStatus.values()) {
-            if (status.getValue().equals(value)) {
+            if (status.code.equals(code)) {
                 return status;
             }
         }
-        throw new IllegalArgumentException("无效的用户状态值：" + value);
+        return NORMAL;
     }
 }

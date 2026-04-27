@@ -1,6 +1,8 @@
 package com.imly.xmusic.server.entity;
 
 import com.baomidou.mybatisplus.annotation.*;
+import com.imly.xmusic.server.common.enums.user.LoginType;
+import com.imly.xmusic.server.common.enums.user.UserStatus;
 import lombok.Data;
 
 import java.io.Serial;
@@ -25,13 +27,13 @@ public class User  implements Serializable {
 
     private String avatarUrl;
 
-    private String status;
+    private UserStatus status;
 
     private String email;
 
     private String qqOpenid;
 
-    private String loginType;
+    private LoginType loginType;
 
     @TableField(fill = FieldFill.INSERT)
     private LocalDateTime registerTime;

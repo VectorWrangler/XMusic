@@ -103,4 +103,10 @@ public interface UserService extends IService<User> {
      * @param ids 用户ID列表
      */
     void batchDeleteUsers(List<Long> ids);
+
+    /**
+     * 获取当前用户ID
+     * @return 用户ID
+     */
+    Long getCurrentUserId();
 }

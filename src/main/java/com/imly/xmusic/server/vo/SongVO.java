@@ -40,6 +40,9 @@ public class SongVO {
     @Schema(description = "是否为云盘歌曲")
     private Boolean isCloud;
 
+    @Schema(description = "是否为用户收藏歌曲")
+    private Boolean isLike;
+
     @Schema(description = "文件大小（字节）")
     private Long size;
 

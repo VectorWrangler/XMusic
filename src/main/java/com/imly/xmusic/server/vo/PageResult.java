@@ -60,6 +60,20 @@ public class PageResult<T> {
     }
 
     /**
+     * 创建分页结果
+     */
+    public static <T> PageResult<T> of(Long total, List<T> records) {
+        return new PageResult<>(1L, (long) records.size(), total, records);
+    }
+
+    /**
+     * 创建分页结果（指定当前页和每页大小）
+     */
+    public static <T> PageResult<T> of(Long current, Long size, Long total, List<T> records) {
+        return new PageResult<>(current, size, total, records);
+    }
+
+    /**
      * 空分页
      */
     public static <T> PageResult<T> empty() {

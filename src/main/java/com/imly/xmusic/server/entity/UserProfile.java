@@ -1,6 +1,7 @@
 package com.imly.xmusic.server.entity;
 
 import com.baomidou.mybatisplus.annotation.*;
+import com.imly.xmusic.server.common.enums.user.Gender;
 import lombok.Data;
 
 import java.io.Serial;
@@ -32,7 +33,7 @@ public class UserProfile  implements Serializable {
 
     private String signature;
 
-    private Short gender;
+    private Gender gender;
 
     private String phone;
 

@@ -6,6 +6,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.imly.xmusic.server.common.BusinessException;
 import com.imly.xmusic.server.common.enums.ErrorCode;
+import com.imly.xmusic.server.common.enums.music.LyricType;
 import com.imly.xmusic.server.converter.SongConverter;
 import com.imly.xmusic.server.converter.SongVOConverter;
 import com.imly.xmusic.server.dto.IdNameDTO;
@@ -24,6 +25,7 @@ import com.imly.xmusic.server.vo.admin.SongAdminVO;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -243,6 +245,7 @@ public class SongServiceImpl extends ServiceImpl<SongMapper, Song> implements So
     }
 
     @Override
+    @Cacheable(value = "lyric", key = "#id")
     public SongLyricVO getLyric(Long id) {
         List<Lyric> lyrics = lyricMapper.selectBySongId(id);
 
@@ -250,9 +253,9 @@ public class SongServiceImpl extends ServiceImpl<SongMapper, Song> implements So
         LyricContentVO translated = null;
 
         for (Lyric lyric : lyrics) {
-            if ("original".equals(lyric.getType())) {
+            if (LyricType.ORIGINAL.equals(lyric.getType())) {
                 original = new LyricContentVO(lyric.getFormat(), lyric.getContent());
-            } else if ("translated".equals(lyric.getType())) {
+            } else if (LyricType.TRANSLATED.equals(lyric.getType())) {
                 translated = new LyricContentVO(lyric.getFormat(), lyric.getContent());
             }
         }

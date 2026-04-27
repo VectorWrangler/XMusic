@@ -5,7 +5,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.imly.xmusic.server.common.BusinessException;
 import com.imly.xmusic.server.common.enums.ErrorCode;
-import com.imly.xmusic.server.common.enums.user.LoginTypeEnum;
+import com.imly.xmusic.server.common.enums.user.LoginType;
 import com.imly.xmusic.server.common.enums.user.UserRoleEnum;
 import com.imly.xmusic.server.common.enums.user.UserStatus;
 import com.imly.xmusic.server.dto.admin.UserQueryDTO;
@@ -78,8 +78,8 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
     @Transactional
     public boolean saveWithDefaultRole(User user) {
         // 自动填充会处理 registerTime 和 updateTime
-        user.setStatus(UserStatus.NORMAL.getValue());
-        user.setLoginType(LoginTypeEnum.SYSTEM.getValue());
+        user.setStatus(UserStatus.NORMAL);
+        user.setLoginType(LoginType.SYSTEM);
 
         boolean saved = save(user);
 
@@ -241,7 +241,8 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
         log.info("批量删除用户成功: {}", ids);
     }
 
-    private Long getCurrentUserId() {
+    @Override
+    public Long getCurrentUserId() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         if (authentication == null || authentication.getPrincipal() == null) {
             throw new BusinessException(ErrorCode.BUSINESS_ERROR, "获取用户信息失败");
@@ -249,7 +250,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
         String username = (String) authentication.getPrincipal();
 
         if (username == null || username.isEmpty() || username.equals("anonymousUser")) {
-            throw new BusinessException(ErrorCode.USER_NOT_EXIST, "匿名用户无法获取用户信息");
+            throw new BusinessException(ErrorCode.USER_TOKEN_INVALID, "匿名用户无法获取用户信息");
         }
 
         User user = getByUsername(username);

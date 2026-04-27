@@ -176,16 +176,16 @@ CREATE INDEX "idx_album_artist_artist_id" ON "album_artist" ("artist_id");
 -- 4. 歌曲表
 CREATE TABLE IF NOT EXISTS "song"
 (
-    "id"           BIGSERIAL PRIMARY KEY,
-    "name"         VARCHAR(200) NOT NULL,
-    "album_id"     BIGINT       NULL,
-    "audio_key"    VARCHAR(255) NOT NULL,
-    "file_size"    INTEGER      NULL,
-    "duration"     INTEGER      NULL,
-    "mv"           BIGINT    DEFAULT 0,
-    "play_count"   INTEGER   DEFAULT 0,
-    "create_time"  TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    "update_time"  TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    "id"          BIGSERIAL PRIMARY KEY,
+    "name"        VARCHAR(200) NOT NULL,
+    "album_id"    BIGINT       NULL,
+    "audio_key"   VARCHAR(255) NOT NULL,
+    "file_size"   INTEGER      NULL,
+    "duration"    INTEGER      NULL,
+    "mv"          BIGINT    DEFAULT 0,
+    "play_count"  INTEGER   DEFAULT 0,
+    "create_time" TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    "update_time" TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
 
     CONSTRAINT "fk_song_album_id" FOREIGN KEY ("album_id") REFERENCES "album" ("id") ON DELETE SET NULL
 );
@@ -209,15 +209,15 @@ CREATE INDEX "idx_song_create_time" ON "song" ("create_time");
 -- 5. 歌词表
 CREATE TABLE IF NOT EXISTS "lyric"
 (
-    "id"              BIGSERIAL PRIMARY KEY,
-    "song_id"         BIGINT       NOT NULL,
-    "type"            VARCHAR(20)  NOT NULL,      -- 'original' 原文, 'translated' 翻译
-    "format"          VARCHAR(10)  DEFAULT 'lrc', -- lrc, yrc, txt
-    "content"         TEXT         NULL,          -- 原始格式歌词（带时间戳）
-    "content_text"    TEXT         NULL,          -- 纯文本歌词（去掉时间戳，由后端维护）
-    "content_fts"     TSVECTOR     NULL,          -- 纯文本歌词全文搜索向量（数据库自动维护）
-    "create_time"     TIMESTAMP    DEFAULT CURRENT_TIMESTAMP,
-    "update_time"     TIMESTAMP    DEFAULT CURRENT_TIMESTAMP,
+    "id"           BIGSERIAL PRIMARY KEY,
+    "song_id"      BIGINT      NOT NULL,
+    "type"         VARCHAR(20) NOT NULL,      -- 'original' 原文, 'translated' 翻译
+    "format"       VARCHAR(10) DEFAULT 'lrc', -- lrc, yrc, txt
+    "content"      TEXT        NULL,          -- 原始格式歌词（带时间戳）
+    "content_text" TEXT        NULL,          -- 纯文本歌词（去掉时间戳，由后端维护）
+    "content_fts"  TSVECTOR    NULL,          -- 纯文本歌词全文搜索向量（数据库自动维护）
+    "create_time"  TIMESTAMP   DEFAULT CURRENT_TIMESTAMP,
+    "update_time"  TIMESTAMP   DEFAULT CURRENT_TIMESTAMP,
 
     CONSTRAINT "fk_song_lyric_song_id" FOREIGN KEY ("song_id") REFERENCES "song" ("id") ON DELETE CASCADE,
     CONSTRAINT "uk_song_lyric_song_type" UNIQUE ("song_id", "type")
@@ -259,7 +259,101 @@ COMMENT ON COLUMN "song_artist"."song_id" IS '歌曲ID';
 COMMENT ON COLUMN "song_artist"."artist_id" IS '艺人ID';
 COMMENT ON COLUMN "song_artist"."create_time" IS '创建时间';
 
--- 向量自动更新函数
+-- ==================== 歌单相关表 ====================
+
+-- 7. 歌单表
+CREATE TABLE IF NOT EXISTS "playlist"
+(
+    "id"          BIGSERIAL PRIMARY KEY,
+    "user_id"     BIGINT       NOT NULL,
+    "name"        VARCHAR(100) NOT NULL,
+    "type"        VARCHAR(20)  NOT NULL DEFAULT 'NORMAL',
+    "privacy"     SMALLINT     NOT NULL DEFAULT 0,
+    "cover_url"   VARCHAR(255)          DEFAULT 'covers/playlist/default.png',
+    "description" TEXT,
+    "song_count"  INTEGER               DEFAULT 0,
+    "play_count"  INTEGER               DEFAULT 0,
+    "create_time" TIMESTAMP             DEFAULT CURRENT_TIMESTAMP,
+    "update_time" TIMESTAMP             DEFAULT CURRENT_TIMESTAMP,
+
+    -- 外键约束
+    CONSTRAINT "fk_playlist_user_id" FOREIGN KEY ("user_id") REFERENCES "user" ("id") ON DELETE CASCADE,
+
+    -- 检查约束
+    CONSTRAINT "ck_playlist_type" CHECK ("type" IN ('NORMAL', 'FAVORITE', 'RECENT')),
+    CONSTRAINT "ck_playlist_privacy" CHECK ("privacy" IN (0, 1, 2))
+);
+
+-- 表注释
+COMMENT ON TABLE "playlist" IS '歌单表';
+
+-- 字段注释
+COMMENT ON COLUMN "playlist"."id" IS '歌单ID（主键）';
+COMMENT ON COLUMN "playlist"."user_id" IS '创建用户ID';
+COMMENT ON COLUMN "playlist"."name" IS '歌单名称';
+COMMENT ON COLUMN "playlist"."type" IS '歌单类型: NORMAL(普通)/FAVORITE(喜欢)/RECENT(最近播放)';
+COMMENT ON COLUMN "playlist"."privacy" IS '隐私设置: 0-公开, 1-仅自己可见, 2-仅粉丝可见';
+COMMENT ON COLUMN "playlist"."cover_url" IS '歌单封面URL';
+COMMENT ON COLUMN "playlist"."description" IS '歌单描述';
+COMMENT ON COLUMN "playlist"."song_count" IS '歌曲数量（冗余字段）';
+COMMENT ON COLUMN "playlist"."play_count" IS '歌单播放次数';
+COMMENT ON COLUMN "playlist"."create_time" IS '创建时间';
+COMMENT ON COLUMN "playlist"."update_time" IS '更新时间';
+
+-- 普通索引
+CREATE INDEX "idx_playlist_user_id" ON "playlist" ("user_id");
+CREATE INDEX "idx_playlist_type" ON "playlist" ("type");
+CREATE INDEX "idx_playlist_privacy" ON "playlist" ("privacy");
+CREATE INDEX "idx_playlist_create_time" ON "playlist" ("create_time");
+CREATE INDEX "idx_playlist_play_count" ON "playlist" ("play_count");
+CREATE INDEX "idx_playlist_update_time" ON "playlist" ("update_time");
+
+-- 复合索引
+CREATE INDEX "idx_playlist_user_type" ON "playlist" ("user_id", "type");
+CREATE INDEX "idx_playlist_user_privacy" ON "playlist" ("user_id", "privacy");
+CREATE INDEX "idx_playlist_type_privacy" ON "playlist" ("type", "privacy");
+
+-- 唯一约束：每个用户只能有一个 FAVORITE 歌单
+CREATE UNIQUE INDEX "uk_user_favorite_playlist"
+    ON "playlist" ("user_id")
+    WHERE "type" = 'FAVORITE';
+
+-- 唯一约束：每个用户只能有一个 RECENT 歌单
+CREATE UNIQUE INDEX "uk_user_recent_playlist"
+    ON "playlist" ("user_id")
+    WHERE "type" = 'RECENT';
+
+
+-- 8. 歌单歌曲关联表
+CREATE TABLE IF NOT EXISTS "playlist_song"
+(
+    "playlist_id" BIGINT NOT NULL,
+    "song_id"     BIGINT NOT NULL,
+    "sort_order"  INTEGER   DEFAULT 0,
+    "create_time" TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+
+    PRIMARY KEY ("playlist_id", "song_id"),
+
+    -- 外键约束
+    CONSTRAINT "fk_playlist_song_playlist_id" FOREIGN KEY ("playlist_id") REFERENCES "playlist" ("id") ON DELETE CASCADE,
+    CONSTRAINT "fk_playlist_song_song_id" FOREIGN KEY ("song_id") REFERENCES "song" ("id") ON DELETE CASCADE
+);
+
+-- 表注释
+COMMENT ON TABLE "playlist_song" IS '歌单歌曲关联表';
+
+-- 字段注释
+COMMENT ON COLUMN "playlist_song"."playlist_id" IS '歌单ID';
+COMMENT ON COLUMN "playlist_song"."song_id" IS '歌曲ID';
+COMMENT ON COLUMN "playlist_song"."sort_order" IS '排序序号';
+COMMENT ON COLUMN "playlist_song"."create_time" IS '添加时间';
+
+-- 索引
+CREATE INDEX "idx_playlist_song_song_id" ON "playlist_song" ("song_id");
+CREATE INDEX "idx_playlist_song_sort_order" ON "playlist_song" ("playlist_id", "sort_order");
+CREATE INDEX "idx_playlist_song_create_time" ON "playlist_song" ("create_time");
+
+-- 歌词向量自动更新函数（用于全文搜索）
 CREATE OR REPLACE FUNCTION update_lyric_fts()
     RETURNS TRIGGER AS
 $$
@@ -284,3 +378,171 @@ CREATE TRIGGER trigger_update_lyric_fts
 EXECUTE FUNCTION update_lyric_fts();
 
 COMMENT ON TRIGGER trigger_update_lyric_fts ON "lyric" IS '插入或更新纯文本歌词时自动更新全文搜索向量';
+
+
+-- ==================== 触发器：自动更新歌单歌曲数量 ====================
+
+-- 创建函数：更新歌单歌曲数量
+CREATE OR REPLACE FUNCTION update_playlist_song_count()
+    RETURNS TRIGGER AS
+$$
+BEGIN
+    IF TG_OP = 'INSERT' THEN
+        UPDATE playlist
+        SET song_count  = song_count + 1,
+            update_time = CURRENT_TIMESTAMP
+        WHERE id = NEW.playlist_id;
+    ELSIF TG_OP = 'DELETE' THEN
+        UPDATE playlist
+        SET song_count  = song_count - 1,
+            update_time = CURRENT_TIMESTAMP
+        WHERE id = OLD.playlist_id;
+    END IF;
+    RETURN NULL;
+END;
+$$ LANGUAGE plpgsql;
+
+-- 创建触发器：自动更新歌单歌曲数量
+CREATE TRIGGER trigger_update_playlist_song_count
+    AFTER INSERT OR DELETE
+    ON playlist_song
+    FOR EACH ROW
+EXECUTE FUNCTION update_playlist_song_count();
+
+-- ==================== 触发器：自动设置 sort_order ====================
+
+-- 创建函数：插入时自动设置 sort_order（追加到末尾）
+CREATE OR REPLACE FUNCTION set_playlist_song_sort_order()
+    RETURNS TRIGGER AS
+$$
+BEGIN
+    SELECT COALESCE(MAX(sort_order), -1) + 1
+    INTO NEW.sort_order
+    FROM playlist_song
+    WHERE playlist_id = NEW.playlist_id;
+
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+-- 创建触发器：插入时自动设置排序号
+CREATE TRIGGER trigger_set_playlist_song_sort_order
+    BEFORE INSERT
+    ON playlist_song
+    FOR EACH ROW
+EXECUTE FUNCTION set_playlist_song_sort_order();
+
+-- ==================== 触发器：删除后重新整理 sort_order ====================
+
+-- 创建函数：删除歌曲后重新整理 sort_order（保持排序连续）
+CREATE OR REPLACE FUNCTION reorder_playlist_song_sort_order()
+    RETURNS TRIGGER AS
+$$
+BEGIN
+    WITH reordered AS (SELECT song_id, ROW_NUMBER() OVER (ORDER BY sort_order, create_time) - 1 AS new_order
+                       FROM playlist_song
+                       WHERE playlist_id = OLD.playlist_id)
+    UPDATE playlist_song
+    SET sort_order = reordered.new_order
+    FROM reordered
+    WHERE playlist_song.playlist_id = OLD.playlist_id
+      AND playlist_song.song_id = reordered.song_id;
+
+    RETURN OLD;
+END;
+$$ LANGUAGE plpgsql;
+
+-- 创建触发器：删除后重新整理排序
+CREATE TRIGGER trigger_reorder_playlist_song
+    AFTER DELETE
+    ON playlist_song
+    FOR EACH ROW
+EXECUTE FUNCTION reorder_playlist_song_sort_order();
+
+-- ==================== 存储过程：移动歌曲排序 ====================
+
+-- 使用方式：SELECT move_playlist_song(playlist_id, song_id, new_position);
+CREATE OR REPLACE FUNCTION move_playlist_song(
+    p_playlist_id BIGINT,
+    p_song_id BIGINT,
+    p_new_position INTEGER -- 新位置，从 0 开始
+)
+    RETURNS VOID AS
+$$
+DECLARE
+    v_old_order INTEGER;
+    v_max_order INTEGER;
+BEGIN
+    -- 获取当前排序号
+    SELECT sort_order
+    INTO v_old_order
+    FROM playlist_song
+    WHERE playlist_id = p_playlist_id
+      AND song_id = p_song_id;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Song not found in playlist';
+    END IF;
+
+    -- 获取最大排序号
+    SELECT COALESCE(MAX(sort_order), 0)
+    INTO v_max_order
+    FROM playlist_song
+    WHERE playlist_id = p_playlist_id;
+
+    -- 边界检查
+    IF p_new_position < 0 THEN
+        p_new_position := 0;
+    ELSIF p_new_position > v_max_order THEN
+        p_new_position := v_max_order;
+    END IF;
+
+    -- 不需要移动
+    IF v_old_order = p_new_position THEN
+        RETURN;
+    END IF;
+
+    -- 移动排序
+    IF v_old_order < p_new_position THEN
+        -- 向后移动：中间的歌向前移一位
+        UPDATE playlist_song
+        SET sort_order = sort_order - 1
+        WHERE playlist_id = p_playlist_id
+          AND sort_order > v_old_order
+          AND sort_order <= p_new_position;
+    ELSE
+        -- 向前移动：中间的歌向后移一位
+        UPDATE playlist_song
+        SET sort_order = sort_order + 1
+        WHERE playlist_id = p_playlist_id
+          AND sort_order >= p_new_position
+          AND sort_order < v_old_order;
+    END IF;
+
+    -- 更新目标歌曲的排序号
+    UPDATE playlist_song
+    SET sort_order = p_new_position
+    WHERE playlist_id = p_playlist_id
+      AND song_id = p_song_id;
+
+END;
+$$ LANGUAGE plpgsql;
+
+-- ==================== 存储过程：批量更新排序 ====================
+
+-- 使用方式：SELECT batch_update_sort_order(playlist_id, ARRAY[1, 2, 3, 4]);
+CREATE OR REPLACE FUNCTION batch_update_sort_order(
+    p_playlist_id BIGINT,
+    p_song_ids BIGINT[] -- 按新顺序排列的歌曲ID数组
+)
+    RETURNS VOID AS
+$$
+BEGIN
+    UPDATE playlist_song
+    SET sort_order = new_order.new_position
+    FROM (SELECT unnest(p_song_ids)                                  AS song_id,
+                 generate_series(0, array_length(p_song_ids, 1) - 1) AS new_position) AS new_order
+    WHERE playlist_song.playlist_id = p_playlist_id
+      AND playlist_song.song_id = new_order.song_id;
+END;
+$$ LANGUAGE plpgsql;

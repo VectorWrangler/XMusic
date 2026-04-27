@@ -4,6 +4,8 @@ import com.baomidou.mybatisplus.annotation.FieldFill;
 import com.baomidou.mybatisplus.annotation.FieldStrategy;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableName;
+import com.imly.xmusic.server.common.enums.music.LyricFormat;
+import com.imly.xmusic.server.common.enums.music.LyricType;
 import lombok.Data;
 
 import java.io.Serial;
@@ -26,10 +28,10 @@ public class Lyric implements Serializable {
     private Long songId;
 
     /** 歌词类型: original(原文)/translated(翻译) */
-    private String type;
+    private LyricType type;
 
     /** 歌词格式: lrc/yrc/txt */
-    private String format;
+    private LyricFormat format;
 
     /** 原始格式歌词（带时间戳） */
     private String content;
