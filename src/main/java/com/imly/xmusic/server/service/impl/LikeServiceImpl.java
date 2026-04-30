@@ -17,8 +17,10 @@ import com.imly.xmusic.server.service.SongService;
 import com.imly.xmusic.server.service.UserService;
 import com.imly.xmusic.server.vo.PageResult;
 import com.imly.xmusic.server.vo.SongVO;
+import com.imly.xmusic.server.vo.cover.PlaylistDetailVO;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.jspecify.annotations.NonNull;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -99,7 +101,13 @@ public class LikeServiceImpl implements LikeService {
     }
 
     @Override
-    public PageResult<SongVO> getLikedSong(PageDTO pageDTO) {
+    public PlaylistDetailVO getDetail() {
+        Playlist playlist = getOrCreateFavoritePlaylist();
+        return playlistService.buildPlaylistDetail(playlist, getCurrentUserId());
+    }
+
+    @Override
+    public PageResult<SongVO> getLikedSong(@NonNull PageDTO pageDTO) {
         Playlist favoritePlaylist = getOrCreateFavoritePlaylist();
 
         Long current = pageDTO.getCurrent();

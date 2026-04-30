@@ -3,6 +3,7 @@ package com.imly.xmusic.server.service;
 import com.imly.xmusic.server.dto.PageDTO;
 import com.imly.xmusic.server.vo.PageResult;
 import com.imly.xmusic.server.vo.SongVO;
+import com.imly.xmusic.server.vo.cover.PlaylistDetailVO;
 
 public interface LikeService {
     /**
@@ -19,6 +20,8 @@ public interface LikeService {
      * 查询是否喜欢
      */
     boolean isLiked(Long songId);
+
+    PlaylistDetailVO getDetail();
 
     /**
      * 获取用户喜欢的歌曲列表（分页）

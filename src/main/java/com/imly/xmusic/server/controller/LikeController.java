@@ -5,6 +5,7 @@ import com.imly.xmusic.server.dto.R;
 import com.imly.xmusic.server.service.LikeService;
 import com.imly.xmusic.server.vo.PageResult;
 import com.imly.xmusic.server.vo.SongVO;
+import com.imly.xmusic.server.vo.cover.PlaylistDetailVO;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -13,7 +14,7 @@ import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequiredArgsConstructor
-@RequestMapping("/api/like")
+@RequestMapping("/like")
 @Tag(name="喜欢接口",description = "返回用户喜欢/收藏的各类数据")
 public class LikeController {
 
@@ -37,6 +38,12 @@ public class LikeController {
     @Operation(summary = "查询是否喜欢")
     public R<Boolean> isLiked(@PathVariable Long songId) {
         return R.success(likeService.isLiked(songId));
+    }
+
+    @GetMapping("/detail")
+    @Operation(summary = "用户喜欢的歌曲歌单详情")
+    public R<PlaylistDetailVO> getDetail() {
+        return R.success(likeService.getDetail());
     }
 
     @GetMapping("/songs")

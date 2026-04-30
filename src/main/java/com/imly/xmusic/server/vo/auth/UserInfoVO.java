@@ -1,4 +1,4 @@
-package com.imly.xmusic.server.vo;
+package com.imly.xmusic.server.vo.auth;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 

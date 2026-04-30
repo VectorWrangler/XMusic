@@ -18,7 +18,7 @@ import com.imly.xmusic.server.mapper.UserRoleMapper;
 import com.imly.xmusic.server.service.UserService;
 import com.imly.xmusic.server.utils.S3Util;
 import com.imly.xmusic.server.vo.PageResult;
-import com.imly.xmusic.server.vo.UserInfoVO;
+import com.imly.xmusic.server.vo.auth.UserInfoVO;
 import com.imly.xmusic.server.vo.admin.UserVO;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -179,8 +179,11 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
 
     @Override
     public UserInfoVO getCurrentUserInfo() {
-        Long userId = getCurrentUserId();
+        return getUserInfo(getCurrentUserId());
+    }
 
+    @Override
+    public UserInfoVO getUserInfo(Long userId) {
         User user = getById(userId);
         if (user == null) {
             throw new BusinessException(ErrorCode.USER_NOT_EXIST);

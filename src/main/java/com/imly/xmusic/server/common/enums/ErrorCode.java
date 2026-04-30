@@ -49,13 +49,17 @@ public enum ErrorCode {
     // ==================== 验证码模块 ====================
     VERIFY_CODE_SEND_FAILED(2101, "验证码发送失败", HttpStatus.INTERNAL_SERVER_ERROR),
 
-    // ==================== 歌曲模块预留 ====================
+    // ==================== 歌曲模块 ====================
     SONG_NOT_FOUND(3001, "歌曲不存在", HttpStatus.NOT_FOUND),
     SONG_ALREADY_EXIST(3002, "歌曲已存在", HttpStatus.CONFLICT),
 
+    // ==================== 歌单模块 ====================
+    PLAYLIST_NOT_FOUND(4001, "歌单不存在",HttpStatus.NOT_FOUND),
+
+
     // ==================== 评论模块预留 ====================
-    COMMENT_NOT_FOUND(4001, "评论不存在", HttpStatus.NOT_FOUND),
-    COMMENT_DELETE_DENIED(4002, "无权删除此评论", HttpStatus.FORBIDDEN);
+    COMMENT_NOT_FOUND(5001, "评论不存在", HttpStatus.NOT_FOUND),
+    COMMENT_DELETE_DENIED(5002, "无权删除此评论", HttpStatus.FORBIDDEN);
 
     /**
      * 响应状态码

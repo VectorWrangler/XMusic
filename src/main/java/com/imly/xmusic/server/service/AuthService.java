@@ -4,8 +4,8 @@ import com.imly.xmusic.server.dto.LoginDTO;
 import com.imly.xmusic.server.dto.RefreshTokenDTO;
 import com.imly.xmusic.server.dto.RegisterByMailDTO;
 import com.imly.xmusic.server.dto.admin.AdminPWDLoginDTO;
-import com.imly.xmusic.server.vo.LoginVO;
-import com.imly.xmusic.server.vo.RefreshTokenVO;
+import com.imly.xmusic.server.vo.auth.LoginVO;
+import com.imly.xmusic.server.vo.auth.RefreshTokenVO;
 
 public interface AuthService {
     /**

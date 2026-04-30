@@ -5,7 +5,7 @@ import com.imly.xmusic.server.dto.admin.UserQueryDTO;
 import com.imly.xmusic.server.entity.Role;
 import com.imly.xmusic.server.entity.User;
 import com.imly.xmusic.server.vo.PageResult;
-import com.imly.xmusic.server.vo.UserInfoVO;
+import com.imly.xmusic.server.vo.auth.UserInfoVO;
 import com.imly.xmusic.server.vo.admin.UserVO;
 
 import java.util.List;
@@ -84,6 +84,8 @@ public interface UserService extends IService<User> {
      * 获取当前登录用户信息
      */
     UserInfoVO getCurrentUserInfo();
+
+    UserInfoVO getUserInfo(Long userId);
 
     /**
      * 更新用户最后登录时间
