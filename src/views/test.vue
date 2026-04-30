@@ -1,3 +1,89 @@
+<script setup lang="ts">
+import { ref, watch, onMounted } from 'vue'
+import { usePlayStore } from '@/stores/play'
+import { useAudioManager } from '@/service/audio-player/AudioManager'
+import type { SongType } from '@/typings/main'
+import songsData from '@/test-data/playList.json'
+import { LoopMode } from '@/typings/player'
+
+const store = usePlayStore()
+const { play, pause, resume, stop, next, prev, setVolume, setLoopMode, spectrumData } =
+  useAudioManager({
+    enableSpectrum: true,
+  })
+
+const canvasRef = ref<HTMLCanvasElement>()
+const songs = ref<SongType[]>(songsData as SongType[])
+
+const loopModes: { value: LoopMode; label: string }[] = [
+  { value: 'listLoop', label: '🔁 列表循环' },
+  { value: 'singleLoop', label: '🔂 单曲循环' },
+  { value: 'shuffle', label: '🔀 随机播放' },
+]
+
+function formatArtists(artists: string | any[]): string {
+  if (Array.isArray(artists)) {
+    return artists.map((a) => a.name || a).join(' & ')
+  }
+  return String(artists)
+}
+
+onMounted(() => {
+  if (songs.value.length > 0) {
+    store.setPlayList(songs.value)
+  }
+})
+
+async function playSongByIndex(index: number) {
+  if (index < 0 || index >= songs.value.length) return
+  await play(songs.value[index])
+}
+
+// 绘制频谱
+watch(spectrumData, ({ frequency }) => {
+  const canvas = canvasRef.value
+  if (!canvas) return
+
+  const ctx = canvas.getContext('2d')
+  if (!ctx) return
+
+  const w = canvas.width
+  const h = canvas.height
+  const centerX = w / 2
+  const barWidth = w / frequency.length / 2
+
+  ctx.clearRect(0, 0, w, h)
+
+  const gradientLeft = ctx.createLinearGradient(centerX, h, 0, h)
+  gradientLeft.addColorStop(0, '#00bcd4')
+  gradientLeft.addColorStop(1, '#ff4081')
+
+  const gradientRight = ctx.createLinearGradient(centerX, h, w, h)
+  gradientRight.addColorStop(0, '#00bcd4')
+  gradientRight.addColorStop(1, '#ff4081')
+
+  for (let i = 0; i < frequency.length; i++) {
+    const value = frequency[i]
+    const barHeight = (value / 255) * h
+
+    ctx.fillStyle = gradientLeft
+    const leftX = centerX - (i + 1) * barWidth
+    ctx.fillRect(leftX, h - barHeight, barWidth - 1, barHeight)
+
+    ctx.fillStyle = gradientRight
+    const rightX = centerX + i * barWidth
+    ctx.fillRect(rightX, h - barHeight, barWidth - 1, barHeight)
+  }
+
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)'
+  ctx.lineWidth = 1
+  ctx.beginPath()
+  ctx.moveTo(centerX, 0)
+  ctx.lineTo(centerX, h)
+  ctx.stroke()
+})
+</script>
+
 <template>
   <div class="player-test">
     <h2>🎵 音频播放器测试</h2>
@@ -86,92 +172,6 @@
     </div>
   </div>
 </template>
-
-<script setup lang="ts">
-import { ref, watch, onMounted } from 'vue'
-import { usePlayStore } from '@/stores/play'
-import { useAudioManager } from '@/core/audio-player/AudioManager'
-import type { SongType } from '@/types/main'
-import songsData from '@/test-data/playList.json'
-import { LoopMode } from '@/types/player'
-
-const store = usePlayStore()
-const { play, pause, resume, stop, next, prev, setVolume, setLoopMode, spectrumData } =
-  useAudioManager({
-    enableSpectrum: true,
-  })
-
-const canvasRef = ref<HTMLCanvasElement>()
-const songs = ref<SongType[]>(songsData as SongType[])
-
-const loopModes: { value: LoopMode; label: string }[] = [
-  { value: 'listLoop', label: '🔁 列表循环' },
-  { value: 'singleLoop', label: '🔂 单曲循环' },
-  { value: 'shuffle', label: '🔀 随机播放' },
-]
-
-function formatArtists(artists: string | any[]): string {
-  if (Array.isArray(artists)) {
-    return artists.map((a) => a.name || a).join(' & ')
-  }
-  return String(artists)
-}
-
-onMounted(() => {
-  if (songs.value.length > 0) {
-    store.setPlayList(songs.value)
-  }
-})
-
-async function playSongByIndex(index: number) {
-  if (index < 0 || index >= songs.value.length) return
-  await play(songs.value[index])
-}
-
-// 绘制频谱
-watch(spectrumData, ({ frequency }) => {
-  const canvas = canvasRef.value
-  if (!canvas) return
-
-  const ctx = canvas.getContext('2d')
-  if (!ctx) return
-
-  const w = canvas.width
-  const h = canvas.height
-  const centerX = w / 2
-  const barWidth = w / frequency.length / 2
-
-  ctx.clearRect(0, 0, w, h)
-
-  const gradientLeft = ctx.createLinearGradient(centerX, h, 0, h)
-  gradientLeft.addColorStop(0, '#00bcd4')
-  gradientLeft.addColorStop(1, '#ff4081')
-
-  const gradientRight = ctx.createLinearGradient(centerX, h, w, h)
-  gradientRight.addColorStop(0, '#00bcd4')
-  gradientRight.addColorStop(1, '#ff4081')
-
-  for (let i = 0; i < frequency.length; i++) {
-    const value = frequency[i]
-    const barHeight = (value / 255) * h
-
-    ctx.fillStyle = gradientLeft
-    const leftX = centerX - (i + 1) * barWidth
-    ctx.fillRect(leftX, h - barHeight, barWidth - 1, barHeight)
-
-    ctx.fillStyle = gradientRight
-    const rightX = centerX + i * barWidth
-    ctx.fillRect(rightX, h - barHeight, barWidth - 1, barHeight)
-  }
-
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)'
-  ctx.lineWidth = 1
-  ctx.beginPath()
-  ctx.moveTo(centerX, 0)
-  ctx.lineTo(centerX, h)
-  ctx.stroke()
-})
-</script>
 
 <style scoped>
 .player-test {

@@ -1,3 +1,5 @@
+import { ImageRenderToolbarProps } from 'naive-ui'
+
 /**
  * 排序字段选项
  */
@@ -18,7 +20,26 @@ export const sortFieldOptions = {
  * 排序方式选项
  */
 export const sortOrderOptions = {
-  default: { name: "默认" },
-  asc: { name: "升序" },
-  desc: { name: "降序" },
-} as const;
+  default: { name: '默认' },
+  asc: { name: '升序' },
+  desc: { name: '降序' },
+} as const
+
+/**
+ * 渲染图片工具栏
+ * @param nodes 图片工具栏节点
+ * @returns 图片工具栏
+ */
+export const renderImgToolbar = ({ nodes }: ImageRenderToolbarProps) => {
+  return [
+    nodes.prev,
+    nodes.next,
+    nodes.rotateCounterclockwise,
+    nodes.rotateClockwise,
+    nodes.resizeToOriginalSize,
+    nodes.zoomOut,
+    nodes.zoomIn,
+    nodes.download,
+    nodes.close,
+  ]
+}

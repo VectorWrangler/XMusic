@@ -1,4 +1,4 @@
-import { ColorScheme, CoverColors } from '@/types/theme'
+import { ColorScheme, CoverColors } from '@/typings/theme'
 import { useSettingStore, useThemeStore } from '@/stores'
 import {
   argbFromHex,

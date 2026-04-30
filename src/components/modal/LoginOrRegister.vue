@@ -2,15 +2,23 @@
 import { ref, reactive, onBeforeUnmount } from 'vue'
 import type { FormInst, FormRules } from 'naive-ui'
 import { NTabs, NTabPane, NForm, NFormItem, NInput, NInputOtp, NButton } from 'naive-ui'
-import { fetchSendCode, fetchRegister } from '@/api/auth'
+import { fetchSendCode, fetchRegister } from '@/service/api/auth'
 import { useAuthStore } from '@/stores'
+import { appEvents, showMessage, showLoadingBar } from '@/utils/appEvents'
 
-const message = window.$message
+const emit = defineEmits<{
+  'login-success': []
+}>()
+
 const authStore = useAuthStore()
 
 // ==================== 登录相关 ====================
 const activeTab = ref<'signin' | 'signup'>('signin')
 const loginType = ref<'password' | 'code'>('password')
+
+// 登录按钮加载状态
+const pwdLoginLoading = ref(false)
+const codeLoginLoading = ref(false)
 
 // 密码登录表单
 const pwdLoginFormRef = ref<FormInst | null>(null)
@@ -63,14 +71,14 @@ let loginCountdownTimer: ReturnType<typeof setInterval> | null = null
 const handleSendLoginCode = async () => {
   const identifier = codeLoginModel.identifier
   if (!identifier) {
-    message.warning('请输入账号或邮箱')
+    showMessage('warning', '请输入账号或邮箱')
     return
   }
 
   loginCodeBtn.loading = true
   try {
     await fetchSendCode(identifier, 'LOGIN')
-    message.success('验证码已发送')
+    showMessage('success', '验证码已发送')
     startLoginCountdown()
   } catch (error) {
     // 错误已由拦截器处理
@@ -100,19 +108,47 @@ const startLoginCountdown = () => {
 // 密码登录
 const handlePwdLogin = async () => {
   if (!pwdLoginFormRef.value) return
-  const valid = await pwdLoginFormRef.value.validate()
-  if (valid) {
-    await authStore.login(pwdLoginModel.identifier, pwdLoginModel.password, '')
+
+  pwdLoginLoading.value = true
+  showLoadingBar('start')
+
+  try {
+    const valid = await pwdLoginFormRef.value.validate()
+    if (valid) {
+      await authStore.login(pwdLoginModel.identifier, pwdLoginModel.password, '')
+      showLoadingBar('finish')
+      emit('login-success')
+    } else {
+      showLoadingBar('error')
+    }
+  } catch (error) {
+    showLoadingBar('error')
+  } finally {
+    pwdLoginLoading.value = false
   }
 }
 
 // 验证码登录
 const handleCodeLogin = async () => {
   if (!codeLoginFormRef.value) return
-  const valid = await codeLoginFormRef.value.validate()
-  if (valid) {
-    const code = codeLoginModel.code.join('')
-    await authStore.login(codeLoginModel.identifier, '', code)
+
+  codeLoginLoading.value = true
+  showLoadingBar('start')
+
+  try {
+    const valid = await codeLoginFormRef.value.validate()
+    if (valid) {
+      const code = codeLoginModel.code.join('')
+      await authStore.login(codeLoginModel.identifier, '', code)
+      showLoadingBar('finish')
+      emit('login-success')
+    } else {
+      showLoadingBar('error')
+    }
+  } catch (error) {
+    showLoadingBar('error')
+  } finally {
+    codeLoginLoading.value = false
   }
 }
 
@@ -195,20 +231,20 @@ let regCountdownTimer: ReturnType<typeof setInterval> | null = null
 // 发送注册验证码
 const handleSendRegCode = async () => {
   if (!registerModel.email) {
-    message.warning('请输入邮箱')
+    showMessage('warning', '请输入邮箱')
     return
   }
 
   const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
   if (!emailRegex.test(registerModel.email)) {
-    message.warning('请输入正确的邮箱格式')
+    showMessage('warning', '请输入正确的邮箱格式')
     return
   }
 
   regCodeBtn.loading = true
   try {
     await fetchSendCode(registerModel.email, 'REGISTER')
-    message.success('验证码已发送')
+    showMessage('success', '验证码已发送')
     startRegCountdown()
   } catch (error) {
     // 错误已由拦截器处理
@@ -238,23 +274,35 @@ const startRegCountdown = () => {
 // 完成注册
 const handleRegister = async () => {
   if (!registerFormRef.value) return
-  const valid = await registerFormRef.value.validate()
-  if (valid) {
-    const { error } = await fetchRegister(
-      registerModel.email,
-      registerModel.code.join(''),
-      registerModel.password,
-    )
-    if (!error) {
-      message.success('注册成功，请登录')
-      // 清空表单
-      registerModel.email = ''
-      registerModel.code = []
-      registerModel.password = ''
-      registerModel.confirmPassword = ''
-      // 切换回登录页
-      activeTab.value = 'signin'
+
+  showLoadingBar('start')
+
+  try {
+    const valid = await registerFormRef.value.validate()
+    if (valid) {
+      const { error } = await fetchRegister(
+        registerModel.email,
+        registerModel.code.join(''),
+        registerModel.password,
+      )
+      if (!error) {
+        showMessage('success', '注册成功，请登录')
+        showLoadingBar('finish')
+        // 清空表单
+        registerModel.email = ''
+        registerModel.code = []
+        registerModel.password = ''
+        registerModel.confirmPassword = ''
+        // 切换回登录页
+        activeTab.value = 'signin'
+      } else {
+        showLoadingBar('error')
+      }
+    } else {
+      showLoadingBar('error')
     }
+  } catch (error) {
+    showLoadingBar('error')
   }
 }
 
@@ -300,6 +348,7 @@ onBeforeUnmount(() => {
               v-model:value="pwdLoginModel.identifier"
               placeholder="请输入账号或邮箱"
               clearable
+              @keyup.enter="handlePwdLogin"
             />
           </n-form-item>
           <n-form-item label="密码：" path="password">
@@ -310,9 +359,16 @@ onBeforeUnmount(() => {
               placeholder="请输入密码"
               show-password-on="click"
               clearable
+              @keyup.enter="handlePwdLogin"
             />
           </n-form-item>
-          <n-button class="login-btn" type="primary" round @click="handlePwdLogin">
+          <n-button
+            class="login-btn"
+            type="primary"
+            round
+            :loading="pwdLoginLoading"
+            @click="handlePwdLogin"
+          >
             登录
           </n-button>
         </n-form>
@@ -330,11 +386,16 @@ onBeforeUnmount(() => {
               v-model:value="codeLoginModel.identifier"
               placeholder="请输入账号或邮箱"
               clearable
+              @keyup.enter="handleCodeLogin"
             />
           </n-form-item>
           <n-form-item label="验证码：" path="code">
             <div class="code-wrapper">
-              <n-input-otp v-model:value="codeLoginModel.code" />
+              <n-input-otp
+                v-model:value="codeLoginModel.code"
+                @finish="handleCodeLogin"
+                @keyup.enter="handleCodeLogin()"
+              />
               <n-button
                 class="send-code-btn"
                 strong
@@ -348,7 +409,13 @@ onBeforeUnmount(() => {
               </n-button>
             </div>
           </n-form-item>
-          <n-button class="login-btn" type="primary" round @click="handleCodeLogin">
+          <n-button
+            class="login-btn"
+            type="primary"
+            round
+            :loading="codeLoginLoading"
+            @click="handleCodeLogin"
+          >
             登录
           </n-button>
         </n-form>

@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
-import type { ColorScheme, RGB } from '@/types/theme.ts'
-import { ThemeColorType } from '@/types/color'
+import type { ColorScheme, RGB } from '@/typings/theme.ts'
+import { ThemeColorType } from '@/typings/color'
 import { SetupStoreId } from '@/enum'
 
 export const useThemeStore = defineStore(

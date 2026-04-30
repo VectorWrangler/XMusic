@@ -1,7 +1,7 @@
 // core/audio-player/AudioEngine.ts
-import { SpectrumAnalyzer } from '@/core/audio-player/SpectrumAnalyzer'
-import type { SongType } from '@/types/main'
-import type { AudioEngineOptions, PlayUrlGetter, SpectrumData } from '@/types/player'
+import { SpectrumAnalyzer } from '@/service/audio-player/SpectrumAnalyzer'
+import type { SongType } from '@/typings/main'
+import type { AudioEngineOptions, PlayUrlGetter, SpectrumData } from '@/typings/player'
 
 /**
  * 音频引擎

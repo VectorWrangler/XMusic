@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { usePlayStore } from '@/stores'
-import { useAudioManager } from '@/core/audio-player/AudioManager'
+import { useAudioManager } from '@/service/audio-player/AudioManager'
 
 const { setPlaybackRate } = useAudioManager()
 

@@ -1,6 +1,6 @@
 // core/audio-player/SpectrumManager.ts
 import type { AudioEngine } from './AudioEngine'
-import type { SpectrumData } from '@/types/player'
+import type { SpectrumData } from '@/typings/player'
 
 export class SpectrumManager {
   private engine: AudioEngine

@@ -17,6 +17,8 @@ export const useUIStore = defineStore(SetupStoreId.UI, () => {
   const searchFocus = ref<boolean>(false)
   /** 搜索框输入值 */
   const searchInputValue = ref<string>('')
+  /** 主内容高度 */
+  const mainContentHeight = ref<number>(0)
   // getters
 
   return {
@@ -28,6 +30,7 @@ export const useUIStore = defineStore(SetupStoreId.UI, () => {
     showPlaylist,
     searchFocus,
     searchInputValue,
+    mainContentHeight,
     // getters
   }
 })

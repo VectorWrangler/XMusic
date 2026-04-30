@@ -1,8 +1,7 @@
 import { defineStore } from 'pinia'
 import { SetupStoreId } from '@/enum'
-import type { SongLyric, SongType } from '@/types/main'
-import { LoopMode } from '@/types/player'
-
+import type { SongLyric, SongType } from '@/typings/main'
+import { LoopMode } from '@/typings/player'
 
 const defaultSongData: SongType = {
   id: 0,

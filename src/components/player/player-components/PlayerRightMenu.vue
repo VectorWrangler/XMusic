@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useAudioManager } from '@/core/audio-player/AudioManager'
+import { useAudioManager } from '@/service/audio-player/AudioManager'
 import { usePlayStore, useUIStore } from '@/stores'
 import { LoopModeIcon } from '@/enum'
 
@@ -48,7 +48,7 @@ const loopModeIcon = computed(() => {
 
     <!--循环模式切换-->
     <div class="menu-icon" @click.stop="changeLoopMode">
-      <SvgIcon :name="loopModeIcon"/>
+      <SvgIcon :name="loopModeIcon" />
     </div>
 
     <!-- 播放列表 -->

@@ -1,4 +1,4 @@
-import type { SongType } from '@/types/main'
+import type { SongType } from '@/typings/main'
 
 export interface AudioEngineOptions {
   volume?: number

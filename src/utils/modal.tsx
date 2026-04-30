@@ -1,3 +1,5 @@
+import { NScrollbar } from 'naive-ui'
+
 const openedModals = new Set<string>()
 
 /**
@@ -32,14 +34,20 @@ const setModalClosed = (modalKey: string): void => {
 export const openLogin = async (showTip: boolean) => {
   if (showTip) window.$message.warning('请先登录您的账号')
   const LoginOrReg = (await import('@/components/modal/LoginOrRegister.vue')).default
-  window.$modal.create({
+  let modalInstance = window.$modal.create({
     preset: 'card',
     transformOrigin: 'mouse',
     autoFocus: false,
     maskClosable: false,
-    closable: false,
+    closable: true,
     style: { width: '500px' },
-    content: () => h(LoginOrReg),
+    content: () => (
+      <LoginOrReg
+        onLogin-success={() => {
+          modalInstance?.destroy()
+        }}
+      />
+    ),
   })
 }
 
@@ -54,7 +62,7 @@ export const openLocalMusicDirectoryModal = async () => {
     closable: false,
     style: { width: '600px' },
     title: '目录管理',
-    content: () => h(LocalMusicDirectory),
+    content: () => <LocalMusicDirectory />,
   })
 }
 
@@ -67,6 +75,26 @@ export const openChangeRate = async () => {
     autoFocus: false,
     style: { width: '600px' },
     title: '播放速度',
-    content: () => h(ChangeRate),
+    content: () => <ChangeRate />,
+  })
+}
+
+/**
+ * 打开简介弹窗
+ * @param content 简介内容
+ * @param title 简介标题
+ */
+export const openDescModal = (content: string, title: string = '歌单简介') => {
+  window.$modal.create({
+    preset: 'card',
+    transformOrigin: 'center',
+    autoFocus: false,
+    style: { width: '600px' },
+    title,
+    content: () => (
+      <NScrollbar style={{ maxHeight: '400px' }}>
+        <div style={{ whiteSpace: 'pre-wrap' }}>{content}</div>
+      </NScrollbar>
+    ),
   })
 }

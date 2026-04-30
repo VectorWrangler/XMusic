@@ -1,7 +1,7 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import AppLayout from '@/components/global/AppLayout.vue'
-import Home from '@/views/Home.vue'
-import { appEvents } from '@/utils/appEvents'
+import Home from '@/views/home.vue'
+import { showLoadingBar } from '@/utils/appEvents'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -18,27 +18,27 @@ const router = createRouter({
         {
           path: 'like',
           name: 'like',
-          component: () => import('@/views/Like.vue'),
+          component: () => import('@/views/liked.vue'),
         },
         {
           path: 'history',
           name: 'history',
-          component: () => import('@/views/History.vue'),
+          component: () => import('@/views/history.vue'),
         },
         {
           path: 'local',
           name: 'local',
-          component: () => import('@/views/Local.vue'),
+          component: () => import('@/views/local.vue'),
         },
         {
           path: 'test',
           name: 'test',
-          component: () => import('@/views/Test.vue'),
+          component: () => import('@/views/test.vue'),
         },
         {
           path: 'theme',
           name: 'theme',
-          component: () => import('@/views/Theme.vue'),
+          component: () => import('@/views/theme.vue'),
         },
       ],
     },
@@ -46,11 +46,11 @@ const router = createRouter({
 })
 
 router.beforeEach(() => {
-  appEvents.emit('show-loading-bar', { type: 'start' })
+  showLoadingBar('start')
 })
 
 router.afterEach((to) => {
-  appEvents.emit('show-loading-bar', { type: 'finish' })
+  showLoadingBar('finish')
 })
 
 export default router

@@ -1,5 +1,5 @@
 // core/audio-player/SpectrumAnalyzer.ts
-import type { SpectrumData } from '@/types/player'
+import type { SpectrumData } from '@/typings/player'
 
 /**
  * 频谱分析器

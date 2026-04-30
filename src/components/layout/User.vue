@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import SvgIcon from '@/components/global/SvgIcon.vue'
-import { useAuthStore, useUserStore } from '@/stores'
+import { useAuthStore } from '@/stores'
 import { openLogin } from '@/utils/modal'
 
 const authStore = useAuthStore()
@@ -12,11 +12,9 @@ const openMenu = () => {
   openLogin(false)
 }
 
-// onMounted(()=>{
-//   if (authStore.userInfo) {
-//     authStore.getUserInfo()
-//   }
-// })
+const handleLogout = () => {
+  authStore.resetStore()
+}
 </script>
 
 <template>
@@ -55,8 +53,21 @@ const openMenu = () => {
             </n-flex>
           </div>
         </template>
-
-        <div class="user-menu" @click="userMenuShow = false"></div>
+        <div class="user-menu" @click="userMenuShow = false">
+          <n-button
+            :focusable="false"
+            class="logout"
+            strong
+            secondary
+            round
+            @click="handleLogout"
+          >
+            <template #icon>
+              <SvgIcon name="Power" />
+            </template>
+            退出登录
+          </n-button>
+        </div>
       </n-popover>
     </div>
     <n-button v-else @click="openMenu" :focusable="false" strong secondary round block>

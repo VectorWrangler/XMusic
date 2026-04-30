@@ -1,7 +1,7 @@
 // stores/auth/index.ts
 import { defineStore } from 'pinia'
 import { LocalforageKeys, SetupStoreId } from '@/enum'
-import { fetchGetUserInfo, fetchLogin } from '@/api/auth'
+import { fetchGetUserInfo, fetchLogin } from '@/service/api/auth'
 import { clearAuthStorage } from '@/stores/auth/shared'
 import localforage from 'localforage'
 

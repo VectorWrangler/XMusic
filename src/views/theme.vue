@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { usePlayStore, useThemeStore } from '@/stores'
 import themeColor from '@/assets/themeColor.json'
-import { ThemeColorType } from '@/types/color'
+import { ThemeColorType } from '@/typings/color'
 import SvgIcon from '@/components/global/SvgIcon.vue'
 import { getCoverColor, getCoverColorData } from '@/utils/color'
 import { useDataStore } from '@/stores/data'
-import { useBlobURLManager } from '@/core/resource/BlobURLManager'
+import { useBlobURLManager } from '@/service/resource/BlobURLManager'
 import { LocalforageKeys } from '@/enum'
 
 const themeStore = useThemeStore()

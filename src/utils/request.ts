@@ -4,7 +4,7 @@ import axios from 'axios'
 import localforage from 'localforage'
 import { inTauri } from '@/utils/env'
 import { LocalforageKeys } from '@/enum'
-import { appEvents } from '@/utils/appEvents'
+import { showMessage } from '@/utils/appEvents'
 
 export interface RequestResult<T = any> {
   error: Error | null
@@ -64,9 +64,9 @@ if (inTauri) {
       headers['Authorization'] = `Bearer ${token}`
     }
 
-    console.log('=== Tauri Fetch ===')
-    console.log('URL:', fullUrl)
-    console.log('Method:', method)
+    console.debug('=== Tauri Fetch ===')
+    console.debug('URL:', fullUrl)
+    console.debug('Method:', method)
 
     const response = await tauriFetch(fullUrl, {
       method,
@@ -76,10 +76,9 @@ if (inTauri) {
 
     // 获取原始响应文本
     const responseText = await response.text()
-    console.log('=== Response Debug ===')
-    console.log('Response status:', response.status)
-    console.log('Response text length:', responseText.length)
-    console.log('Response text last 100 chars:', responseText.slice(-100))
+    console.debug('=== Response Debug ===')
+    console.debug('Response status:', response.status)
+    console.debug('Response text length:', responseText.length)
 
     let data
     try {
@@ -135,7 +134,7 @@ async function request<T = any>(config: AxiosRequestConfig): Promise<RequestResu
     }
 
     const errorMsg = res?.msg || '请求失败'
-    appEvents.emit('show-message', { type: 'error', content: errorMsg })
+    showMessage('error', errorMsg)
     return { error: new Error(errorMsg), data: null }
   } catch (error) {
     const err = error as AxiosError
@@ -145,7 +144,7 @@ async function request<T = any>(config: AxiosRequestConfig): Promise<RequestResu
     else if (error instanceof Error) errorMsg = error.message
 
     console.error('Request error:', errorMsg, error)
-    appEvents.emit('show-message', { type: 'error', content: errorMsg })
+    showMessage('error', errorMsg)
     return { error: err, data: null }
   }
 }

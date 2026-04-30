@@ -1,15 +1,18 @@
 <script setup lang="ts">
 import SongCard from '@/components/card/SongCard.vue'
 import { isEmpty } from 'lodash-es'
-import type { SongType, SortField, SortOrder } from '@/types/main'
+import type { SongType, SortField, SortOrder } from '@/typings/main'
 import VirtualScroll from '@/components/global/VirtualScroll.vue'
 import { useDataStore, usePlayStore, useSettingStore, useStatusStore } from '@/stores'
 import { sortFieldOptions, sortOrderOptions } from '@/utils/meta'
+import { useAudioManager } from '@/service/audio-player/AudioManager'
 
 const dataStore = useDataStore()
 const playStore = usePlayStore()
 const statusStore = useStatusStore()
 const settingStore = useSettingStore()
+
+const { replacePlaylist, addNextSong } = useAudioManager()
 
 const props = withDefaults(
   defineProps<{
@@ -66,9 +69,10 @@ const emit = defineEmits<{
 
 const handleSongPlay = (song: SongType) => {
   if (props.doubleClickAction === 'add') {
-    // player.addNextSong(song, true)
+    addNextSong(song, true)
   } else {
-    // player.updatePlayList(listData.value, song, props.playListId)
+    const songIndex = listData.value.findIndex((s) => s.id === song.id)
+    replacePlaylist(listData.value, songIndex)
   }
 }
 
@@ -81,7 +85,6 @@ const floatToolShow = ref<boolean>(true)
 
 // 右键菜单
 // const songListMenuRef = ref<InstanceType<typeof SongListMenu> | null>(null)
-// const mobileSongMenuRef = ref<InstanceType<typeof MobileSongMenu> | null>(null)
 
 // 列表元素
 const listRef = ref<InstanceType<typeof VirtualScroll> | null>(null)
@@ -433,11 +436,11 @@ onBeforeUnmount(() => {
         </div>
       </Transition>
       <!-- 右键菜单 -->
-      <SongListMenu
-        ref="songListMenuRef"
-        :hiddenCover="hiddenCover || settingStore.hiddenCovers.list"
-        @removeSong="removeSong"
-      />
+      <!--<SongListMenu-->
+      <!--  ref="songListMenuRef"-->
+      <!--  :hiddenCover="hiddenCover || settingStore.hiddenCovers.list"-->
+      <!--  @removeSong="removeSong"-->
+      <!--/>-->
       <!-- 列表操作 -->
       <Teleport to="body">
         <Transition name="fade" mode="out-in">

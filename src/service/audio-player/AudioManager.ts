@@ -1,9 +1,9 @@
 // core/audio-player/AudioManager.ts
 import { usePlayStore } from '@/stores/play'
-import type { SongType } from '@/types/main'
+import type { SongType } from '@/typings/main'
 import { AudioEngine } from './AudioEngine'
 import { SpectrumManager } from './SpectrumManager'
-import type { LoopMode, SpectrumData } from '@/types/player'
+import type { LoopMode, SpectrumData } from '@/typings/player'
 
 class AudioManager {
   private static instance: AudioManager | null = null
@@ -217,15 +217,38 @@ class AudioManager {
 
     const index = store.playList.findIndex((s) => s.id === song.id)
     if (index !== -1) {
+      // 歌曲已在列表中，更新索引
       store.playIndex = index
+    } else {
+      // 歌曲不在列表中
+      const currentIndex = store.playIndex
+
+      if (currentIndex !== -1 && store.playList.length > 0) {
+        // 有正在播放的歌曲，插入到下一首位置
+        const newPlaylist = [...store.playList]
+        newPlaylist.splice(currentIndex + 1, 0, song)
+        store.setPlayList(newPlaylist)
+        store.playIndex = currentIndex + 1
+        console.log(`📝 歌曲不在列表中，已添加到下一首播放: ${song.name}`)
+      } else if (store.playList.length > 0) {
+        // 有列表但无正在播放（playIndex === -1），添加到列表末尾
+        const newPlayList = [...store.playList, song]
+        store.setPlayList(newPlayList)
+        store.playIndex = newPlayList.length - 1
+        console.log(`📝 播放列表无当前播放，已添加到末尾: ${song.name}`)
+      } else {
+        // 播放列表为空，直接设置为播放列表
+        store.setPlayList([song])
+        store.playIndex = 0
+        console.log(`📝 播放列表为空，已添加并播放: ${song.name}`)
+      }
     }
+
     store.setPlaySong(song, resetProgress)
 
     if (!this.isRestoringPersisted) {
       store.playStatus = true
     }
-
-    const loop = store.loopMode === 'singleLoop'
     await engine.playSong(song)
   }
 
@@ -300,6 +323,68 @@ class AudioManager {
 
     store.playIndex = prevIndex
     this.play(playList[prevIndex], true)
+  }
+
+  /**
+   * 添加到下一首
+   * @param song
+   * @param autoPlay
+   */
+  addNextSong(song: SongType, autoPlay: boolean = true): void {
+    this.ensureInitialized()
+    const store = this.store!
+    const currentIndex = store.playIndex
+
+    if (currentIndex !== -1) {
+      const newPlayList = [...store.playList]
+      newPlayList.splice(currentIndex + 1, 0, song)
+      store.setPlayList(newPlayList)
+    } else {
+      store.setPlayList([...store.playList, song])
+    }
+
+    if (autoPlay) {
+      this.play(song, true)
+    }
+
+    console.log(`📝 已添加到下一首: ${song.name}`)
+  }
+
+  /**
+   * 替换播放列表
+   * @param newPlayList 新的播放列表
+   * @param autoPlay 是否自动播放，可以是 boolean 或指定播放的索引
+   *   - false: 只替换列表，停止播放
+   *   - true: 替换列表并播放第一首
+   *   - number: 替换列表并播放指定索引的歌曲
+   */
+  replacePlaylist(newPlayList: SongType[], autoPlay: boolean | number = false): void {
+    this.ensureInitialized()
+    const store = this.store!
+
+    if (newPlayList.length === 0) this.clearPlaylist()
+
+    // 设置新列表
+    store.setPlayList(newPlayList)
+    store.originalPlayList = [...newPlayList]
+
+    // 处理自动播放
+    if (autoPlay !== false) {
+      let playIndex = 0
+
+      if (typeof autoPlay === 'number') {
+        playIndex = Math.max(0, Math.min(autoPlay, newPlayList.length - 1))
+        if (autoPlay !== playIndex) {
+          console.warn(`⚠️ 索引 ${autoPlay} 无效，已调整为 ${playIndex}`)
+        }
+      }
+
+      store.playIndex = playIndex
+      this.play(store.playSong, true)
+    } else {
+      this.stop()
+    }
+    console.log(`📋 播放列表已替换，共 ${newPlayList.length} 首歌曲`)
   }
 
   /**
@@ -518,6 +603,10 @@ export function useAudioManager(options?: { enableSpectrum?: boolean }) {
     seek: (t: number) => audioManager.seek(t),
     toggleMute: () => audioManager.toggleMute(),
     isMuted: () => audioManager.isMuted(),
+    addNextSong: (song: SongType, autoPlay: boolean) =>
+      audioManager.addNextSong(song, autoPlay),
+    replacePlaylist: (newPlayList: SongType[], autoPlay: boolean | number) =>
+      audioManager.replacePlaylist(newPlayList, autoPlay),
     removeFromPlaylist: (index: number) => audioManager.removeFromPlaylist(index),
     clearPlaylist: () => audioManager.clearPlaylist(),
     spectrumData,

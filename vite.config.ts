@@ -5,6 +5,7 @@ import AutoImport from 'unplugin-auto-import/vite'
 import { NaiveUiResolver } from 'unplugin-vue-components/resolvers'
 import Components from 'unplugin-vue-components/vite'
 import path from 'path'
+import vueJsxPlugin from '@vitejs/plugin-vue-jsx'
 
 // process is a nodejs global
 const host = process.env.TAURI_DEV_HOST
@@ -13,6 +14,23 @@ const host = process.env.TAURI_DEV_HOST
 export default defineConfig({
   plugins: [
     vue(),
+    vueJsxPlugin({
+      // 开发环境
+      ...(process.env.NODE_ENV === 'development' && {
+        optimize: false, // 开发环境关闭优化，加快编译
+        transformOn: true,
+      }),
+
+      // 生产环境
+      ...(process.env.NODE_ENV === 'production' && {
+        optimize: true, // 生产环境开启优化
+        transformOn: true,
+      }),
+
+      // 通用配置
+      mergeProps: true,
+      enableObjectSlots: true,
+    }),
     VueDevTools(),
     AutoImport({
       imports: [

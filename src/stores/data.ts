@@ -2,7 +2,9 @@
 import localforage from 'localforage'
 import { defineStore } from 'pinia'
 import { SetupStoreId } from '@/enum'
-import type { SongType } from '@/types/main'
+import type { CoverType, SongType, UserLikeDataType } from '@/typings/main'
+import { cloneDeep } from 'lodash-es'
+import { useAuthStore } from '@/stores/auth'
 
 const musicDB = localforage.createInstance({
   name: 'music-data',
@@ -34,7 +36,7 @@ const defaultMusicData: SongType = {
 }
 
 export const useDataStore = defineStore(SetupStoreId.Data, () => {
-
+  const authStore = useAuthStore()
 
   // 私人FM数据
   const personalFM = ref<{ playIndex: number; list: SongType[] }>({
@@ -48,10 +50,32 @@ export const useDataStore = defineStore(SetupStoreId.Data, () => {
     list: [],
   })
 
+  const userLikeData = ref<UserLikeDataType>({
+    songs: [],
+    playlists: [],
+    artists: [],
+    albums: [],
+    mvs: [],
+  })
+
+  // 我喜欢的音乐
+  const likeSongsList = ref<{ detail: CoverType; data: SongType[] }>({
+    detail: {
+      id: 0,
+      name: '我喜欢的音乐',
+      cover: '/img/album.jpg?asset',
+    },
+    data: [],
+  })
+
   // getters
   const personalFMSong = computed(() => {
     return personalFM.value.list?.[personalFM.value.playIndex] || defaultMusicData
   })
+
+  const isLikeSong = (id: number) => {
+    return computed(() => userLikeData.value.songs.includes(id)).value
+  }
 
   // actions
   async function saveBackgroundImage(blob: Blob): Promise<void> {
@@ -72,8 +96,6 @@ export const useDataStore = defineStore(SetupStoreId.Data, () => {
     }
   }
 
-
-
   function setPersonalFMList(list: SongType[]) {
     personalFM.value.list = list
     personalFM.value.playIndex = 0
@@ -84,17 +106,39 @@ export const useDataStore = defineStore(SetupStoreId.Data, () => {
     dailySongsData.value.timestamp = timestamp ?? Date.now()
   }
 
+  async function setLikeSongsList(detail: CoverType, data: SongType[]) {
+    const listData = {
+      detail: { ...detail },
+      data: toRaw(data),
+    }
+    likeSongsList.value = { detail: detail, data: markRaw(data) }
+    await musicDB.setItem('likeSongsList', cloneDeep(toRaw(listData)))
+  }
 
+  /**
+   * 获取我喜欢的歌单数据
+   * @returns 我喜欢的歌单数据
+   */
+  async function getUserLikePlaylist() {
+    if (!authStore.isLogin) return
+    const result = await musicDB.getItem('likeSongsList')
+    return result as { detail: CoverType; data: SongType[] } | null
+  }
 
   return {
     // state
     personalFM,
     dailySongsData,
+    userLikeData,
+    likeSongsList,
     // getters
     personalFMSong,
+    isLikeSong,
     // actions
     saveBackgroundImage,
     clearBackgroundImage,
+    setLikeSongsList,
+    getUserLikePlaylist,
 
     setPersonalFMList,
     setDailySongsList,

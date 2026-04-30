@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
 import { SetupStoreId } from '@/enum'
-import { SongType, SortField, SortOrder } from '@/types/main'
+import { SongType, SortField, SortOrder } from '@/typings/main'
 
 const defaultSongData: SongType = {
   id: 0,
@@ -28,7 +28,7 @@ export const useStatusStore = defineStore(SetupStoreId.Status, () => {
     // state
     listSortField,
     listSortOrder,
-    isPersonalFmMode
+    isPersonalFmMode,
     // getters
   }
 })

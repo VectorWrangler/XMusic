@@ -1,4 +1,4 @@
-import { SongType } from '@/types/main'
+import { SongType } from '@/typings/main'
 import { useDataStore, usePlayStore, useStatusStore } from '@/stores'
 
 /**

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { usePlayStore, useUIStore } from '@/stores'
 import VirtualScroll from '@/components/global/VirtualScroll.vue'
-import { useAudioManager } from '@/core/audio-player/AudioManager'
+import { useAudioManager } from '@/service/audio-player/AudioManager'
 
 const uiStore = useUIStore()
 const playStore = usePlayStore()

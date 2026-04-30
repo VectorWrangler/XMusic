@@ -4,15 +4,15 @@ import {
   useSettingStore,
   useStatusStore,
   useUIStore,
-  useUserStore,
+  useDataStore,
 } from '@/stores'
 import { coverLoaded } from '@/utils/helper'
 import { openChangeRate } from '@/utils/modal'
-import { useAudioManager } from '@/core/audio-player/AudioManager'
+import { useAudioManager } from '@/service/audio-player/AudioManager'
 import { useTimeFormat } from '@/composables/useTimeFormat'
 
 const uiStore = useUIStore()
-const userStore = useUserStore()
+const dataStore = useDataStore()
 const playStore = usePlayStore()
 const statusStore = useStatusStore()
 const settingStore = useSettingStore()
@@ -121,7 +121,7 @@ const playVolumePercent = computed(() => {
             </n-tag>
             <SvgIcon
               :name="
-                userStore.isLikeSong(playStore.playSong.id)
+                dataStore.isLikeSong(playStore.playSong.id)
                   ? 'Favorite'
                   : 'FavoriteBorder'
               "

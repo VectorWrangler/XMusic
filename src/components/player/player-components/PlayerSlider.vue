@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { usePlayStore, useSettingStore } from '@/stores'
 import { LyricLine } from '@applemusic-like-lyrics/lyric'
-import { useAudioManager } from '@/core/audio-player/AudioManager'
+import { useAudioManager } from '@/service/audio-player/AudioManager'
 import { msToTime } from '@/utils/time'
 import { useThrottleFn } from '@vueuse/core'
 

@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { SongType } from '@/types/main'
-import { usePlayStore, useSettingStore, useUserStore } from '@/stores'
+import { SongType } from '@/typings/main'
+import { usePlayStore, useSettingStore, useDataStore } from '@/stores'
 import router from '@/router'
 import { isObject } from 'lodash-es'
 import { formatFileSize, formatNumber } from '@/utils/helper'
@@ -8,7 +8,7 @@ import { formatTimestamp, msToTime } from '@/utils/time'
 
 const playStore = usePlayStore()
 const settingStore = useSettingStore()
-const userStore = useUserStore()
+const dataStore = useDataStore()
 
 const props = defineProps<{
   // 歌曲
@@ -184,7 +184,7 @@ const albumName = computed(() => {
         <div class="actions" @click.stop @dblclick.stop>
           <!-- 喜欢歌曲 -->
           <SvgIcon
-            :name="userStore.isLikeSong(song.id) ? 'Favorite' : 'FavoriteBorder'"
+            :name="dataStore.isLikeSong(song.id) ? 'Favorite' : 'FavoriteBorder'"
             :size="20"
             @click.stop="/*toLikeSong(song, !userStore.isLikeSong(song.id))*/"
             @delclick.stop
