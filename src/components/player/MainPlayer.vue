@@ -10,6 +10,8 @@ import { coverLoaded } from '@/utils/helper'
 import { openChangeRate } from '@/utils/modal'
 import { useAudioManager } from '@/service/audio-player/AudioManager'
 import { useTimeFormat } from '@/composables/useTimeFormat'
+import { useLyricSync } from '@/composables/useLyricSync'
+import { useLyricStore } from '@/stores/lyric'
 
 const uiStore = useUIStore()
 const dataStore = useDataStore()
@@ -21,43 +23,29 @@ const { togglePlay, prev, next } = useAudioManager()
 
 const { timeDisplay, toggleTimeFormat } = useTimeFormat()
 
-const playerRef = ref<HTMLElement | null>(null)
+const { currentLine, hasLrc, lyricIndex, loading } = useLyricSync()
+
+// 歌词显示
+const instantLyrics = computed(() => {
+  if (!currentLine.value) return ''
+
+  const contentStr = currentLine.value.words?.map((v) => v.word).join('') || ''
+
+  if (currentLine.value.translatedLyric && settingStore.showTran) {
+    return `${contentStr}（ ${currentLine.value.translatedLyric} ）`
+  }
+
+  return contentStr || ''
+})
 
 const isShowLyrics = computed(() => {
-  const isHasLrc = playStore.isHasLrc
   return (
-    isHasLrc &&
+    hasLrc.value &&
     !playStore.playLoading &&
     settingStore.barLyricShow &&
     playStore.playStatus &&
-    playStore.lyricIndex !== -1
+    lyricIndex.value !== -1
   )
-})
-
-const instantLyrics = computed(() => {
-  const isYrc = playStore.songLyric.yrcData?.length
-  const content = isYrc
-    ? playStore.songLyric.yrcData[playStore.lyricIndex]
-    : playStore.songLyric.lrcData[playStore.lyricIndex]
-  const contentStr = content?.words?.map((v) => v.word).join('') || ''
-  return content?.translatedLyric && settingStore.showTran
-    ? `${contentStr}（ ${content?.translatedLyric} ）`
-    : contentStr || ''
-})
-
-const playVolumeIcon = computed(() => {
-  const volume = playStore.playVolume
-  return volume === 0
-    ? 'VolumeOff'
-    : volume < 0.4
-      ? 'VolumeMute'
-      : volume < 0.7
-        ? 'VolumeDown'
-        : 'VolumeUp'
-})
-
-const playVolumePercent = computed(() => {
-  return Math.round(playStore.playVolume * 100)
 })
 </script>
 

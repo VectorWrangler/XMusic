@@ -41,8 +41,6 @@ export const usePlayStore = defineStore(
     const originalPlayList = ref<SongType[]>([])
     const loopMode = ref<LoopMode>('listLoop')
 
-    const isHasLrc = computed(() => songLyric.value.lrcData.length > 0)
-    const isHasYrc = computed(() => songLyric.value.yrcData.length > 0)
     const isHasPlayer = computed(() => playSong.value.id !== 0)
     const songCover = computed(() => {
       return playSong.value.path
@@ -127,18 +125,13 @@ export const usePlayStore = defineStore(
       isMuted,
       playSong,
       playlistId,
-      songLyric,
       playIndex,
-      lyricIndex,
-      lyricLoading,
       currentTime,
       duration,
       progress,
       playList,
       originalPlayList,
       loopMode,
-      isHasLrc,
-      isHasYrc,
       isHasPlayer,
       songCover,
 

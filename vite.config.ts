@@ -6,6 +6,8 @@ import { NaiveUiResolver } from 'unplugin-vue-components/resolvers'
 import Components from 'unplugin-vue-components/vite'
 import path from 'path'
 import vueJsxPlugin from '@vitejs/plugin-vue-jsx'
+import viteCompression from 'vite-plugin-compression'
+import wasm from 'vite-plugin-wasm'
 
 // process is a nodejs global
 const host = process.env.TAURI_DEV_HOST
@@ -45,6 +47,8 @@ export default defineConfig({
     Components({
       resolvers: [NaiveUiResolver()],
     }),
+    viteCompression(),
+    wasm(),
   ],
   resolve: {
     alias: {

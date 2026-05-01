@@ -4,8 +4,8 @@ export enum SetupStoreId {
   Setting = 'setting-store',
   Theme = 'theme-store',
   UI = 'ui-store',
-  User = 'user-store',
   Play = 'play-store',
+  Lyrics = 'lyrics-store',
   Data = 'data-store',
 }
 

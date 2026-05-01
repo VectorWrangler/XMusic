@@ -1,4 +1,4 @@
-import { LyricLine } from '@applemusic-like-lyrics/core'
+import { LyricLine } from '@applemusic-like-lyrics/lyric'
 
 /** 元数据（艺人/专辑等基本信息） */
 export type MetaData = {

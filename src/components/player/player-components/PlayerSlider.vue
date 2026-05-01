@@ -4,11 +4,13 @@ import { LyricLine } from '@applemusic-like-lyrics/lyric'
 import { useAudioManager } from '@/service/audio-player/AudioManager'
 import { msToTime } from '@/utils/time'
 import { useThrottleFn } from '@vueuse/core'
+import { useLyricStore } from '@/stores/lyric'
 
 withDefaults(defineProps<{ showTooltip?: boolean }>(), { showTooltip: true })
 
 const { seek } = useAudioManager()
 const playStore = usePlayStore()
+const lyricStore = useLyricStore()
 const settingStore = useSettingStore()
 
 const dragValue = ref(0)
@@ -56,7 +58,7 @@ const getLyricIndex = (lyric: LyricLine[], value: number) => {
 }
 
 const getCurrentLyric = (value: number) => {
-  const lyric = toRaw(playStore.songLyric.lrcData)
+  const lyric = toRaw(lyricStore.currentLyric.lrcData)
   if (!lyric?.length) return null
   const idx = getLyricIndex(lyric, value)
   const nearestLyric = idx !== -1 ? lyric[idx] : null
@@ -69,7 +71,7 @@ const getCurrentLyric = (value: number) => {
 
 const setSeek = (value: number) => {
   if (settingStore.progressAdjustLyric) {
-    const lyric = toRaw(playStore.songLyric.lrcData)
+    const lyric = toRaw(lyricStore.currentLyric.lrcData)
     if (lyric?.length) {
       const currentLineIdx = getLyricIndex(lyric, value)
 
