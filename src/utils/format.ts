@@ -2,6 +2,23 @@ import { SongType } from '@/typings/main'
 import { useDataStore, usePlayStore, useStatusStore } from '@/stores'
 
 /**
+ * 格式化评论数量
+ * @param count 评论数量
+ * @returns 格式化后的评论数量
+ */
+export const formatCommentCount = (count: number): string | number => {
+  if (count >= 10000) {
+    const val = Math.floor(count / 1000) / 10
+    return `${val % 1 === 0 ? val.toFixed(0) : val}W+`
+  }
+  if (count >= 1000) {
+    const val = Math.floor(count / 100) / 10
+    return `${val % 1 === 0 ? val.toFixed(0) : val}K+`
+  }
+  return count
+}
+
+/**
  * 获取当前播放歌曲
  * @returns 当前播放歌曲
  */

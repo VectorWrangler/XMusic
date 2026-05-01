@@ -11,6 +11,11 @@ export const useListDetail = () => {
   const listData = shallowRef<SongType[]>([])
   const loading = ref<boolean>(true)
 
+  // 分页相关
+  const hasMore = ref<boolean>(true)
+  const currentPage = ref<number>(1)
+  const total = ref<number>(0)
+
   /**
    * 计算列表高度
    */
@@ -27,6 +32,9 @@ export const useListDetail = () => {
     detailData.value = null
     if (resetList) {
       listData.value = []
+      currentPage.value = 1
+      hasMore.value = true
+      total.value = 0
     }
   }
 
@@ -38,17 +46,26 @@ export const useListDetail = () => {
   }
 
   /**
-   * 设置列表数据
+   * 设置列表数据（第一页）
    */
-  const setListData = (data: SongType[]) => {
+  const setListData = (
+    data: SongType[],
+    pageTotal: number = 0,
+    pageHasMore: boolean = true,
+  ) => {
     listData.value = data
+    total.value = pageTotal
+    hasMore.value = pageHasMore
+    currentPage.value = 1
   }
 
   /**
-   * 追加列表数据
+   * 追加列表数据（下一页）
    */
-  const appendListData = (data: SongType[]) => {
+  const appendListData = (data: SongType[], pageHasMore: boolean = true) => {
     listData.value = [...listData.value, ...data]
+    hasMore.value = pageHasMore
+    currentPage.value++
   }
 
   /**
@@ -58,15 +75,31 @@ export const useListDetail = () => {
     loading.value = value
   }
 
+  /**
+   * 更新分页状态
+   */
+  const setPagination = (page: number, pageHasMore: boolean, pageTotal: number) => {
+    currentPage.value = page
+    hasMore.value = pageHasMore
+    total.value = pageTotal
+  }
+
   return {
+    // 数据
     detailData,
     listData,
     loading,
+    hasMore,
+    currentPage,
+    total,
+
+    // 方法
     getSongListHeight,
     resetData,
     setDetailData,
     setListData,
     appendListData,
     setLoading,
+    setPagination,
   }
 }

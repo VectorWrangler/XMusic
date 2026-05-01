@@ -53,12 +53,6 @@ const menuOptions: MenuOption[] | MenuGroupOption[] = [
     key: 'divider-two',
     type: 'divider',
   },
-  {
-    key: 'test',
-    link: 'test',
-    label: '测试',
-    icon:()=> h("div", '测')
-  },
 ]
 /**
  * 渲染菜单标签的函数

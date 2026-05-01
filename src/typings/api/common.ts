@@ -11,12 +11,13 @@ export interface PaginatingCommonParams {
   total?: number
 }
 
-/** 分页查询列表数据的通用参数 */
-export interface PaginatingQueryRecord<T = any> extends PaginatingCommonParams {
-  /** 总页数 */
-  pages: number
-  /** 数据列表 */
+/** 分页响应类型 */
+export interface PageResult<T> {
   records: T[]
+  total: number
+  size: number
+  current: number
+  pages: number
 }
 
 /** 表格通用搜索参数 */

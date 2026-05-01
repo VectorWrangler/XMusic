@@ -1,64 +1,76 @@
 <template>
-  <n-icon v-if="name" :size="size" :color="color" :depth="depth" role="img" aria-hidden="true">
-    <div ref="svgContainer" :style="containerStyle" class="svg-container" v-html="svgContent"></div>
+  <n-icon
+    v-if="name"
+    :size="size"
+    :color="color"
+    :depth="depth"
+    role="img"
+    aria-hidden="true"
+  >
+    <div
+      ref="svgContainer"
+      :style="containerStyle"
+      class="svg-container"
+      v-html="svgContent"
+    ></div>
   </n-icon>
 </template>
 
 <script setup lang="ts">
 interface Props {
-  name: string;
-  size?: string | number;
-  color?: string;
-  offset?: number;
-  depth?: 1 | 2 | 3 | 4 | 5;
+  name: string
+  size?: string | number
+  color?: string
+  offset?: number
+  depth?: 1 | 2 | 3 | 4 | 5
 }
 
-const props = defineProps<Props>();
+const props = defineProps<Props>()
 
 /**
  * 使用 Vite 的 import.meta.glob 预读取所有图标
  * eager: true 表示同步导入，这些 SVG 内容会直接打包进主 JS 中
  * 这样可以避免运行时的异步 import() 请求
  */
-const icons = import.meta.glob("../../assets/icons/*.svg", {
-  query: "?raw",
-  import: "default",
+const icons = import.meta.glob('../../assets/icons/*.svg', {
+  query: '?raw',
+  import: 'default',
   eager: true,
-});
+})
 
-const svgContent = ref<string>("");
+const svgContent = ref<string>('')
 
 // 计算容器样式
 const containerStyle = computed(() => ({
   transform: props.offset ? `translateY(${props.offset}px)` : undefined,
-}));
+}))
 
 /**
  * 获取图标内容
  */
 const resolveIcon = (iconName: string) => {
-  const path = `../../assets/icons/${iconName}.svg`;
-  const rawSvg = icons[path] as string;
+  const path = `../../assets/icons/${iconName}.svg`
+  const rawSvg = icons[path] as string
 
   if (rawSvg) {
-    svgContent.value = rawSvg;
+    svgContent.value = rawSvg
   } else {
-    console.warn(`[Icon] 找不到图标文件: ${iconName} at ${path}`);
-    svgContent.value = "";
+    console.warn(`[Icon] 找不到图标文件: ${iconName} at ${path}`)
+    svgContent.value = ''
   }
-};
+}
 
 // 监听名称变化同步更新
 watch(
   () => props.name,
   (newName) => {
-    resolveIcon(newName);
+    resolveIcon(newName)
   },
-);
+)
 
 onMounted(() => {
-  resolveIcon(props.name);
-});
+  resolveIcon(props.name)
+})
 </script>
 
 <style lang="scss" scoped>

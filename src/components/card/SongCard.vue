@@ -5,6 +5,9 @@ import router from '@/router'
 import { isObject } from 'lodash-es'
 import { formatFileSize, formatNumber } from '@/utils/helper'
 import { formatTimestamp, msToTime } from '@/utils/time'
+import { openJumpArtist } from '@/utils/modal'
+import { useAudioManager } from '@/service/audio-player/AudioManager'
+import { toLikeSong } from '@/utils/like'
 
 const playStore = usePlayStore()
 const settingStore = useSettingStore()
@@ -26,6 +29,7 @@ const emit = defineEmits<{
 }>()
 
 const song = toRef(props, 'song')
+const { togglePlay, addNextSong } = useAudioManager()
 
 const albumName = computed(() => {
   const album = song.value.album
@@ -35,180 +39,173 @@ const albumName = computed(() => {
 </script>
 
 <template>
-  <template>
-    <div class="song-card">
-      <div :class="['song-content', { play: playStore.playSong.id === song.id }]">
-        <!-- 序号 -->
-        <div class="num" @dblclick.stop>
-          <n-text v-if="playStore.playSong.id !== song.id" depth="3">
-            {{ index + 1 }}
-          </n-text>
-          <SvgIcon v-else :size="22" name="Music" />
-          <!-- 播放暂停 -->
-          <SvgIcon
-            :size="28"
-            :name="playStore.playStatus ? 'Pause' : 'Play'"
-            class="status"
-            @click="//player.playOrPause()"
-          />
-          <!-- 播放 -->
-          <SvgIcon
-            :size="28"
-            name="Play"
-            class="play"
-            @click="//player.addNextSong(song, true)"
-          />
-        </div>
-        <!-- 标题 -->
-        <div class="title">
-          <!-- 封面 -->
-          <XImg
-            v-if="!hiddenCover"
-            :key="song.cover"
-            :src="song.path ? song.cover : song.coverSize?.s || song.cover"
-            class="cover"
-          />
-          <!-- 信息 -->
-          <n-flex size="small" class="info" vertical>
-            <!-- 名称 -->
-            <div class="name">
-              <n-ellipsis
-                :line-clamp="1"
-                :tooltip="{
-                  placement: 'top',
-                  width: 'trigger',
-                }"
-                class="name-text"
-              >
-                {{ song?.name || '未知曲目' }}
-              </n-ellipsis>
-            </div>
-            <n-flex :size="4" :wrap="false" class="desc" align="center">
-              <!-- 音质 -->
-              <!-- 原唱翻唱 -->
-              <template v-if="settingStore.showSongOriginalTag">
-                <n-tag
-                  v-if="song.originCoverType === 1"
-                  :bordered="false"
-                  type="primary"
-                  round
-                >
-                  原
-                </n-tag>
-                <n-tag
-                  v-if="song.originCoverType === 2"
-                  :bordered="false"
-                  type="info"
-                  round
-                >
-                  翻唱
-                </n-tag>
-              </template>
-              <!-- 特权 -->
-              <template v-if="settingStore.showSongPrivilegeTag">
-                <n-tag v-if="song.free === 1" :bordered="false" type="error" round>
-                  VIP
-                </n-tag>
-                <n-tag v-if="song.free === 4" :bordered="false" type="error" round>
-                  EP
-                </n-tag>
-                <!-- 云盘 -->
-                <n-tag
-                  v-if="song?.isCloud"
-                  :bordered="false"
-                  class="cloud"
-                  type="info"
-                  round
-                >
-                  <template #icon>
-                    <SvgIcon name="Cloud" />
-                  </template>
-                </n-tag>
-              </template>
-              <!-- MV -->
+  <div class="song-card">
+    <div :class="['song-content', { play: playStore.playSong.id === song.id }]">
+      <!-- 序号 -->
+      <div class="num" @dblclick.stop>
+        <n-text v-if="playStore.playSong.id !== song.id" depth="3">
+          {{ index + 1 }}
+        </n-text>
+        <SvgIcon v-else :size="22" name="Music" />
+        <!-- 播放暂停 -->
+        <SvgIcon
+          :size="28"
+          :name="playStore.playStatus ? 'Pause' : 'Play'"
+          class="status"
+          @click="togglePlay()"
+        />
+        <!-- 播放 -->
+        <SvgIcon :size="28" name="Play" class="play" @click="addNextSong(song, true)" />
+      </div>
+      <!-- 标题 -->
+      <div class="title">
+        <!-- 封面 -->
+        <XImg
+          v-if="!hiddenCover"
+          :key="song.cover"
+          :src="song.path ? song.cover : song.coverSize?.s || song.cover"
+          class="cover"
+        />
+        <!-- 信息 -->
+        <n-flex size="small" class="info" vertical>
+          <!-- 名称 -->
+          <div class="name">
+            <n-ellipsis
+              :line-clamp="1"
+              :tooltip="{
+                placement: 'top',
+                width: 'trigger',
+              }"
+              class="name-text"
+            >
+              {{ song?.name || '未知曲目' }}
+            </n-ellipsis>
+          </div>
+          <n-flex :size="4" :wrap="false" class="desc" align="center">
+            <!-- 音质 -->
+            <!-- 原唱翻唱 -->
+            <template v-if="settingStore.showSongOriginalTag">
               <n-tag
-                v-if="song?.mv"
+                v-if="song.originCoverType === 1"
                 :bordered="false"
-                class="mv"
-                type="warning"
+                type="primary"
                 round
-                @click.stop="
-                  router.push({
-                    name: 'video',
-                    query: { id: song.mv },
-                  })
-                "
               >
-                MV
+                原
               </n-tag>
-              <!-- 歌手 -->
-              <template>
-                <div v-if="Array.isArray(song.artists)" class="artists">
-                  <n-text
-                    v-for="ar in song.artists"
-                    :key="ar.id"
-                    class="ar"
-                    @click="//openJumpArtist(song.artists, ar.id)"
-                  >
-                    {{ ar.name }}
-                  </n-text>
-                </div>
-                <div v-else class="artists" @click="//openJumpArtist(song.artists)">
-                  <n-text class="ar">
-                    {{ song.artists || '未知艺术家' }}
-                  </n-text>
-                </div>
-              </template>
-            </n-flex>
+              <n-tag
+                v-if="song.originCoverType === 2"
+                :bordered="false"
+                type="info"
+                round
+              >
+                翻唱
+              </n-tag>
+            </template>
+            <!-- 特权 -->
+            <template v-if="settingStore.showSongPrivilegeTag">
+              <n-tag v-if="song.free === 1" :bordered="false" type="error" round>
+                VIP
+              </n-tag>
+              <n-tag v-if="song.free === 4" :bordered="false" type="error" round>
+                EP
+              </n-tag>
+              <!-- 云盘 -->
+              <n-tag
+                v-if="song?.isCloud"
+                :bordered="false"
+                class="cloud"
+                type="info"
+                round
+              >
+                <template #icon>
+                  <SvgIcon name="Cloud" />
+                </template>
+              </n-tag>
+            </template>
+            <!-- MV -->
+            <n-tag
+              v-if="song?.mv"
+              :bordered="false"
+              class="mv"
+              type="warning"
+              round
+              @click.stop="
+                router.push({
+                  name: 'video',
+                  query: { id: song.mv },
+                })
+              "
+            >
+              MV
+            </n-tag>
+            <!-- 歌手 -->
+            <template>
+              <div v-if="Array.isArray(song.artists)" class="artists">
+                <n-text
+                  v-for="ar in song.artists"
+                  :key="ar.id"
+                  class="ar"
+                  @click="openJumpArtist(song.artists, ar.id)"
+                >
+                  {{ ar.name }}
+                </n-text>
+              </div>
+              <div v-else class="artists" @click="openJumpArtist(song.artists)">
+                <n-text class="ar">
+                  {{ song.artists || '未知艺术家' }}
+                </n-text>
+              </div>
+            </template>
           </n-flex>
-        </div>
-        <!-- 专辑 -->
-        <div v-if="!hiddenAlbum" class="album text-hidden">
-          <n-text
-            v-if="isObject(song.album)"
-            class="album-text"
-            @click="
-              router.push({
-                name: 'album',
-                query: { id: song.album?.id },
-              })
-            "
-          >
-            {{ albumName }}
-          </n-text>
-          <n-text v-else class="album-text">
-            {{ albumName }}
-          </n-text>
-        </div>
-        <!-- 操作 -->
-        <div class="actions" @click.stop @dblclick.stop>
-          <!-- 喜欢歌曲 -->
-          <SvgIcon
-            :name="dataStore.isLikeSong(song.id) ? 'Favorite' : 'FavoriteBorder'"
-            :size="20"
-            @click.stop="/*toLikeSong(song, !userStore.isLikeSong(song.id))*/"
-            @delclick.stop
-          />
-        </div>
-        <!-- 更新日期 -->
-        <n-text class="meta date" depth="3">
-          {{ formatTimestamp(song.updateTime) }}
+        </n-flex>
+      </div>
+      <!-- 专辑 -->
+      <div v-if="!hiddenAlbum" class="album text-hidden">
+        <n-text
+          v-if="isObject(song.album)"
+          class="album-text"
+          @click="
+            router.push({
+              name: 'album',
+              query: { id: song.album?.id },
+            })
+          "
+        >
+          {{ albumName }}
         </n-text>
-        <!-- 播放量 -->
-        <n-text class="meta" depth="3">
-          {{ formatNumber(song.playCount || 0) }}
-        </n-text>
-        <!-- 时长 -->
-        <n-text v-if="settingStore.showSongDuration" class="meta" depth="3">
-          {{ msToTime(song.duration) }}
-        </n-text>
-        <!-- 大小 -->
-        <n-text v-if="song.size && !hiddenSize" class="meta size" depth="3">
-          {{ formatFileSize(song.size) }}
+        <n-text v-else class="album-text">
+          {{ albumName }}
         </n-text>
       </div>
+      <!-- 操作 -->
+      <div class="actions" @click.stop @dblclick.stop>
+        <!-- 喜欢歌曲 -->
+        <SvgIcon
+          :name="dataStore.isLikeSong(song.id) ? 'Favorite' : 'FavoriteBorder'"
+          :size="20"
+          @click.stop="toLikeSong(song)"
+          @delclick.stop
+        />
+      </div>
+      <!-- 更新日期 -->
+      <n-text class="meta date" depth="3">
+        {{ formatTimestamp(song.updateTime) }}
+      </n-text>
+      <!-- 播放量 -->
+      <n-text class="meta" depth="3">
+        {{ formatNumber(song.playCount || 0) }}
+      </n-text>
+      <!-- 时长 -->
+      <n-text v-if="settingStore.showSongDuration" class="meta" depth="3">
+        {{ msToTime(song.duration) }}
+      </n-text>
+      <!-- 大小 -->
+      <n-text v-if="song.size && !hiddenSize" class="meta size" depth="3">
+        {{ formatFileSize(song.size) }}
+      </n-text>
     </div>
-  </template>
+  </div>
 </template>
 
 <style lang="scss" scoped>

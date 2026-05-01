@@ -1,11 +1,18 @@
 import request from '@/utils/request'
-import { LikeApi } from '@/typings/api/like'
-import { PaginatingCommonParams } from '@/typings/api/common'
+import { PageResult, PaginatingCommonParams } from '@/typings/api/common'
+import { CoverType, SongType } from '@/typings/main'
 
 export function fetchUserLikeSongs(params: PaginatingCommonParams) {
-  return request<LikeApi['SongList']>({
+  return request<PageResult<SongType>>({
     url: '/like/songs',
     method: 'GET',
     params,
+  })
+}
+
+export function fetchUserLikeDetail() {
+  return request<CoverType>({
+    url: '/like/detail',
+    method: 'GET',
   })
 }

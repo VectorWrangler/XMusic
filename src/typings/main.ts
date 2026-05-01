@@ -83,12 +83,16 @@ export interface SongLyric {
   currentIndex?: number
 }
 
-/** 用户信息（简化版） */
+/** 用户信息 */
 export type UserType = {
   /** 用户ID */
-  id: number
+  userId: number
   /** 用户名称 */
-  name: string
+  userName: string
+  /** 用户昵称 */
+  nickname: string
+  /** 角色，冗余字段 */
+  roles?: string
   /** 头像URL */
   avatarUrl: string | undefined
   /** VIP类型 */
@@ -170,8 +174,6 @@ export type CoverType = {
   commentCount?: number
   /** 分享数 */
   shareCount?: number
-  /** 订阅数 */
-  subCount?: number
   /** 创建时间戳（毫秒） */
   createTime?: number
   /** 更新时间戳（毫秒） */
@@ -182,9 +184,7 @@ export type CoverType = {
   updateTip?: string
   /** 预览歌曲列表（仅显示前几首） */
   tracks?: {
-    /** 歌曲名 */
     first: string
-    /** 艺人名 */
     second: string
   }[]
 }

@@ -1,4 +1,6 @@
 import { NScrollbar } from 'naive-ui'
+import { appEvents, showMessage } from '@/utils/appEvents'
+import { SongType } from '@/typings/main'
 
 const openedModals = new Set<string>()
 
@@ -97,4 +99,14 @@ export const openDescModal = (content: string, title: string = '歌单简介') =
       </NScrollbar>
     ),
   })
+}
+
+/**
+ * 跳转到歌手
+ * @param data 歌手信息
+ * @param id 歌手 id
+ * @returns
+ */
+export const openJumpArtist = async (data: SongType['artists'], id?: number) => {
+  showMessage('warning', '开发中')
 }

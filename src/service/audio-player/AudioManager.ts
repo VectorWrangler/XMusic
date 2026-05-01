@@ -4,6 +4,7 @@ import type { SongType } from '@/typings/main'
 import { AudioEngine } from './AudioEngine'
 import { SpectrumManager } from './SpectrumManager'
 import type { LoopMode, SpectrumData } from '@/typings/player'
+import { fetchSongUrl } from '@/service/api/song'
 
 class AudioManager {
   private static instance: AudioManager | null = null
@@ -51,9 +52,8 @@ class AudioManager {
   private setupPlayUrlGetter(): void {
     this.engine!.setPlayUrlGetter(async (song: SongType) => {
       if (song.path) return song.path
-      const response = await fetch(`/api/song/url?id=${song.id}`)
-      const data = await response.json()
-      return data.url
+      const response = await fetchSongUrl(song.id)
+      return response.data || ''
     })
   }
 

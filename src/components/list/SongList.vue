@@ -6,6 +6,7 @@ import VirtualScroll from '@/components/global/VirtualScroll.vue'
 import { useDataStore, usePlayStore, useSettingStore, useStatusStore } from '@/stores'
 import { sortFieldOptions, sortOrderOptions } from '@/utils/meta'
 import { useAudioManager } from '@/service/audio-player/AudioManager'
+import { showMessage } from '@/utils/appEvents'
 
 const dataStore = useDataStore()
 const playStore = usePlayStore()
@@ -85,6 +86,10 @@ const floatToolShow = ref<boolean>(true)
 
 // 右键菜单
 // const songListMenuRef = ref<InstanceType<typeof SongListMenu> | null>(null)
+
+const handleShowMenu = (e: MouseEvent, song: SongType, index: number) => {
+  showMessage('warning', '开发中')
+}
 
 // 列表元素
 const listRef = ref<InstanceType<typeof VirtualScroll> | null>(null)
@@ -419,8 +424,8 @@ onBeforeUnmount(() => {
                   :hiddenAlbum="hiddenAlbum"
                   :hiddenSize="hiddenSize"
                   @dblclick.stop="handleSongPlay(item.data)"
-                  @contextmenu.stop="/*handleShowMenu($event, item.data, index)*/"
-                  @show-menu="/*handleShowMenu($event, item.data, index)*/"
+                  @contextmenu.stop="handleShowMenu($event, item.data, index)"
+                  @show-menu="handleShowMenu($event, item.data, index)"
                 />
               </div>
               <!-- 加载更多 -->

@@ -2,9 +2,11 @@
 import { DropdownOption } from 'naive-ui'
 import { CoverType, SongType } from '@/typings/main'
 import { useSettingStore } from '@/stores'
-import { openDescModal } from '@/utils/modal'
+import { openDescModal, openJumpArtist } from '@/utils/modal'
 import { renderImgToolbar } from '@/utils/meta'
 import { coverLoaded, formatNumber } from '@/utils/helper'
+import { formatTimestamp } from '@/utils/time'
+import { formatCommentCount } from '@/utils/format'
 
 interface ListDetailConfig {
   // 标题类型
@@ -160,11 +162,384 @@ const handleTabChange = (value: 'songs' | 'comments') => {
               </n-popover>
             </template>
           </n-h2>
-
+          <n-collapse-transition :show="!listScrolling" class="collapse">
+            <!--简介-->
+            <n-text
+              v-if="detailData.description"
+              class="description text-hidden"
+              @click="handleDescriptionClick"
+            >
+              {{ detailData.description }}
+            </n-text>
+            <!--信息-->
+            <n-flex>
+              <!--艺术家/创建者-->
+              <div v-if="config.showArtist || config.showCreator" class="item">
+                <SvgIcon name="Person" :depth="3" />
+                <div
+                  v-if="config.showArtist && Array.isArray(detailData.artists)"
+                  class="artists text-hidden"
+                >
+                  <n-text
+                    v-for="(ar, arIndex) in detailData.artists"
+                    :key="arIndex"
+                    class="ar"
+                    @click="openJumpArtist(detailData.artists, ar.id)"
+                  >
+                    {{ ar.name || '未知艺术家' }}
+                  </n-text>
+                </div>
+                <n-text v-else-if="config.showCreator">
+                  {{ detailData.creator?.nickname || '未知用户名' }}
+                </n-text>
+              </div>
+              <!--歌曲数量-->
+              <div v-if="config.showCount" class="item">
+                <SvgIcon name="Music" :depth="3" />
+                <n-text>{{ detailData.count }}</n-text>
+              </div>
+              <!--更新时间-->
+              <div v-if="detailData.updateTime" class="item">
+                <SvgIcon name="Update" :depth="3" />
+                <n-text>{{ formatTimestamp(detailData.updateTime) }}</n-text>
+              </div>
+              <!-- 创建时间 -->
+              <div v-else-if="detailData.createTime" class="item">
+                <SvgIcon name="Time" :depth="3" />
+                <n-text>{{ formatTimestamp(detailData.createTime) }}</n-text>
+              </div>
+              <!-- 标签 -->
+              <div v-if="detailData.tags?.length" class="item hidden">
+                <SvgIcon name="Tag" :depth="3" />
+                <n-flex class="tags">
+                  <n-tag
+                    v-for="(item, index) in detailData.tags"
+                    :key="index"
+                    :bordered="false"
+                    round
+                    @click="handleTagClick(item)"
+                  >
+                    {{ item }}
+                  </n-tag>
+                </n-flex>
+              </div>
+            </n-flex>
+          </n-collapse-transition>
+          <n-flex class="menu" justify="space-between">
+            <n-flex class="left" align="flex-end">
+              <!--播放按钮-->
+              <n-button
+                :focusable="false"
+                :disabled="loading"
+                :loading="loading"
+                type="primary"
+                strong
+                secondary
+                round
+                @click="handlePlayAll()"
+              >
+                <template #icon>
+                  <SvgIcon name="Play" />
+                </template>
+                {{ playButtonText }}
+              </n-button>
+              <!-- 自定义按钮插槽 -->
+              <slot name="action-buttons" :detailData="detailData" />
+              <!--更多操作-->
+              <n-dropdown
+                v-if="moreOptions?.length"
+                :options="moreOptions"
+                trigger="click"
+                placement="bottom-start"
+              >
+                <n-button :focusable="false" class="more" circle strong secondary>
+                  <template #icon>
+                    <SvgIcon name="List" />
+                  </template>
+                </n-button>
+              </n-dropdown>
+            </n-flex>
+            <n-flex class="right" :align="config.searchAlign || 'center'">
+              <!--模糊搜索-->
+              <n-input
+                v-if="searchValue && listData?.length"
+                :value="searchValue"
+                :input-props="{ autocomplete: 'off' }"
+                class="search"
+                placeholder="搜索"
+                clearable
+                round
+                @update:value="handleSearch"
+              >
+                <template #prefix>
+                  <SvgIcon name="Search" />
+                </template>
+              </n-input>
+              <!--查看评论-->
+              <n-tabs
+                v-if="!hideCommentTab"
+                v-model:value="currentTab"
+                class="tabs"
+                type="segment"
+                @update:value="handleTabChange"
+              >
+                <n-tab name="songs">
+                  歌曲
+                  <n-text v-if="detailData?.count" class="count" depth="3">
+                    {{ detailData?.count }}
+                  </n-text>
+                </n-tab>
+                <n-tab name="comments">
+                  评论
+                  <n-text v-if="detailData?.commentCount" class="count" depth="3">
+                    {{ formatCommentCount(detailData.commentCount) }}
+                  </n-text>
+                </n-tab>
+              </n-tabs>
+            </n-flex>
+          </n-flex>
+        </div>
+      </div>
+      <div v-else class="detail">
+        <n-skeleton class="cover" />
+        <div class="data">
+          <n-skeleton :repeat="4" text />
         </div>
       </div>
     </Transition>
   </div>
 </template>
 
-<style scoped lang="scss"></style>
+<style scoped lang="scss">
+.list-detail {
+  display: flex;
+  flex-direction: column;
+  .detail {
+    position: absolute;
+    display: flex;
+    height: 240px;
+    width: 100%;
+    padding: 12px 0 24px 0;
+    will-change: height, opacity;
+    z-index: 1;
+    transition:
+      height 0.3s,
+      opacity 0.3s;
+    .cover {
+      position: relative;
+      display: flex;
+      width: auto;
+      height: 100%;
+      aspect-ratio: 1/1;
+      margin-right: 20px;
+      border-radius: 8px;
+      transition:
+        opacity 0.3s,
+        margin 0.3s,
+        transform 0.3s;
+      :deep(img) {
+        width: 100%;
+        height: 100%;
+        opacity: 0;
+        transition: opacity 0.35s ease-in-out;
+      }
+      .cover-img {
+        border-radius: 8px;
+        overflow: hidden;
+        z-index: 1;
+        transition:
+          opacity 0.3s,
+          filter 0.3s,
+          transform 0.3s;
+      }
+      .cover-shadow {
+        position: absolute;
+        top: 6px;
+        height: 100%;
+        width: 100%;
+        filter: blur(12px) opacity(0.6);
+        transform: scale(0.92, 0.96);
+        z-index: 0;
+        background-size: cover;
+        aspect-ratio: 1/1;
+        :deep(img) {
+          opacity: 1;
+        }
+      }
+      .cover-mask {
+        position: absolute;
+        top: 0;
+        left: 0;
+        height: 30%;
+        width: 100%;
+        border-radius: 8px;
+        overflow: hidden;
+        z-index: 1;
+        background: linear-gradient(rgba(0, 0, 0, 0.3), rgba(0, 0, 0, 0));
+        transition: opacity 0.3s;
+      }
+      .play-count {
+        position: absolute;
+        display: flex;
+        align-items: center;
+        top: 10px;
+        right: 12px;
+        color: #fff;
+        font-weight: bold;
+        z-index: 2;
+        transition: opacity 0.3s;
+        .n-icon {
+          color: #fff;
+          font-size: 16px;
+          margin-right: 4px;
+        }
+      }
+      &:active {
+        transform: scale(0.98);
+      }
+    }
+    .data {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      padding-right: 60px;
+      :deep(.n-skeleton) {
+        margin-bottom: 12px;
+        border-radius: 8px;
+        height: 32px;
+      }
+      .description {
+        margin-bottom: 8px;
+        cursor: pointer;
+      }
+      .name {
+        font-size: 30px;
+        font-weight: bold;
+        margin-bottom: 12px;
+        transition:
+          font-size 0.3s var(--n-bezier),
+          color 0.3s var(--n-bezier);
+        .n-icon {
+          cursor: pointer;
+          transform: translateY(2px);
+        }
+      }
+      .collapse {
+        position: absolute;
+        left: 0;
+        top: 60px;
+        margin-bottom: 12px;
+      }
+      .meta {
+        .item {
+          display: flex;
+          align-items: center;
+          .n-icon {
+            font-size: 20px;
+            margin-right: 4px;
+          }
+          .ar {
+            display: inline-flex;
+            cursor: pointer;
+            &::after {
+              content: '/';
+              margin: 0 4px;
+            }
+            &:last-child {
+              &::after {
+                display: none;
+              }
+            }
+          }
+          .tags {
+            margin-left: 4px;
+            .n-tag {
+              font-size: 13px;
+              padding: 0 16px;
+              line-height: 0;
+              cursor: pointer;
+              transition:
+                transform 0.3s,
+                background-color 0.3s,
+                color 0.3s;
+              &:hover {
+                background-color: rgba(var(--primary), 0.14);
+              }
+              &:active {
+                transform: scale(0.95);
+              }
+            }
+          }
+        }
+      }
+      .menu {
+        position: absolute;
+        left: 0;
+        bottom: 0;
+        width: 100%;
+        :deep(.n-button) {
+          height: 40px;
+          transition: all 0.3s var(--n-bezier);
+        }
+        .more {
+          width: 40px;
+        }
+        .search {
+          height: 40px;
+          width: 130px;
+          display: flex;
+          align-items: center;
+          border-radius: 25px;
+          transition: all 0.3s var(--n-bezier);
+          &.n-input--focus {
+            width: 200px;
+          }
+        }
+        .tabs {
+          width: 200px;
+          --n-tab-border-radius: 25px !important;
+          :deep(.n-tabs-rail) {
+            outline: 1px solid var(--n-tab-color-segment);
+          }
+          .count {
+            line-height: normal;
+            font-size: 12px;
+            margin-left: 2px;
+            transform: translateY(-4px);
+          }
+        }
+      }
+    }
+  }
+  &.small {
+    .detail {
+      height: 120px;
+      .cover {
+        margin-right: 12px;
+        .cover-mask,
+        .play-count {
+          opacity: 0;
+        }
+      }
+      .data {
+        .name {
+          font-size: 22px;
+        }
+        .menu {
+          :deep(.n-button),
+          .search,
+          .tabs {
+            height: 32px;
+            --n-font-size: 13px;
+            --n-padding: 0 14px;
+            --n-icon-size: 16px;
+            --n-tab-font-size: 13px;
+            --n-tab-padding: 2px 0;
+          }
+        }
+      }
+    }
+  }
+}
+</style>
