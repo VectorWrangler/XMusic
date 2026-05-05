@@ -35,8 +35,7 @@ export const useThemeStore = defineStore(
       /** 封面主题颜色（暗色） */
       dark?: ColorScheme
     }>({})
-    /** 纯净歌词模式 */
-    const pureLyricMode = ref<boolean>(false)
+
     /** 背景配置 */
     const backgroundConfig = ref({
       scale: 1,
@@ -69,7 +68,6 @@ export const useThemeStore = defineStore(
       themeFollowCover,
       backgroundImgUrl,
       songCoverTheme,
-      pureLyricMode,
       backgroundConfig,
       // getters
       mainColor,
@@ -89,7 +87,6 @@ export const useThemeStore = defineStore(
         'themeFollowCover',
         'backgroundImgUrl',
         'songCoverTheme',
-        'pureLyricMode',
         'backgroundConfig',
       ],
     },

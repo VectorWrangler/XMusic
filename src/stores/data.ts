@@ -27,8 +27,13 @@ const backgroundDB = localforage.createInstance({
 const defaultMusicData: SongType = {
   id: 0,
   name: '未播放歌曲',
-  artists: '未知歌手',
-  album: '未知专辑',
+  artists: [
+    {
+      id: -1,
+      name: '未知歌手',
+    },
+  ],
+  album: { id: -1, name: '未知专辑' },
   cover: '/images/song.jpg?asset',
   duration: 0,
   free: 0,

@@ -1,17 +1,6 @@
 import { defineStore } from 'pinia'
 import { SetupStoreId } from '@/enum'
-import { SongType, SortField, SortOrder } from '@/typings/main'
-
-const defaultSongData: SongType = {
-  id: 0,
-  name: '未播放歌曲',
-  artists: '未知艺人',
-  album: '未知专辑',
-  cover: '/img/song.jpg?asset',
-  duration: 0,
-  free: 0,
-  mv: null,
-}
+import { SortField, SortOrder } from '@/typings/main'
 
 export const useStatusStore = defineStore(SetupStoreId.Status, () => {
   // state

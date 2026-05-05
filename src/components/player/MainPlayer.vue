@@ -11,7 +11,6 @@ import { openChangeRate } from '@/utils/modal'
 import { useAudioManager } from '@/service/audio-player/AudioManager'
 import { useTimeFormat } from '@/composables/useTimeFormat'
 import { useLyricSync } from '@/composables/useLyricSync'
-import { useLyricStore } from '@/stores/lyric'
 
 const uiStore = useUIStore()
 const dataStore = useDataStore()
@@ -23,7 +22,7 @@ const { togglePlay, prev, next } = useAudioManager()
 
 const { timeDisplay, toggleTimeFormat } = useTimeFormat()
 
-const { currentLine, hasLrc, lyricIndex, loading } = useLyricSync()
+const { currentLine, hasLrc, lyricIndex } = useLyricSync()
 
 // 歌词显示
 const instantLyrics = computed(() => {
@@ -129,17 +128,12 @@ const isShowLyrics = computed(() => {
               />
               <div v-else class="artists">
                 <TextContainer :speed="0.5" class="artists-container">
-                  <template v-if="Array.isArray(playStore.playSong.artists)">
-                    <n-text
-                      v-for="(item, index) in playStore.playSong.artists"
-                      :key="index"
-                      class="ar-item"
-                    >
-                      {{ item.name }}
-                    </n-text>
-                  </template>
-                  <n-text v-else class="ar-item">
-                    {{ playStore.playSong.artists }}
+                  <n-text
+                    v-for="(item, index) in playStore.playSong.artists"
+                    :key="index"
+                    class="ar-item"
+                  >
+                    {{ item.name }}
                   </n-text>
                 </TextContainer>
               </div>

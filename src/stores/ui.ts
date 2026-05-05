@@ -11,6 +11,8 @@ export const useUIStore = defineStore(SetupStoreId.UI, () => {
   const showFullPlayer = ref<boolean>(false)
   /** 全屏播放器功能显示 */
   const playerMetaShow = ref<boolean>(true)
+  /** 全屏播放器纯净歌词模式 */
+  const pureLyricMode = ref<boolean>(false)
   /** 播放列表状态 */
   const showPlaylist = ref<boolean>(false)
   /** 搜索框状态 */
@@ -27,6 +29,7 @@ export const useUIStore = defineStore(SetupStoreId.UI, () => {
     showPlayBar,
     showFullPlayer,
     playerMetaShow,
+    pureLyricMode,
     showPlaylist,
     searchFocus,
     searchInputValue,

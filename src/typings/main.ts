@@ -29,9 +29,9 @@ export type SongType = {
   /** 歌曲名称 */
   name: string
   /** 歌手（可以是元数据对象或字符串） */
-  artists: MetaData[] | string
+  artists: MetaData[]
   /** 专辑（可以是元数据对象或字符串） */
-  album: MetaData | string
+  album: MetaData
   /** 封面URL */
   cover?: string
   /** 封面尺寸（不同分辨率） */

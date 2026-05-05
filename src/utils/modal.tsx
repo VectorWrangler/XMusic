@@ -34,9 +34,12 @@ const setModalClosed = (modalKey: string): void => {
 
 /** 打开用户登录模态框 */
 export const openLogin = async (showTip: boolean) => {
-  if (showTip) window.$message.warning('请先登录您的账号')
+  if (showTip) showMessage('warning', '请先登录您的账号')
   const LoginOrReg = (await import('@/components/modal/LoginOrRegister.vue')).default
-  let modalInstance = window.$modal.create({
+  let modalInstance =
+
+
+    window.$modal.create({
     preset: 'card',
     transformOrigin: 'mouse',
     autoFocus: false,

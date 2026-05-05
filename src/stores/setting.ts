@@ -72,6 +72,8 @@ export const useSettingStore = defineStore(
     const playerType = ref<'cover' | 'record' | 'fullscreen'>('cover')
     /** 全屏播放页背景类型 */
     const playerBackgroundType = ref<'none' | 'animation' | 'blur' | 'color'>('blur')
+    /** 是否使用 AMLL 歌词 */
+    const useAMLyrics = ref<boolean>(true)
     /** 显示歌词条 */
     const barLyricShow = ref<boolean>(true)
     /** 显示歌词翻译 */
@@ -113,6 +115,7 @@ export const useSettingStore = defineStore(
       timeFormat,
       playerType,
       playerBackgroundType,
+      useAMLyrics,
       barLyricShow,
       showTran,
       showRoma,
@@ -130,32 +133,6 @@ export const useSettingStore = defineStore(
   {
     persist: {
       storage: localStorage,
-      pick: [
-        'playerFollowCoverColor',
-        'menuExpandedKeys',
-        'menuShowCover',
-        'showSongOriginalTag',
-        'showSongPrivilegeTag',
-        'showSongAlbum',
-        'showSongDuration',
-        'showSongOperations',
-        'hiddenCovers',
-        'playDevice',
-        'audioLatencyHint',
-        'timeFormat',
-        'playerType',
-        'playerBackgroundType',
-        'barLyricShow',
-        'showTran',
-        'showRoma',
-        'routeAnimation',
-        'playerExpandAnimation',
-        'useKeepAlive',
-        'audioDelayCompensation',
-        'progressAdjustLyric',
-        'autoHidePlayerMeta',
-        'lyricsBlendMode',
-      ],
     },
   },
 )

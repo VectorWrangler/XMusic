@@ -132,8 +132,8 @@ const listData = computed<SongType[]>(() => {
         break
       }
       case 'album': {
-        const albumA = typeof a.album === 'string' ? a.album : a.album?.name || ''
-        const albumB = typeof b.album === 'string' ? b.album : b.album?.name || ''
+        const albumA = a.album?.name || ''
+        const albumB = b.album?.name || ''
         result = collator.compare(albumA, albumB)
         break
       }

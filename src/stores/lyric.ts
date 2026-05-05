@@ -102,9 +102,8 @@ export const useLyricStore = defineStore(SetupStoreId.Lyrics, () => {
         if (translated?.content && lrcData.length > 0) {
           const translatedLines = parseLyricContent(translated.content, 'lrc')
           for (let i = 0; i < Math.min(lrcData.length, translatedLines.length); i++) {
-            const translatedText =
+            lrcData[i].translatedLyric =
               translatedLines[i].words?.map((w) => w.word).join('') || ''
-            lrcData[i].translatedLyric = translatedText
           }
         }
 

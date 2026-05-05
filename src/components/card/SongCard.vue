@@ -140,23 +140,19 @@ const albumName = computed(() => {
               MV
             </n-tag>
             <!-- 歌手 -->
-            <template>
-              <div v-if="Array.isArray(song.artists)" class="artists">
-                <n-text
-                  v-for="ar in song.artists"
-                  :key="ar.id"
-                  class="ar"
-                  @click="openJumpArtist(song.artists, ar.id)"
-                >
-                  {{ ar.name }}
-                </n-text>
-              </div>
-              <div v-else class="artists" @click="openJumpArtist(song.artists)">
-                <n-text class="ar">
-                  {{ song.artists || '未知艺术家' }}
-                </n-text>
-              </div>
-            </template>
+            <div v-if="song.artists?.length" class="artists">
+              <n-text
+                v-for="ar in song.artists"
+                :key="ar.id"
+                class="ar"
+                @click="openJumpArtist(song.artists, ar.id)"
+              >
+                {{ ar.name }}
+              </n-text>
+            </div>
+            <div v-else class="artists">
+              <n-text class="ar"> 未知艺术家 </n-text>
+            </div>
           </n-flex>
         </n-flex>
       </div>

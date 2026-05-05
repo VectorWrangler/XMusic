@@ -6,8 +6,13 @@ import { LoopMode } from '@/typings/player'
 const defaultSongData: SongType = {
   id: 0,
   name: '未播放歌曲',
-  artists: '未知艺人',
-  album: '未知专辑',
+  artists: [
+    {
+      id: -1,
+      name: '未知歌手',
+    },
+  ],
+  album: { id: -1, name: '未知专辑' },
   cover: '/img/song.jpg?asset',
   duration: 0,
   free: 0,
@@ -27,10 +32,6 @@ export const usePlayStore = defineStore(
 
     const playSong = ref<SongType>({ ...defaultSongData })
     const playlistId = ref<number>(0)
-
-    const songLyric = ref<SongLyric>({ lrcData: [], yrcData: [] })
-    const lyricIndex = ref<number>(-1)
-    const lyricLoading = ref<boolean>(false)
 
     const currentTime = ref<number>(0)
     const duration = ref<number>(0)
@@ -71,8 +72,6 @@ export const usePlayStore = defineStore(
       currentTime.value = 0
       duration.value = 0
       progress.value = 0
-      lyricIndex.value = -1
-      lyricLoading.value = false
       playSong.value = { ...defaultSongData }
     }
 
@@ -80,7 +79,6 @@ export const usePlayStore = defineStore(
       playSong.value = song
       duration.value = song.duration || 0
       playLoading.value = true
-      lyricIndex.value = -1
 
       if (resetProgress) {
         currentTime.value = 0

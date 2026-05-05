@@ -2,6 +2,7 @@
 import { usePlayStore, useUIStore } from '@/stores'
 import VirtualScroll from '@/components/global/VirtualScroll.vue'
 import { useAudioManager } from '@/service/audio-player/AudioManager'
+import { showMessage } from '@/utils/appEvents'
 
 const uiStore = useUIStore()
 const playStore = usePlayStore()
@@ -34,7 +35,7 @@ const openClearPlayListDialog = () => {
     negativeText: '取消',
     onPositiveClick: () => {
       clearPlaylist()
-      window.$message.success('播放列表已清空')
+      showMessage('success', '播放列表已清空')
     },
   })
 }

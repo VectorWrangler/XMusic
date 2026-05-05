@@ -10,7 +10,7 @@ import {
 import { useThemeStore } from '@/stores'
 import { setColorSchemes } from '@/utils/color'
 import themeColor from '@/assets/themeColor.json'
-import { appEvents } from '@/utils/appEvents'
+import { appEvents, showMessage } from '@/utils/appEvents'
 
 const themeStore = useThemeStore()
 
@@ -102,10 +102,7 @@ const handleLoadingBar = (data: { type: 'start' | 'finish' | 'error' }) => {
 }
 
 // 类型安全的全局挂载
-window.$loadingBar = loadingBar
-window.$message = message
 window.$dialog = dialog
-window.$notification = notification
 window.$modal = modal
 
 /** 获取当前主题色数据 */
@@ -276,10 +273,11 @@ const changeGlobalTheme = () => {
         ...specificStyles,
       }
     }
+    showMessage('info', '成功切换')
   } catch (error) {
     themeOverrides.value = {}
     console.error('切换主题色出现错误：', error)
-    window.$message.error('切换主题色出现错误，已使用默认配置')
+    showMessage('error', '切换主题色出现错误，已使用默认配置')
   }
 }
 
@@ -342,16 +340,10 @@ onUnmounted(() => {
     preflight-style-disabled
   >
     <n-global-style />
-    <n-loading-bar-provider>
-      <n-notification-provider>
-        <n-message-provider>
-          <n-modal-provider>
-            <n-dialog-provider>
-              <slot />
-            </n-dialog-provider>
-          </n-modal-provider>
-        </n-message-provider>
-      </n-notification-provider>
-    </n-loading-bar-provider>
+    <n-modal-provider>
+      <n-dialog-provider>
+        <slot />
+      </n-dialog-provider>
+    </n-modal-provider>
   </n-config-provider>
 </template>
