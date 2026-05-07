@@ -2,6 +2,7 @@ import { createRouter, createWebHistory } from 'vue-router'
 import AppLayout from '@/components/global/AppLayout.vue'
 import Home from '@/views/home.vue'
 import { showLoadingBar } from '@/utils/appEvents'
+import { appRoutes } from '@/router/appRoutes'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -9,33 +10,17 @@ const router = createRouter({
     {
       path: '/',
       component: AppLayout,
-      children: [
-        {
-          path: '/',
-          name: 'home',
-          component: Home,
-        },
-        {
-          path: 'like',
-          name: 'like',
-          component: () => import('@/views/liked.vue'),
-        },
-        {
-          path: 'history',
-          name: 'history',
-          component: () => import('@/views/history.vue'),
-        },
-        {
-          path: 'local',
-          name: 'local',
-          component: () => import('@/views/local.vue'),
-        },
-        {
-          path: 'theme',
-          name: 'theme',
-          component: () => import('@/views/theme.vue'),
-        },
-      ],
+      children: [...appRoutes],
+    },
+    {
+      path: '/desktop-lyric',
+      name: 'desktop-lyric',
+      meta: { needApp: true },
+      component: () => import('@/views/desktop-lyric.vue'),
+    },
+    {
+      path: '/:pathMatch(.*)*',
+      redirect: '/404',
     },
   ],
 })

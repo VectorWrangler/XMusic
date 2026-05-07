@@ -2,6 +2,7 @@
 // 主内容
 import { useElementSize } from '@vueuse/core'
 import { useSettingStore, useThemeStore, useUIStore } from '@/stores'
+import Provider from '@/components/global/Provider.vue'
 
 const uiStore = useUIStore()
 const settingStore = useSettingStore()
@@ -14,114 +15,116 @@ const { height: contentHeight } = useElementSize(contentRef)
 </script>
 
 <template>
-  <div id="app-layout">
-    <Transition name="fade">
-      <div
-        v-if="
-          (themeStore.themeBackgroundMode === 'image' ||
-            themeStore.themeBackgroundMode === 'video') &&
-          themeStore.backgroundImgUrl
-        "
-        :key="themeStore.backgroundImgUrl"
-        class="background-container"
-      >
+  <Provider>
+    <div id="app-layout">
+      <Transition name="fade">
         <div
-          v-if="themeStore.themeBackgroundMode === 'image'"
-          class="background-image"
-          :style="{
-            backgroundImage: `url(${themeStore.backgroundImgUrl})`,
-            transform: `scale(${themeStore.backgroundConfig.scale})`,
-            filter: `blur(${themeStore.backgroundConfig.blur}px)`,
-          }"
-        />
-        <video
-          v-else-if="themeStore.themeBackgroundMode === 'video'"
-          class="background-image"
-          :src="themeStore.backgroundImgUrl"
-          autoplay
-          loop
-          muted
-          :style="{
-            objectFit: 'cover',
-            transform: `scale(${themeStore.backgroundConfig.scale})`,
-            filter: `blur(${themeStore.backgroundConfig.blur}px)`,
-          }"
-        />
-        <div
-          class="background-mask"
-          :style="{
-            backgroundColor: `rgba(0, 0, 0, ${themeStore.backgroundConfig.maskOpacity / 100})`,
-          }"
-        />
-      </div>
-    </Transition>
-    <!-- 主框架 -->
-    <n-layout id="main" has-sider>
-      <!-- 侧边栏 -->
-      <n-layout-sider
-        id="main-sider"
-        :content-style="{
-          overflow: 'hidden',
-          height: '100%',
-          padding: '0',
-        }"
-        :native-scrollbar="false"
-        :collapsed="uiStore.menuCollapsed"
-        :collapsed-width="64"
-        :width="200"
-        collapse-mode="width"
-        show-trigger="bar"
-        bordered
-        @collapse="uiStore.menuCollapsed = true"
-        @expand="uiStore.menuCollapsed = false"
-      >
-        <Sider />
-      </n-layout-sider>
-      <n-layout id="main-layout">
-        <Nav />
-        <n-layout
-          ref="contentRef"
-          id="main-content"
-          :native-scrollbar="false"
-          :style="{ '--layout-height': contentHeight }"
-          :content-style="{
-            display: 'grid',
-            gridTemplateRows: '1fr',
-            minHeight: '100%',
-            padding: '0 24px',
-          }"
-          position="absolute"
-          embedded
+          v-if="
+            (themeStore.themeBackgroundMode === 'image' ||
+              themeStore.themeBackgroundMode === 'video') &&
+            themeStore.backgroundImgUrl
+          "
+          :key="themeStore.backgroundImgUrl"
+          class="background-container"
         >
-          <!-- 路由页面 -->
-          <RouterView v-slot="{ Component }">
-            <Transition :name="`router-${settingStore.routeAnimation}`" mode="out-in">
-              <div>
-                <KeepAlive
-                  v-if="settingStore.useKeepAlive"
-                  :max="20"
-                  :exclude="['layout']"
-                >
-                  <component :is="Component" class="router-view" />
-                </KeepAlive>
-                <component v-else :is="Component" class="router-view" />
-              </div>
-            </Transition>
-          </RouterView>
-          <n-back-top :right="40" :bottom="120">
-            <SvgIcon :size="22" name="Up" />
-          </n-back-top>
+          <div
+            v-if="themeStore.themeBackgroundMode === 'image'"
+            class="background-image"
+            :style="{
+              backgroundImage: `url(${themeStore.backgroundImgUrl})`,
+              transform: `scale(${themeStore.backgroundConfig.scale})`,
+              filter: `blur(${themeStore.backgroundConfig.blur}px)`,
+            }"
+          />
+          <video
+            v-else-if="themeStore.themeBackgroundMode === 'video'"
+            class="background-image"
+            :src="themeStore.backgroundImgUrl"
+            autoplay
+            loop
+            muted
+            :style="{
+              objectFit: 'cover',
+              transform: `scale(${themeStore.backgroundConfig.scale})`,
+              filter: `blur(${themeStore.backgroundConfig.blur}px)`,
+            }"
+          />
+          <div
+            class="background-mask"
+            :style="{
+              backgroundColor: `rgba(0, 0, 0, ${themeStore.backgroundConfig.maskOpacity / 100})`,
+            }"
+          />
+        </div>
+      </Transition>
+      <!-- 主框架 -->
+      <n-layout id="main" has-sider>
+        <!-- 侧边栏 -->
+        <n-layout-sider
+          id="main-sider"
+          :content-style="{
+            overflow: 'hidden',
+            height: '100%',
+            padding: '0',
+          }"
+          :native-scrollbar="false"
+          :collapsed="uiStore.menuCollapsed"
+          :collapsed-width="64"
+          :width="200"
+          collapse-mode="width"
+          show-trigger="bar"
+          bordered
+          @collapse="uiStore.menuCollapsed = true"
+          @expand="uiStore.menuCollapsed = false"
+        >
+          <Sider />
+        </n-layout-sider>
+        <n-layout id="main-layout">
+          <Nav />
+          <n-layout
+            ref="contentRef"
+            id="main-content"
+            :native-scrollbar="false"
+            :style="{ '--layout-height': contentHeight }"
+            :content-style="{
+              display: 'grid',
+              gridTemplateRows: '1fr',
+              minHeight: '100%',
+              padding: '0 24px',
+            }"
+            position="absolute"
+            embedded
+          >
+            <!-- 路由页面 -->
+            <RouterView v-slot="{ Component }">
+              <Transition :name="`router-${settingStore.routeAnimation}`" mode="out-in">
+                <div>
+                  <KeepAlive
+                    v-if="settingStore.useKeepAlive"
+                    :max="20"
+                    :exclude="['layout']"
+                  >
+                    <component :is="Component" class="router-view" />
+                  </KeepAlive>
+                  <component v-else :is="Component" class="router-view" />
+                </div>
+              </Transition>
+            </RouterView>
+            <n-back-top :right="40" :bottom="120">
+              <SvgIcon :size="22" name="Up" />
+            </n-back-top>
+          </n-layout>
         </n-layout>
       </n-layout>
-    </n-layout>
-    <PlayList />
-    <!--全局播放器-->
-    <MainPlayer />
-    <!--全屏播放页-->
-    <PlayerProvider>
-      <FullPlayer />
-    </PlayerProvider>
-  </div>
+      <PlayList />
+      <!--全局播放器-->
+      <MainPlayer />
+      <!--全屏播放页-->
+      <PlayerProvider>
+        <FullPlayer />
+      </PlayerProvider>
+    </div>
+  </Provider>
 </template>
 
 <style scoped>
