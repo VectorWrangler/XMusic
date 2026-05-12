@@ -1,7 +1,7 @@
-package com.imly.xmusic.server.common;
+package com.imly.xmusic.server.common.exception;
 
 import com.imly.xmusic.server.common.enums.ErrorCode;
-import com.imly.xmusic.server.dto.R;
+import com.imly.xmusic.server.common.result.R;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.FieldError;

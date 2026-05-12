@@ -1,6 +1,6 @@
 package com.imly.xmusic.server.controller;
 
-import com.imly.xmusic.server.dto.R;
+import com.imly.xmusic.server.common.result.R;
 import com.imly.xmusic.server.service.SongService;
 import com.imly.xmusic.server.vo.SongLyricVO;
 import io.swagger.v3.oas.annotations.Operation;
@@ -11,8 +11,6 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-
-import java.util.Map;
 
 @RestController
 @RequiredArgsConstructor

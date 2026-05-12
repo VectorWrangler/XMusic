@@ -1,8 +1,8 @@
 package com.imly.xmusic.server.controller.admin;
 
-import com.imly.xmusic.server.common.BusinessException;
+import com.imly.xmusic.server.common.exception.BusinessException;
 import com.imly.xmusic.server.common.enums.ErrorCode;
-import com.imly.xmusic.server.dto.R;
+import com.imly.xmusic.server.common.result.R;
 import com.imly.xmusic.server.service.UploadService;
 import com.imly.xmusic.server.vo.admin.FileUploadUrlResponse;
 import com.imly.xmusic.server.vo.admin.FileVerifyResponse;

@@ -1,7 +1,7 @@
 package com.imly.xmusic.server.service.impl;
 
-import com.imly.xmusic.server.common.BusinessException;
-import com.imly.xmusic.server.common.RedisKeys;
+import com.imly.xmusic.server.common.exception.BusinessException;
+import com.imly.xmusic.server.common.constants.RedisKeys;
 import com.imly.xmusic.server.common.enums.ErrorCode;
 import com.imly.xmusic.server.common.enums.VerifyCodeTypeEnum;
 import com.imly.xmusic.server.dto.AuthCodeDTO;

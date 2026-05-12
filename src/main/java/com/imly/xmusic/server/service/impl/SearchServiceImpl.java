@@ -3,21 +3,18 @@ package com.imly.xmusic.server.service.impl;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.imly.xmusic.server.converter.SongConverter;
-import com.imly.xmusic.server.converter.SongVOConverter;
 import com.imly.xmusic.server.dto.SongSearchDTO;
 import com.imly.xmusic.server.entity.Song;
 import com.imly.xmusic.server.mapper.SongMapper;
 import com.imly.xmusic.server.service.SearchService;
 import com.imly.xmusic.server.service.SongService;
-import com.imly.xmusic.server.vo.PageResult;
+import com.imly.xmusic.server.common.result.PageResult;
 import com.imly.xmusic.server.vo.SongVO;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
-import java.util.stream.Collectors;
 
 @Slf4j
 @Service

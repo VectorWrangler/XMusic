@@ -1,6 +1,6 @@
 package com.imly.xmusic.server.filter;
 
-import com.imly.xmusic.server.utils.JwtUtil;
+import com.imly.xmusic.server.common.utils.JwtUtil;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;

@@ -1,9 +1,9 @@
 package com.imly.xmusic.server.controller;
 
 import com.imly.xmusic.server.dto.PageDTO;
-import com.imly.xmusic.server.dto.R;
+import com.imly.xmusic.server.common.result.R;
 import com.imly.xmusic.server.service.LikeService;
-import com.imly.xmusic.server.vo.PageResult;
+import com.imly.xmusic.server.common.result.PageResult;
 import com.imly.xmusic.server.vo.SongVO;
 import com.imly.xmusic.server.vo.playlist.PlaylistDetailVO;
 import io.swagger.v3.oas.annotations.Operation;

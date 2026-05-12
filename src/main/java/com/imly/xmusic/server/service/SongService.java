@@ -4,7 +4,7 @@ import com.baomidou.mybatisplus.extension.service.IService;
 import com.imly.xmusic.server.dto.admin.SongCreateDTO;
 import com.imly.xmusic.server.dto.admin.SongQueryDTO;
 import com.imly.xmusic.server.entity.Song;
-import com.imly.xmusic.server.vo.PageResult;
+import com.imly.xmusic.server.common.result.PageResult;
 import com.imly.xmusic.server.vo.SongLyricVO;
 import com.imly.xmusic.server.vo.SongVO;
 import com.imly.xmusic.server.vo.admin.SongAdminVO;

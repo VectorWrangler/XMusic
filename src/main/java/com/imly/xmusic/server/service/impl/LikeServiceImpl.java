@@ -2,7 +2,7 @@ package com.imly.xmusic.server.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.imly.xmusic.server.common.BusinessException;
+import com.imly.xmusic.server.common.exception.BusinessException;
 import com.imly.xmusic.server.common.enums.ErrorCode;
 import com.imly.xmusic.server.common.enums.PlaylistType;
 import com.imly.xmusic.server.dto.PageDTO;
@@ -15,7 +15,7 @@ import com.imly.xmusic.server.service.LikeService;
 import com.imly.xmusic.server.service.PlaylistService;
 import com.imly.xmusic.server.service.SongService;
 import com.imly.xmusic.server.service.UserService;
-import com.imly.xmusic.server.vo.PageResult;
+import com.imly.xmusic.server.common.result.PageResult;
 import com.imly.xmusic.server.vo.SongVO;
 import com.imly.xmusic.server.vo.playlist.PlaylistDetailVO;
 import lombok.RequiredArgsConstructor;

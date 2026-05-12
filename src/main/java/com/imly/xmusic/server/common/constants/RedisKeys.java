@@ -1,4 +1,4 @@
-package com.imly.xmusic.server.common;
+package com.imly.xmusic.server.common.constants;
 
 import com.imly.xmusic.server.common.enums.VerifyCodeTypeEnum;
 

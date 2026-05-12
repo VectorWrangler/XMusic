@@ -2,7 +2,7 @@ package com.imly.xmusic.server.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
-import com.imly.xmusic.server.common.BusinessException;
+import com.imly.xmusic.server.common.exception.BusinessException;
 import com.imly.xmusic.server.common.enums.ErrorCode;
 import com.imly.xmusic.server.common.enums.PlaylistType;
 import com.imly.xmusic.server.common.enums.music.PlaylistPrivacy;
@@ -14,7 +14,7 @@ import com.imly.xmusic.server.mapper.PlaylistSongMapper;
 import com.imly.xmusic.server.mapper.SongMapper;
 import com.imly.xmusic.server.service.PlaylistService;
 import com.imly.xmusic.server.service.UserService;
-import com.imly.xmusic.server.utils.S3Util;
+import com.imly.xmusic.server.common.utils.S3Util;
 import com.imly.xmusic.server.vo.auth.UserInfoVO;
 import com.imly.xmusic.server.vo.playlist.PlaylistDetailVO;
 import com.imly.xmusic.server.vo.playlist.PreviewTracksVO;

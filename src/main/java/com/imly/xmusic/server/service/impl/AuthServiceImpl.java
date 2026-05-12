@@ -1,7 +1,7 @@
 package com.imly.xmusic.server.service.impl;
 
-import com.imly.xmusic.server.common.BusinessException;
-import com.imly.xmusic.server.common.RedisKeys;
+import com.imly.xmusic.server.common.exception.BusinessException;
+import com.imly.xmusic.server.common.constants.RedisKeys;
 import com.imly.xmusic.server.common.enums.ErrorCode;
 import com.imly.xmusic.server.common.enums.VerifyCodeTypeEnum;
 import com.imly.xmusic.server.common.enums.user.UserRoleEnum;
@@ -9,9 +9,9 @@ import com.imly.xmusic.server.common.enums.user.UserStatus;
 import com.imly.xmusic.server.dto.RefreshTokenDTO;
 import com.imly.xmusic.server.dto.RegisterByMailDTO;
 import com.imly.xmusic.server.dto.admin.AdminPWDLoginDTO;
-import com.imly.xmusic.server.utils.JwtUtil;
-import com.imly.xmusic.server.utils.NicknameGenerator;
-import com.imly.xmusic.server.utils.UsernameGenerator;
+import com.imly.xmusic.server.common.utils.JwtUtil;
+import com.imly.xmusic.server.common.utils.NicknameGenerator;
+import com.imly.xmusic.server.common.utils.UsernameGenerator;
 import com.imly.xmusic.server.dto.LoginDTO;
 import com.imly.xmusic.server.dto.VerifyCodeDTO;
 import com.imly.xmusic.server.entity.User;
@@ -34,7 +34,6 @@ import org.springframework.stereotype.Service;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
-import java.util.stream.Collectors;
 
 @Slf4j
 @Service

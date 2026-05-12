@@ -1,6 +1,6 @@
 package com.imly.xmusic.server.service;
 
-import com.imly.xmusic.server.common.BusinessException;
+import com.imly.xmusic.server.common.exception.BusinessException;
 import com.imly.xmusic.server.common.enums.VerifyCodeTypeEnum;
 import com.imly.xmusic.server.dto.AuthCodeDTO;
 import com.imly.xmusic.server.dto.VerifyCodeDTO;

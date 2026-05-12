@@ -1,4 +1,4 @@
-package com.imly.xmusic.server.utils;
+package com.imly.xmusic.server.common.utils;
 
 import com.imly.xmusic.server.service.UserService;
 import lombok.RequiredArgsConstructor;

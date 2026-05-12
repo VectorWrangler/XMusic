@@ -4,7 +4,7 @@ import com.baomidou.mybatisplus.extension.service.IService;
 import com.imly.xmusic.server.dto.admin.UserQueryDTO;
 import com.imly.xmusic.server.entity.Role;
 import com.imly.xmusic.server.entity.User;
-import com.imly.xmusic.server.vo.PageResult;
+import com.imly.xmusic.server.common.result.PageResult;
 import com.imly.xmusic.server.vo.auth.UserInfoVO;
 import com.imly.xmusic.server.vo.admin.UserVO;
 

@@ -1,6 +1,6 @@
 package com.imly.xmusic.server.controller;
 
-import com.imly.xmusic.server.dto.R;
+import com.imly.xmusic.server.common.result.R;
 import com.imly.xmusic.server.dto.*;
 import com.imly.xmusic.server.service.AuthService;
 import com.imly.xmusic.server.service.UserService;

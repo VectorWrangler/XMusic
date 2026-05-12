@@ -1,7 +1,7 @@
 package com.imly.xmusic.server.service;
 
 import com.imly.xmusic.server.dto.SongSearchDTO;
-import com.imly.xmusic.server.vo.PageResult;
+import com.imly.xmusic.server.common.result.PageResult;
 import com.imly.xmusic.server.vo.SongVO;
 
 public interface SearchService {

@@ -1,4 +1,4 @@
-package com.imly.xmusic.server.dto;
+package com.imly.xmusic.server.common.result;
 
 import com.imly.xmusic.server.common.enums.ErrorCode;
 import io.swagger.v3.oas.annotations.media.Schema;

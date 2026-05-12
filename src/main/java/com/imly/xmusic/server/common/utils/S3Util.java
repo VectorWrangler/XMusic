@@ -1,6 +1,6 @@
-package com.imly.xmusic.server.utils;
+package com.imly.xmusic.server.common.utils;
 
-import com.imly.xmusic.server.common.BusinessException;
+import com.imly.xmusic.server.common.exception.BusinessException;
 import com.imly.xmusic.server.common.config.S3Properties;
 import com.imly.xmusic.server.common.enums.ErrorCode;
 import lombok.RequiredArgsConstructor;

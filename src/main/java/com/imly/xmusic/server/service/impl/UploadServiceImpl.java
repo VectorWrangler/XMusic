@@ -1,7 +1,7 @@
 package com.imly.xmusic.server.service.impl;
 
 import com.imly.xmusic.server.service.UploadService;
-import com.imly.xmusic.server.utils.S3Util;
+import com.imly.xmusic.server.common.utils.S3Util;
 import com.imly.xmusic.server.vo.admin.FileUploadUrlResponse;
 import com.imly.xmusic.server.vo.admin.FileVerifyResponse;
 import lombok.RequiredArgsConstructor;

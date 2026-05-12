@@ -1,4 +1,4 @@
-package com.imly.xmusic.server.utils;
+package com.imly.xmusic.server.common.utils;
 
 import jakarta.annotation.PostConstruct;
 import org.springframework.beans.factory.annotation.Value;

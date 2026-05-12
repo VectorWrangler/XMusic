@@ -1,9 +1,9 @@
 package com.imly.xmusic.server.controller.admin;
 
-import com.imly.xmusic.server.dto.R;
+import com.imly.xmusic.server.common.result.R;
 import com.imly.xmusic.server.dto.admin.UserQueryDTO;
 import com.imly.xmusic.server.service.UserService;
-import com.imly.xmusic.server.vo.PageResult;
+import com.imly.xmusic.server.common.result.PageResult;
 import com.imly.xmusic.server.vo.admin.UserVO;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;

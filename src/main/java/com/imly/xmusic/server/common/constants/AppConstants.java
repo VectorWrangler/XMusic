@@ -1,4 +1,4 @@
-package com.imly.xmusic.server.common;
+package com.imly.xmusic.server.common.constants;
 
 public class AppConstants {
     public static final long ONE_MINUTE = 60 * 1000;
