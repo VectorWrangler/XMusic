@@ -1,4 +1,6 @@
 spring:
+  config:
+    import: file:.env[.properties]
   datasource:
     url: jdbc:postgresql://localhost:5432/xmusic
     username: xmusic_user
@@ -54,7 +56,8 @@ aws:
     access-key: xmusic
     secret-key: ${AWS_S3_SECRET_KEY}
     bucket: xmusic
-    path-style-access: true
+    public-dirs:
+      - "covers/"
 
 cors:
   allowed-origin-patterns:

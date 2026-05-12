@@ -1,6 +1,7 @@
 package com.imly.xmusic.server.utils;
 
 import com.imly.xmusic.server.common.BusinessException;
+import com.imly.xmusic.server.common.config.S3Properties;
 import com.imly.xmusic.server.common.enums.ErrorCode;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -31,6 +32,7 @@ import java.util.stream.Collectors;
 public class S3Util {
     private final S3Client s3Client;
     private final S3Presigner s3Presigner;
+    private final S3Properties s3Properties;
 
     @Value("${aws.s3.bucket}")
     private String bucketName;
@@ -266,6 +268,14 @@ public class S3Util {
              return null;
          }
 
+         if (isPublicDir(objectKey)) {
+             return String.format("%s/%s/%s",
+                     s3Properties.getEndpoint(),
+                     s3Properties.getBucket(),
+                     objectKey
+             );
+         }
+
          try {
              String contentType = ContentTypeUtils.getContentType(objectKey);
              boolean isPreview = ContentTypeUtils.isPreviewable(objectKey);
@@ -363,5 +373,11 @@ public class S3Util {
             extension = originalFilename.substring(originalFilename.lastIndexOf("."));
         }
         return UUID.randomUUID() + extension;
+    }
+
+    private boolean isPublicDir(String objectKey) {
+        if (objectKey == null || objectKey.isEmpty()) return false;
+        return s3Properties.getPublicDirs().stream()
+                .anyMatch(objectKey::startsWith);
     }
 }
