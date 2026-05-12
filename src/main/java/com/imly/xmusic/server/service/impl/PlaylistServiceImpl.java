@@ -16,18 +16,15 @@ import com.imly.xmusic.server.service.PlaylistService;
 import com.imly.xmusic.server.service.UserService;
 import com.imly.xmusic.server.utils.S3Util;
 import com.imly.xmusic.server.vo.auth.UserInfoVO;
-import com.imly.xmusic.server.vo.cover.PlaylistDetailVO;
-import com.imly.xmusic.server.vo.cover.PreviewTracksVO;
+import com.imly.xmusic.server.vo.playlist.PlaylistDetailVO;
+import com.imly.xmusic.server.vo.playlist.PreviewTracksVO;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.ZoneOffset;
-import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
-import java.util.stream.Collectors;
 
 @Slf4j
 @Service

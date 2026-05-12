@@ -17,7 +17,7 @@ import com.imly.xmusic.server.service.SongService;
 import com.imly.xmusic.server.service.UserService;
 import com.imly.xmusic.server.vo.PageResult;
 import com.imly.xmusic.server.vo.SongVO;
-import com.imly.xmusic.server.vo.cover.PlaylistDetailVO;
+import com.imly.xmusic.server.vo.playlist.PlaylistDetailVO;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.NonNull;
@@ -103,6 +103,10 @@ public class LikeServiceImpl implements LikeService {
     @Override
     public PlaylistDetailVO getDetail() {
         Playlist playlist = getOrCreateFavoritePlaylist();
+
+        // “喜欢”歌单使用第一首歌的封面作为歌单封面
+        // String coverUrl = getFirstSongCoverUrl(playlist.getId());
+
         return playlistService.buildPlaylistDetail(playlist, getCurrentUserId());
     }
 
@@ -169,4 +173,23 @@ public class LikeServiceImpl implements LikeService {
             throw new BusinessException(ErrorCode.SONG_NOT_FOUND, "歌曲不存在");
         }
     }
+
+    /**
+     * 获取歌单中第一首歌曲的封面URL
+     *
+     * @param playlistId 歌单ID
+     * @return 第一首歌曲的封面URL，如果没有歌曲则返回歌单默认封面
+     */
+//    private String getFirstSongCoverUrl(Long playlistId){
+//        PlaylistSong firstSong = playlistSongMapper.selectOne(
+//                new LambdaQueryWrapper<PlaylistSong>()
+//                        .eq(PlaylistSong::getPlaylistId, playlistId)
+//                        .orderByAsc(PlaylistSong::getSortOrder)
+//                        .last("LIMIT 1")
+//        );
+//
+//        if (firstSong == null) {
+//            return null;
+//        }
+//    }
 }

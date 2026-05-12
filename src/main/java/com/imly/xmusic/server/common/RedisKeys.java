@@ -64,6 +64,7 @@ public class RedisKeys {
      */
     public static final String REFRESH_TOKEN = "refresh:token:";
 
+    public static final String REFRESH_LOCK = "refresh:lock:";
     /**
      * 用户临时令牌前缀
      * 完整格式：temp:token:{token}

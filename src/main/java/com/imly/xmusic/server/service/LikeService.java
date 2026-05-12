@@ -3,7 +3,7 @@ package com.imly.xmusic.server.service;
 import com.imly.xmusic.server.dto.PageDTO;
 import com.imly.xmusic.server.vo.PageResult;
 import com.imly.xmusic.server.vo.SongVO;
-import com.imly.xmusic.server.vo.cover.PlaylistDetailVO;
+import com.imly.xmusic.server.vo.playlist.PlaylistDetailVO;
 
 public interface LikeService {
     /**

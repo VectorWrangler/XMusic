@@ -1,7 +1,6 @@
-package com.imly.xmusic.server.vo.cover;
+package com.imly.xmusic.server.vo.playlist;
 
 import com.imly.xmusic.server.common.enums.music.PlaylistPrivacy;
-import com.imly.xmusic.server.dto.IdNameDTO;
 import com.imly.xmusic.server.vo.CoverSizeVO;
 import com.imly.xmusic.server.vo.auth.UserInfoVO;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -30,7 +29,7 @@ public record PlaylistDetailVO(
         UserInfoVO creator,
 
         @Schema(description = "包含的项目数量", example = "50")
-        Integer count,
+        Long count,
 
         @ArraySchema(schema = @Schema(implementation = String.class))
         @Schema(description = "标签列表", example = "[\"华语\", \"流行\", \"经典\"]")

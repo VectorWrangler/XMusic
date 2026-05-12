@@ -3,7 +3,7 @@ package com.imly.xmusic.server.service;
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.imly.xmusic.server.common.enums.PlaylistType;
 import com.imly.xmusic.server.entity.Playlist;
-import com.imly.xmusic.server.vo.cover.PlaylistDetailVO;
+import com.imly.xmusic.server.vo.playlist.PlaylistDetailVO;
 
 
 public interface PlaylistService extends IService<Playlist> {

@@ -1,4 +1,4 @@
-package com.imly.xmusic.server.vo.cover;
+package com.imly.xmusic.server.vo.playlist;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 

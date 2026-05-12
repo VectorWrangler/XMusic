@@ -54,7 +54,7 @@ public class Playlist implements Serializable {
     /**
      * 歌曲数量
      */
-    private Integer songCount;
+    private Long songCount;
 
     /**
      * 歌单播放次数

@@ -5,7 +5,7 @@ import com.imly.xmusic.server.dto.R;
 import com.imly.xmusic.server.service.LikeService;
 import com.imly.xmusic.server.vo.PageResult;
 import com.imly.xmusic.server.vo.SongVO;
-import com.imly.xmusic.server.vo.cover.PlaylistDetailVO;
+import com.imly.xmusic.server.vo.playlist.PlaylistDetailVO;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;

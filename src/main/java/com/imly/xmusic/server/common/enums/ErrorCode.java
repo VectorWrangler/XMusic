@@ -25,8 +25,9 @@ public enum ErrorCode {
     PERMISSION_ERROR(1003, "权限不足，无法操作", HttpStatus.FORBIDDEN),
     RESOURCE_NOT_FOUND(1004, "请求资源不存在", HttpStatus.NOT_FOUND),
     TOO_FREQUENT_REQUEST(1005, "请求过于频繁，请稍后再试", HttpStatus.TOO_MANY_REQUESTS),
-    UPLOAD_TYPE_UNSUPPORTED(1006, "上传文件类型无效", HttpStatus.UNSUPPORTED_MEDIA_TYPE),
-    FILE_NOT_FOUND(1007, "文件不存在", HttpStatus.NOT_FOUND),
+    OPERATION_TOO_FREQUENT(1006, "操作过于频繁", HttpStatus.TOO_MANY_REQUESTS),
+    UPLOAD_TYPE_UNSUPPORTED(1007, "上传文件类型无效", HttpStatus.UNSUPPORTED_MEDIA_TYPE),
+    FILE_NOT_FOUND(1008, "文件不存在", HttpStatus.NOT_FOUND),
 
     // ==================== 用户模块专属 ====================
     USER_NOT_EXIST(2001, "用户不存在", HttpStatus.NOT_FOUND),

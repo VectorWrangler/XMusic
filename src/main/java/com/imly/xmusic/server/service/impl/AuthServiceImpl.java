@@ -5,6 +5,7 @@ import com.imly.xmusic.server.common.RedisKeys;
 import com.imly.xmusic.server.common.enums.ErrorCode;
 import com.imly.xmusic.server.common.enums.VerifyCodeTypeEnum;
 import com.imly.xmusic.server.common.enums.user.UserRoleEnum;
+import com.imly.xmusic.server.common.enums.user.UserStatus;
 import com.imly.xmusic.server.dto.RefreshTokenDTO;
 import com.imly.xmusic.server.dto.RegisterByMailDTO;
 import com.imly.xmusic.server.dto.admin.AdminPWDLoginDTO;
@@ -209,36 +210,53 @@ public class AuthServiceImpl implements AuthService {
     public RefreshTokenVO refreshToken(RefreshTokenDTO refreshTokenDTO) {
         String refreshToken = refreshTokenDTO.refreshToken();
 
-        // 验证 Refresh Token
+        // 1. 验证 Refresh Token
         Long userId = jwtUtil.validateRefreshToken(refreshToken);
         if (userId == null) {
             throw new BusinessException(ErrorCode.REFRESH_TOKEN_INVALID);
         }
 
-        // 检查 Redis 中存储的 Refresh Token
-        String storedToken = getRefreshToken(userId);
-        if (storedToken == null || !storedToken.equals(refreshToken)) {
-            throw new BusinessException(ErrorCode.REFRESH_TOKEN_INVALID);
+        // 2. 并发控制（使用 Redis 分布式锁）
+        String lockKey = RedisKeys.REFRESH_LOCK + userId;
+        Boolean locked = redisTemplate.opsForValue().setIfAbsent(lockKey, "1", 5, TimeUnit.SECONDS);
+        if (Boolean.FALSE.equals(locked)) {
+            throw new BusinessException(ErrorCode.OPERATION_TOO_FREQUENT);
         }
 
-        // 获取用户信息
-        User user = userService.getById(userId);
-        if (user == null) {
-            throw new BusinessException(ErrorCode.USER_NOT_EXIST);
+        try {
+            // 3. 检查 Redis 中存储的 Refresh Token
+            String storedToken = getRefreshToken(userId);
+            if (storedToken == null || !storedToken.equals(refreshToken)) {
+                throw new BusinessException(ErrorCode.REFRESH_TOKEN_INVALID);
+            }
+            // 4. 获取用户信息并检查状态
+            User user = userService.getById(userId);
+            if (user == null) {
+                throw new BusinessException(ErrorCode.USER_NOT_EXIST);
+            }
+            // 检查用户状态
+            if (user.getStatus() != UserStatus.NORMAL) {
+                throw new BusinessException(ErrorCode.ACCOUNT_DISABLED);
+            }
+            // 5. 获取用户角色
+            List<String> roleCodes = userService.getUserRoleCodes(userId);
+            List<UserRoleEnum> userRoles = roleCodes.stream()
+                    .map(UserRoleEnum::getByValue)
+                    .toList();
+
+            // 6. 生成新的Token（Refresh Token 轮换）
+            String newAccessToken = jwtUtil.generateAccessToken(user.getId(), user.getUsername(), userRoles);
+            String newRefreshToken = jwtUtil.generateRefreshToken(user.getId(), user.getUsername());
+
+            // 7. 存储新的 Refresh Token
+            storeRefreshToken(newRefreshToken, userId);
+            log.info("刷新 Token 成功，用户ID：{}", userId);
+
+            return new RefreshTokenVO(newAccessToken, newRefreshToken, accessTokenExpiration / 1000);
+        } finally {
+            // 释放锁
+            redisTemplate.delete(lockKey);
         }
-
-        // 获取用户角色
-        List<String> roleCodes = userService.getUserRoleCodes(userId);
-        List<UserRoleEnum> userRoles = roleCodes.stream()
-                .map(UserRoleEnum::getByValue)
-                .collect(Collectors.toList());
-
-        // 生成新的 Access Token
-        String newAccessToken = jwtUtil.generateAccessToken(user.getId(), user.getUsername(), userRoles);
-
-        log.info("刷新 Token 成功，用户ID：{}", userId);
-
-        return new RefreshTokenVO(newAccessToken, accessTokenExpiration / 1000);
     }
 
     @Override
