@@ -1,17 +1,44 @@
 <script setup lang="ts">
 // 主内容
 import { useElementSize } from '@vueuse/core'
-import { useSettingStore, useThemeStore, useUIStore } from '@/stores'
+import { useDataStore, useSettingStore, useThemeStore, useUIStore } from '@/stores'
 import Provider from '@/components/global/Provider.vue'
+import { useBlobURLManager } from '@/service/resource/BlobURLManager'
 
 const uiStore = useUIStore()
-const settingStore = useSettingStore()
+const dataStore = useDataStore()
 const themeStore = useThemeStore()
+const settingStore = useSettingStore()
+
+const blobURLManager = useBlobURLManager()
 
 const contentRef = ref<HTMLElement | null>(null)
 
 // 主内容高度
 const { height: contentHeight } = useElementSize(contentRef)
+
+// 加载背景图
+const loadBackgroundImage = async () => {
+  if (themeStore.backgroundImgUrl) return
+  if (
+    themeStore.themeBackgroundMode === 'image' ||
+    themeStore.themeBackgroundMode === 'video'
+  ) {
+    const blob = await dataStore.getBackgroundImage()
+    if (blob) {
+      const arrayBuffer = await blob.arrayBuffer()
+      themeStore.backgroundImgUrl = blobURLManager.createBlobURL(
+        arrayBuffer,
+        blob.type,
+        'background-image',
+      )
+    }
+  }
+}
+
+onMounted(() => {
+  loadBackgroundImage()
+})
 </script>
 
 <template>

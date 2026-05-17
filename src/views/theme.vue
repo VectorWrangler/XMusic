@@ -7,6 +7,8 @@ import { getCoverColor, getCoverColorData } from '@/utils/color'
 import { useDataStore } from '@/stores/data'
 import { useBlobURLManager } from '@/service/resource/BlobURLManager'
 import { LocalforageKeys } from '@/enum'
+import { showMessage } from '@/utils/appEvents'
+import { storeToRefs } from 'pinia'
 
 const themeStore = useThemeStore()
 const playStore = usePlayStore()
@@ -15,7 +17,7 @@ const blobURLManager = useBlobURLManager()
 
 const fileInputRef = ref<HTMLInputElement | null>(null)
 
-const isCustomBackground = themeStore.isCustomBackground
+const { isCustomBackground } = storeToRefs(themeStore)
 
 // 主题色数据
 const themeColors = themeColor as Record<
@@ -46,7 +48,7 @@ const handleFileSelect = async (event: Event) => {
   // 检查文件大小（限制50M）
   const maxSize = 50 * 1024 * 1024
   if (file.size > maxSize) {
-    window.$message.error('文件大小不能超过50MB')
+    showMessage('error', '文件大小不能超过50MB')
     input.value = ''
     return
   }
@@ -54,7 +56,7 @@ const handleFileSelect = async (event: Event) => {
   const isVideo = file.type.startsWith('video/')
   const isImage = file.type.startsWith('image/')
   if (!isVideo && !isImage) {
-    window.$message.error('请选择图片或适配文件')
+    showMessage('error', '请选择图片或视频文件')
     input.value = ''
     return
   }
@@ -90,10 +92,10 @@ const handleFileSelect = async (event: Event) => {
     themeStore.backgroundImgUrl = url
     themeStore.themeFollowCover = false
     themeStore.themeGlobalColor = true
-    window.$message.success('背景设置成功')
+    showMessage('success', '背景设置成功')
   } catch (error) {
     console.error('Error setting background:', error)
-    window.$message.error('背景设置失败')
+    showMessage('error', '背景设置失败')
   }
   input.value = ''
 }
@@ -105,10 +107,10 @@ const clearBackgroundImage = async () => {
     themeStore.backgroundImgUrl = null
     themeStore.themeBackgroundMode = 'color'
     themeStore.backgroundConfig.themeColor = null
-    window.$message.success('已恢复纯色模式')
+    showMessage('success', '已恢复纯色模式')
   } catch (error) {
     console.error('Error clearing background image:', error)
-    window.$message.error('操作失败')
+    showMessage('error', '操作失败')
   }
 }
 </script>
@@ -163,15 +165,61 @@ const clearBackgroundImage = async () => {
           >
             {{ isCustomBackground ? '更换' : '选择文件' }}
           </n-button>
-          <input
-            ref="fileInputRef"
-            type="file"
-            accept="image/*, video/*"
-            style="display: none"
-            @change="handleFileSelect"
-          />
         </div>
+        <input
+          ref="fileInputRef"
+          type="file"
+          accept="image/*, video/*"
+          style="display: none"
+          @change="handleFileSelect"
+        />
       </n-card>
+
+      <!--自定义背景：背景配置-->
+      <template v-if="isCustomBackground">
+        <n-card class="set-item">
+          <div class="label">
+            <n-text class="name">放大倍数</n-text>
+            <n-text class="tip" :depth="3">调整背景图缩放比例</n-text>
+          </div>
+          <n-slider
+            v-model:value="themeStore.backgroundConfig.scale"
+            :min="1"
+            :max="2"
+            :step="0.05"
+            :format-tooltip="(v: number) => `${v.toFixed(2)}x`"
+            style="width: 120px"
+          />
+        </n-card>
+        <n-card class="set-item">
+          <div class="label">
+            <n-text class="name">遮罩透明度</n-text>
+            <n-text class="tip" :depth="3">覆盖在背景图上的黑色遮罩</n-text>
+          </div>
+          <n-slider
+            v-model:value="themeStore.backgroundConfig.maskOpacity"
+            :min="30"
+            :max="95"
+            :step="5"
+            :format-tooltip="(v: number) => `${v}%`"
+            style="width: 120px"
+          />
+        </n-card>
+        <n-card class="set-item">
+          <div class="label">
+            <n-text class="name">模糊度</n-text>
+            <n-text class="tip" :depth="3">背景图模糊程度</n-text>
+          </div>
+          <n-slider
+            v-model:value="themeStore.backgroundConfig.blur"
+            :min="0"
+            :max="20"
+            :step="1"
+            :format-tooltip="(v: number) => `${v}px`"
+            style="width: 120px"
+          />
+        </n-card>
+      </template>
     </div>
     <!--纯色模式：选择主题色-->
     <div
@@ -238,19 +286,19 @@ const clearBackgroundImage = async () => {
         </div>
       </div>
     </div>
-    <!--自定义背景：背景配置-->
-    <div v-else class="config-section"></div>
   </n-scrollbar>
 </template>
 
 <style scoped lang="scss">
 .config-section {
   margin: 16px 0;
-  display: flex;
-  flex-direction: row;
+  display: grid;
   gap: 16px;
+
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+
   .set-item {
-    min-width: 290px;
+    min-width: 0;
     border-radius: 8px;
     :deep(.n-card-content) {
       display: flex;
