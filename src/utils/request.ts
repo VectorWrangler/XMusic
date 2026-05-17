@@ -45,10 +45,27 @@ if (inTauri) {
 
   // 定义适配器
   const tauriAdapter = async (config: AxiosRequestConfig): Promise<any> => {
-    // 修复：确保 baseURL 和 url 有值
     const baseURL = config.baseURL || ''
     const urlPath = config.url || ''
-    const fullUrl = baseURL + urlPath
+
+    // 构建完整 URL
+    let fullUrl = baseURL + urlPath
+
+    // 处理 query 参数
+    if (config.params && Object.keys(config.params).length > 0) {
+      const separator = fullUrl.includes('?') ? '&' : '?'
+      const queryString = Object.entries(config.params)
+        .filter(([_, value]) => value !== undefined && value !== null)
+        .map(
+          ([key, value]) =>
+            `${encodeURIComponent(key)}=${encodeURIComponent(String(value))}`,
+        )
+        .join('&')
+
+      if (queryString) {
+        fullUrl = `${fullUrl}${separator}${queryString}`
+      }
+    }
 
     const method = config.method?.toUpperCase() || 'GET'
     const headers: Record<string, string> = {
@@ -73,6 +90,7 @@ if (inTauri) {
     console.debug('=== Tauri Fetch ===')
     console.debug('URL:', fullUrl)
     console.debug('Method:', method)
+    console.debug('Params:', config.params)
 
     const response = await tauriFetch(fullUrl, {
       method,

@@ -4,6 +4,8 @@ import { useListDetail } from '@/composables/list/useListDetail'
 import { useListScroll } from '@/composables/list/useListScroll'
 import { useListActions } from '@/composables/list/useListActions'
 import { fetchUserLikeDetail, fetchUserLikeSongs } from '@/service/api/like'
+import { SongType } from '@/typings/main'
+import { showMessage, showLoadingBar } from '@/utils/appEvents'
 
 const {
   detailData,
@@ -36,7 +38,30 @@ const listConfig = {
 
 const showLoading = computed(() => listData.value.length === 0 && loading.value)
 
+// 状态管理
+const isLoadingAll = ref<boolean>(false)
+const cachedAllSongs = ref<SongType[] | null>(null)
+const cacheTimestamp = ref(0)
+const CACHE_DURATION = 5 * 60 * 1000 // 5分钟缓存
+const currentRequestId = ref<number>(0) // 防止竞态条件
+
+// 播放按钮文本
+const playButtonText = computed(() => {
+  if (isLoadingAll.value) {
+    const loaded = listData.value.length
+    const total = detailData.value?.count || 0
+    return `正在加载... (${loaded}/${total})`
+  }
+  return '播放'
+})
+
+/**
+ * 分页加载歌曲
+ */
 const loadSongs = async (page: number = 1, isLoadMore: boolean = false) => {
+  const requestId = Date.now()
+  currentRequestId.value = requestId
+
   if (!isLoadMore) {
     setLoading(true)
   }
@@ -47,6 +72,8 @@ const loadSongs = async (page: number = 1, isLoadMore: boolean = false) => {
       size: 20,
     })
 
+    if (currentRequestId.value !== requestId) return
+
     const data = res.data
     if (!data) {
       console.warn('用户喜欢歌曲数据为空！')
@@ -54,42 +81,205 @@ const loadSongs = async (page: number = 1, isLoadMore: boolean = false) => {
     }
 
     const { records, current: currentPage, pages } = data
-
     const hasNext = currentPage < pages
 
     if (isLoadMore) {
       appendListData(records, hasNext)
     } else {
-      setListData(records, res.data?.total, hasNext)
+      setListData(records, data.total, hasNext)
+    }
+  } catch (error) {
+    console.error('加载歌曲失败:', error)
+    if (!isLoadMore) {
+      showMessage('error', '加载失败，请重试')
     }
   } finally {
-    if (!isLoadMore) {
+    if (!isLoadMore && currentRequestId.value === requestId) {
       setLoading(false)
     }
   }
 }
 
-const loadDetail = async () => {
-  const res = await fetchUserLikeDetail()
-  setDetailData(res.data)
+/**
+ * 获取所有歌曲（递归加载所有分页）
+ */
+const fetchAllSongs = async (
+  onProgress?: (loaded: number, total: number) => void,
+): Promise<SongType[]> => {
+  const allSongs: SongType[] = []
+  const seenIds = new Set<number>()
+  let current = 1
+  const size = 100
+  let totalSongs = 0
+  let maxPages = 50 // 安全限制
+
+  while (current <= maxPages) {
+    const res = await fetchUserLikeSongs({ current, size })
+
+    if (!res.data?.records || res.data.records.length === 0) {
+      break
+    }
+
+    // 第一次请求时记录总数
+    if (totalSongs === 0) {
+      totalSongs = res.data.total || 0
+      console.log(`📊 总歌曲数: ${totalSongs}`)
+    }
+
+    // 去重添加
+    let newCount = 0
+    for (const song of res.data.records) {
+      if (!seenIds.has(song.id)) {
+        seenIds.add(song.id)
+        allSongs.push(song)
+        newCount++
+      }
+    }
+
+    console.log(
+      `📦 第${current}页: 获取 ${res.data.records.length} 条, 新增 ${newCount} 条`,
+    )
+    onProgress?.(allSongs.length, totalSongs)
+
+    // 判断是否完成
+    if (allSongs.length >= totalSongs) {
+      break
+    }
+
+    // 如果没有新歌，退出
+    if (newCount === 0) {
+      break
+    }
+
+    current++
+  }
+
+  console.log(`✅ 最终获取到 ${allSongs.length} 首歌曲`)
+  return allSongs
 }
 
+/**
+ * 加载歌单详情
+ */
+const loadDetail = async () => {
+  try {
+    const res = await fetchUserLikeDetail()
+    setDetailData(res.data)
+  } catch (error) {
+    console.error('加载详情失败:', error)
+    showMessage('error', '加载详情失败')
+  }
+}
+
+/**
+ * 加载更多
+ */
 const loadMore = () => {
-  if (hasMore.value && !loading.value) {
+  if (hasMore.value && !loading.value && !isLoadingAll.value) {
     loadSongs(currentPage.value + 1, true)
   }
 }
 
-// 处理搜索更新
+/**
+ * 处理搜索更新
+ */
 const handleSearchUpdate = (val: string) => {
   searchValue.value = val
   performSearch(val)
 }
 
-// 播放全部歌曲
-const playAllSongs = useDebounceFn(() => {
-  if (!detailData.value || !displayData.value?.length) return
-  playAll(displayData.value)
+/**
+ * 检查缓存是否需要更新
+ */
+const checkNeedsUpdate = (): boolean => {
+  const serverCount = detailData.value?.count || 0
+  const cachedCount = listData.value.length
+  return serverCount !== cachedCount
+}
+
+/**
+ * 刷新数据
+ */
+const refreshData = async () => {
+  if (loading.value || isLoadingAll.value) return
+  await loadDetail()
+  await loadSongs(1, false)
+  showMessage('success', '已刷新')
+}
+
+/**
+ * 播放全部歌曲
+ */
+const playAllSongsHandler = useDebounceFn(async () => {
+  const requestId = Date.now()
+  currentRequestId.value = requestId
+
+  if (!detailData.value) return
+
+  // 情况1：正在搜索，只播放搜索结果
+  if (searchValue.value) {
+    const searchSongs = displayData.value || []
+    if (searchSongs.length > 0) {
+      playAll(searchSongs)
+    } else {
+      showMessage('warning', '没有找到相关歌曲')
+    }
+    return
+  }
+
+  // 情况2：已经加载完全部数据，直接使用已有的 listData
+  if (!hasMore.value && listData.value.length === detailData.value.count) {
+    if (currentRequestId.value !== requestId) return
+    playAll(listData.value)
+    showMessage('success', `开始播放 ${listData.value.length} 首歌曲`)
+    return
+  }
+
+  // 检查缓存
+  const now = Date.now()
+  if (cachedAllSongs.value && now - cacheTimestamp.value < CACHE_DURATION) {
+    if (currentRequestId.value !== requestId) return
+    playAll(cachedAllSongs.value)
+    showMessage('success', `开始播放 ${cachedAllSongs.value.length} 首歌曲`)
+    return
+  }
+
+  // 情况3：需要加载所有分页的数据
+  isLoadingAll.value = true
+  showLoadingBar('start')
+
+  try {
+    const allSongs = await fetchAllSongs((loaded, total) => {
+      // 进度回调，可以在这里更新 UI
+      if (loaded === total) {
+        showLoadingBar('finish')
+      }
+    })
+
+    if (currentRequestId.value !== requestId) return
+
+    if (allSongs.length === 0) {
+      showMessage('warning', '暂无歌曲')
+      showLoadingBar('error')
+      return
+    }
+
+    // 更新缓存
+    cachedAllSongs.value = allSongs
+    cacheTimestamp.value = now
+
+    showMessage('success', `开始播放 ${allSongs.length} 首歌曲`)
+    playAll(allSongs)
+  } catch (error) {
+    if (currentRequestId.value !== requestId) return
+    console.error(error)
+    showMessage('error', '加载失败，请重试')
+    showLoadingBar('error')
+  } finally {
+    if (currentRequestId.value === requestId) {
+      isLoadingAll.value = false
+    }
+  }
 }, 300)
 
 onMounted(async () => {
@@ -100,15 +290,16 @@ onMounted(async () => {
 <template>
   <div class="liked-list">
     <PlaylistDetail
-      :detailData="detailData"
-      :listData="listData"
+      :detail-data="detailData"
+      :list-data="listData"
       :loading="showLoading"
       :list-scrolling="listScrolling"
       :search-value="searchValue"
       :config="listConfig"
+      :play-button-text="playButtonText"
       title-text="我喜欢的音乐"
       @update:search-value="handleSearchUpdate"
-      @play-all="playAllSongs"
+      @play-all="playAllSongsHandler"
     />
     <Transition name="fade" mode="out-in">
       <SongList

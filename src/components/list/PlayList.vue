@@ -72,7 +72,6 @@ const openClearPlayListDialog = () => {
           <template #default="{ item: songData, index }">
             <div class="song-node">
               <div
-                :key="songData.key"
                 :class="['song-item', { on: playStore.playIndex === index }]"
                 v-debounce="
                   () => {

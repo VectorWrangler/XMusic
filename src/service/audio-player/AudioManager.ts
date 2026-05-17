@@ -380,7 +380,8 @@ class AudioManager {
       }
 
       store.playIndex = playIndex
-      this.play(store.playSong, true)
+      const songToPlay = newPlayList[playIndex]
+      this.play(songToPlay, true)
     } else {
       this.stop()
     }
@@ -440,9 +441,7 @@ class AudioManager {
     const store = this.store!
 
     this.stop()
-    store.setPlayList([])
-    store.playIndex = -1
-    store.originalPlayList = []
+    store.resetPlayState()
 
     console.log('🗑️ 播放列表已清空')
   }
