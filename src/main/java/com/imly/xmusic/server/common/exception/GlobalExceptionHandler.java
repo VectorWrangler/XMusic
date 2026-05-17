@@ -1,7 +1,7 @@
 package com.imly.xmusic.server.common.exception;
 
 import com.imly.xmusic.server.common.enums.ErrorCode;
-import com.imly.xmusic.server.common.result.R;
+import com.imly.xmusic.server.common.result.Result;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.FieldError;
@@ -18,51 +18,51 @@ public class GlobalExceptionHandler {
      * 处理业务异常
      */
     @ExceptionHandler(BusinessException.class)
-    public ResponseEntity<R<Object>> handleBusinessException(BusinessException e) {
+    public ResponseEntity<Result<Object>> handleBusinessException(BusinessException e) {
         ErrorCode errorCode = e.getErrorCode();
         log.warn("业务异常: code={}, message={}", errorCode.getCode(), e.getMessage());
 
         return ResponseEntity
                 .status(errorCode.getHttpStatus())
-                .body(R.error(errorCode, e.getMessage()));
+                .body(Result.error(errorCode, e.getMessage()));
     }
 
     /**
      * 处理方法参数校验异常
      */
     @ExceptionHandler(MethodArgumentNotValidException.class)
-    public ResponseEntity<R<Object>> handleMethodArgumentNotValidException(MethodArgumentNotValidException ex) {
+    public ResponseEntity<Result<Object>> handleMethodArgumentNotValidException(MethodArgumentNotValidException ex) {
         FieldError fieldError = ex.getBindingResult().getFieldError();
         String errorMessage = fieldError != null ? fieldError.getDefaultMessage() : "参数验证失败";
         log.warn("请求参数无效：{}", errorMessage);
 
         return ResponseEntity
                 .status(ErrorCode.INVALID_PARAMETER.getHttpStatus())
-                .body(R.error(ErrorCode.INVALID_PARAMETER, errorMessage));
+                .body(Result.error(ErrorCode.INVALID_PARAMETER, errorMessage));
     }
 
     /**
      * 处理非法参数异常
      */
     @ExceptionHandler(IllegalArgumentException.class)
-    public ResponseEntity<R<Object>> handleIllegalArgumentException(IllegalArgumentException ex) {
+    public ResponseEntity<Result<Object>> handleIllegalArgumentException(IllegalArgumentException ex) {
         log.warn("参数错误：{}", ex.getMessage());
 
         return ResponseEntity
                 .status(ErrorCode.INVALID_PARAMETER.getHttpStatus())
-                .body(R.error(ErrorCode.INVALID_PARAMETER, ex.getMessage()));
+                .body(Result.error(ErrorCode.INVALID_PARAMETER, ex.getMessage()));
     }
 
     /**
      * 处理资源未找到异常（404）- 请求的URL不存在
      */
     @ExceptionHandler(NoResourceFoundException.class)
-    public ResponseEntity<R<Object>> handleNoResourceFoundException(NoResourceFoundException ex) {
+    public ResponseEntity<Result<Object>> handleNoResourceFoundException(NoResourceFoundException ex) {
         log.warn("请求资源不存在: method={}, path={}", ex.getHttpMethod(), ex.getResourcePath());
 
         return ResponseEntity
                 .status(ErrorCode.RESOURCE_NOT_FOUND.getHttpStatus())
-                .body(R.error(ErrorCode.RESOURCE_NOT_FOUND,
+                .body(Result.error(ErrorCode.RESOURCE_NOT_FOUND,
                         String.format("请求的资源不存在: %s %s", ex.getHttpMethod(), ex.getResourcePath())));
     }
 
@@ -70,11 +70,11 @@ public class GlobalExceptionHandler {
      * 处理其他所有未捕获的异常
      */
     @ExceptionHandler(Exception.class)
-    public ResponseEntity<R<Object>> handleOtherException(Exception e) {
+    public ResponseEntity<Result<Object>> handleOtherException(Exception e) {
         log.error("系统异常: ", e);
 
         return ResponseEntity
                 .status(ErrorCode.SYSTEM_ERROR.getHttpStatus())
-                .body(R.error(ErrorCode.SYSTEM_ERROR, ErrorCode.SYSTEM_ERROR.getMessage()));
+                .body(Result.error(ErrorCode.SYSTEM_ERROR, ErrorCode.SYSTEM_ERROR.getMessage()));
     }
 }

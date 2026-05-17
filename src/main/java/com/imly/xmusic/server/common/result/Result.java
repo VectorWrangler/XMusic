@@ -6,7 +6,7 @@ import lombok.Data;
 
 @Data
 @Schema(description = "全局统一API响应格式")
-public class R<T> {
+public class Result<T> {
 
     @Schema(description = "响应状态码", example = "200")
     private int code;
@@ -20,47 +20,47 @@ public class R<T> {
     public static final int SUCCESS_CODE = 200;
     public static final String SUCCESS_MSG = "操作成功";
 
-    public R(int code, String msg, T data) {
+    public Result(int code, String msg, T data) {
         this.code = code;
         this.msg = msg;
         this.data = data;
     }
 
-    private R() {
+    private Result() {
     }
 
     /**
      * 空响应，用于操作成功
      */
-    public static R<Void> success()  {
-        return new R<>(SUCCESS_CODE, SUCCESS_MSG, null);
+    public static Result<Void> success()  {
+        return new Result<>(SUCCESS_CODE, SUCCESS_MSG, null);
     }
 
     /**
      * 基于枚举的成功响应（默认消息 + 数据）
      */
-    public static <T> R<T> success(T data) {
-        return new R<>(SUCCESS_CODE, SUCCESS_MSG, data);
+    public static <T> Result<T> success(T data) {
+        return new Result<>(SUCCESS_CODE, SUCCESS_MSG, data);
     }
 
     /**
      * 基于枚举的成功响应（自定义消息 + 数据）
      */
-    public static <T> R<T> success(String msg, T data) {
-        return new R<>(SUCCESS_CODE, msg, data);
+    public static <T> Result<T> success(String msg, T data) {
+        return new Result<>(SUCCESS_CODE, msg, data);
     }
 
     /**
      * 基于枚举的错误响应（最推荐：自动匹配码值+消息）
      */
-    public static <T> R<T> error(ErrorCode errorCode) {
-        return new R<>(errorCode.getCode(), errorCode.getMessage(), null);
+    public static <T> Result<T> error(ErrorCode errorCode) {
+        return new Result<>(errorCode.getCode(), errorCode.getMessage(), null);
     }
 
     /**
      * 基于枚举的错误响应（自定义消息，复用码值）
      */
-    public static <T> R<T> error(ErrorCode resultCode, String customMessage) {
-        return new R<>(resultCode.getCode(), customMessage, null);
+    public static <T> Result<T> error(ErrorCode resultCode, String customMessage) {
+        return new Result<>(resultCode.getCode(), customMessage, null);
     }
 }

@@ -1,6 +1,6 @@
 package com.imly.xmusic.server.controller.admin;
 
-import com.imly.xmusic.server.common.result.R;
+import com.imly.xmusic.server.common.result.Result;
 import com.imly.xmusic.server.dto.admin.UserQueryDTO;
 import com.imly.xmusic.server.service.UserService;
 import com.imly.xmusic.server.common.result.PageResult;
@@ -23,24 +23,24 @@ public class UserAdminController {
 
     @GetMapping
     @Operation(summary = "获取用户列表（分页）")
-    public R<PageResult<UserVO>> pageQuery(@Valid UserQueryDTO reqDTO) {
+    public Result<PageResult<UserVO>> pageQuery(@Valid UserQueryDTO reqDTO) {
         System.out.println(reqDTO.toString());
         PageResult<UserVO> result = userService.queryUserPage(reqDTO);
-        return R.success(result);
+        return Result.success(result);
     }
 
     @DeleteMapping("/{id}")
     @Operation(summary = "删除用户")
-    public R<Void> deleteUser(@PathVariable Long id) {
+    public Result<Void> deleteUser(@PathVariable Long id) {
         userService.deleteUser(id);
-        return R.success();
+        return Result.success();
     }
 
     @DeleteMapping("/batch")
     @Operation(summary = "批量删除用户")
-    public R<Void> batchDeleteUser(@RequestBody List<Long> ids) {
+    public Result<Void> batchDeleteUser(@RequestBody List<Long> ids) {
         userService.batchDeleteUsers(ids);
-        return R.success();
+        return Result.success();
     }
 
 }

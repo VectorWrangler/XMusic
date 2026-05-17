@@ -2,7 +2,7 @@ package com.imly.xmusic.server.controller.admin;
 
 import com.imly.xmusic.server.common.exception.BusinessException;
 import com.imly.xmusic.server.common.enums.ErrorCode;
-import com.imly.xmusic.server.common.result.R;
+import com.imly.xmusic.server.common.result.Result;
 import com.imly.xmusic.server.service.UploadService;
 import com.imly.xmusic.server.vo.admin.FileUploadUrlResponse;
 import com.imly.xmusic.server.vo.admin.FileVerifyResponse;
@@ -21,7 +21,7 @@ public class UploadController {
 
     @PostMapping("/{type}")
     @Operation(summary = "获取上传链接")
-    public R<FileUploadUrlResponse> getUploadUrl(
+    public Result<FileUploadUrlResponse> getUploadUrl(
             @PathVariable String type,
             @RequestParam String filename) {
 
@@ -29,14 +29,14 @@ public class UploadController {
             throw new BusinessException(ErrorCode.UPLOAD_TYPE_UNSUPPORTED);
         }
 
-        return R.success(uploadService.getUploadUrl(type, filename));
+        return Result.success(uploadService.getUploadUrl(type, filename));
 
     }
 
     @PostMapping("/verify")
     @Operation(summary = "验证文件是否上传成功")
-    public R<FileVerifyResponse> verifyFile(@RequestParam String fileKey) {
-        return R.success(uploadService.verifyFile(fileKey));
+    public Result<FileVerifyResponse> verifyFile(@RequestParam String fileKey) {
+        return Result.success(uploadService.verifyFile(fileKey));
     }
 
 }

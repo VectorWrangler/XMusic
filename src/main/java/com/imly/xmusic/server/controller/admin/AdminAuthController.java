@@ -1,6 +1,6 @@
 package com.imly.xmusic.server.controller.admin;
 
-import com.imly.xmusic.server.common.result.R;
+import com.imly.xmusic.server.common.result.Result;
 import com.imly.xmusic.server.dto.admin.AdminPWDLoginDTO;
 import com.imly.xmusic.server.service.AuthService;
 import com.imly.xmusic.server.service.UserService;
@@ -24,14 +24,14 @@ public class AdminAuthController {
 
     @PostMapping("/login")
     @Operation(summary = "管理员统一登录")
-    public R<LoginVO> login(@Valid @RequestBody AdminPWDLoginDTO loginDTO) {
+    public Result<LoginVO> login(@Valid @RequestBody AdminPWDLoginDTO loginDTO) {
         LoginVO loginVO = authService.adminLoginWithPWD(loginDTO);
-        return R.success("登录成功", loginVO);
+        return Result.success("登录成功", loginVO);
     }
 
     @GetMapping("/userinfo")
     @Operation(summary = "获取当前登录用户信息")
-    public R<UserInfoVO> getUserInfo(){
-        return R.success(userService.getCurrentUserInfo());
+    public Result<UserInfoVO> getUserInfo(){
+        return Result.success(userService.getCurrentUserInfo());
     }
 }

@@ -52,22 +52,20 @@ public class PageResult<T> {
     public <R> PageResult<R> map(Function<T, R> mapper) {
         PageResult<R> result = new PageResult<>();
         result.setCurrent(this.current);
-        result.setSize(this.size);
         result.setTotal(this.total);
         result.setPages(this.pages);
-        result.setRecords(this.records.stream().map(mapper).collect(Collectors.toList()));
+
+        List<R> newRecords = this.records.stream()
+                .map(mapper)
+                .collect(Collectors.toList());
+        result.setRecords(newRecords);
+        result.setSize((long) newRecords.size());
+
         return result;
     }
 
     /**
      * 创建分页结果
-     */
-    public static <T> PageResult<T> of(Long total, List<T> records) {
-        return new PageResult<>(1L, (long) records.size(), total, records);
-    }
-
-    /**
-     * 创建分页结果（指定当前页和每页大小）
      */
     public static <T> PageResult<T> of(Long current, Long size, Long total, List<T> records) {
         return new PageResult<>(current, size, total, records);

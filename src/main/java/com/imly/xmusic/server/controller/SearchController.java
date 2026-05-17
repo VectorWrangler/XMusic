@@ -1,6 +1,6 @@
 package com.imly.xmusic.server.controller;
 
-import com.imly.xmusic.server.common.result.R;
+import com.imly.xmusic.server.common.result.Result;
 import com.imly.xmusic.server.dto.SongSearchDTO;
 import com.imly.xmusic.server.service.SearchService;
 import com.imly.xmusic.server.common.result.PageResult;
@@ -24,8 +24,8 @@ public class SearchController {
 
     @GetMapping("/songs")
     @Operation(summary = "搜索歌曲")
-    public R<PageResult<SongVO>> searchSongs(@Valid @RequestBody SongSearchDTO searchDTO){
+    public Result<PageResult<SongVO>> searchSongs(@Valid @RequestBody SongSearchDTO searchDTO){
         PageResult<SongVO> result = searchService.searchByKeyword(searchDTO);
-        return R.success("搜索成功", result);
+        return Result.success("搜索成功", result);
     }
 }

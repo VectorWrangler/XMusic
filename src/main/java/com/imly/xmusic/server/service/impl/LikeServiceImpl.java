@@ -24,6 +24,7 @@ import org.jspecify.annotations.NonNull;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -114,42 +115,39 @@ public class LikeServiceImpl implements LikeService {
     public PageResult<SongVO> getLikedSong(@NonNull PageDTO pageDTO) {
         Playlist favoritePlaylist = getOrCreateFavoritePlaylist();
 
-        Long current = pageDTO.getCurrent();
-        Long size = pageDTO.getSize();
-
-        Page<PlaylistSong> page = new Page<>(current, size);
         Page<PlaylistSong> playlistSongPage = playlistSongMapper.selectPage(
-                page,
+                new Page<>(pageDTO.getCurrent(), pageDTO.getSize()),
                 new LambdaQueryWrapper<PlaylistSong>()
                         .eq(PlaylistSong::getPlaylistId, favoritePlaylist.getId())
                         .orderByAsc(PlaylistSong::getSortOrder)
         );
 
         if (playlistSongPage.getRecords().isEmpty()) {
-            return PageResult.empty();
+            return new PageResult<>(playlistSongPage)
+                    .map(ps -> null);
         }
 
         List<Long> songIds = playlistSongPage.getRecords().stream()
                 .map(PlaylistSong::getSongId)
                 .collect(Collectors.toList());
 
+        // 批量查询歌曲并转换为 VO
         List<Song> songs = songMapper.selectByIds(songIds);
-
         Map<Long, Song> songMap = songs.stream()
                 .collect(Collectors.toMap(Song::getId, Function.identity()));
 
-        List<Song> sortedSongs = songIds.stream()
-                .map(songMap::get)
-                .filter(Objects::nonNull)
-                .collect(Collectors.toList());
-
-        List<SongVO> songVOs = songService.convertAndFill(sortedSongs);
-        songVOs.forEach(vo -> vo.setIsLike(true));
-
-        return PageResult.of(
-                playlistSongPage.getTotal(),
-                songVOs
+        List<SongVO> songVOs = songService.convertAndFill(
+                songIds.stream()
+                        .map(songMap::get)
+                        .filter(Objects::nonNull)
+                        .collect(Collectors.toList())
         );
+
+        Map<Long, SongVO> songVOMap = songVOs.stream()
+                .collect(Collectors.toMap(SongVO::getId, Function.identity()));
+
+        return new PageResult<>(playlistSongPage)
+                .map(ps -> songVOMap.get(ps.getSongId()));
     }
 
     /**
