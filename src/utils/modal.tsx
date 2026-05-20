@@ -1,5 +1,5 @@
 import { NScrollbar } from 'naive-ui'
-import { appEvents, showMessage } from '@/utils/appEvents'
+import { showMessage } from '@/utils/appEvents'
 import { SongType } from '@/typings/main'
 
 const openedModals = new Set<string>()
@@ -32,14 +32,16 @@ const setModalClosed = (modalKey: string): void => {
   openedModals.delete(modalKey)
 }
 
+// 登录成功后重载应用
+const reloadApp = () => {
+  window.location.reload()
+}
+
 /** 打开用户登录模态框 */
 export const openLogin = async (showTip: boolean) => {
   if (showTip) showMessage('warning', '请先登录您的账号')
-  const LoginOrReg = (await import('@/components/modal/LoginOrRegister.vue')).default
-  let modalInstance =
-
-
-    window.$modal.create({
+  const Login = (await import('../components/modal/Login.vue')).default
+  let modalInstance = window.$modal.create({
     preset: 'card',
     transformOrigin: 'mouse',
     autoFocus: false,
@@ -47,9 +49,10 @@ export const openLogin = async (showTip: boolean) => {
     closable: true,
     style: { width: '500px' },
     content: () => (
-      <LoginOrReg
+      <Login
         onLogin-success={() => {
           modalInstance?.destroy()
+          reloadApp()
         }}
       />
     ),

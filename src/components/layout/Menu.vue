@@ -41,6 +41,7 @@ const menuOptions: MenuOption[] | MenuGroupOption[] = [
   {
     key: 'divider-two',
     type: 'divider',
+    show: inTauri,
   },
   {
     key: 'local',

@@ -36,6 +36,10 @@ const loadBackgroundImage = async () => {
   }
 }
 
+watchEffect(() => {
+  uiStore.mainContentHeight = contentHeight.value
+})
+
 onMounted(() => {
   loadBackgroundImage()
 })

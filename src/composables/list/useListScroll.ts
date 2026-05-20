@@ -15,6 +15,7 @@ export const useListScroll = () => {
       if (!listScrolling.value && scrollHeight - clientHeight < 150) {
         return
       }
+
       listScrolling.value = scrollTop > 10
     },
     100,
