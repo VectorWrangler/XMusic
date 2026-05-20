@@ -184,14 +184,6 @@ const albumName = computed(() => {
           @delclick.stop
         />
       </div>
-      <!-- 更新日期 -->
-      <n-text class="meta date" depth="3">
-        {{ formatTimestamp(song.updateTime) }}
-      </n-text>
-      <!-- 播放量 -->
-      <n-text class="meta" depth="3">
-        {{ formatNumber(song.playCount || 0) }}
-      </n-text>
       <!-- 时长 -->
       <n-text v-if="settingStore.showSongDuration" class="meta" depth="3">
         {{ msToTime(song.duration) }}

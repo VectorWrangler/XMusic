@@ -53,6 +53,7 @@ const props = withDefaults(
   {
     type: 'song',
     loadingText: '努力加载中...',
+    hiddenSize: true,
     playListId: 0,
     isDailyRecommend: false,
     listVersion: 0,
@@ -403,7 +404,7 @@ onBeforeUnmount(() => {
             <n-text v-if="type === 'radio'" class="meta date">更新日期</n-text>
             <n-text v-if="type === 'radio'" class="meta">播放量</n-text>
             <n-text v-if="settingStore.showSongDuration" class="meta"> 时长 </n-text>
-            <n-text v-if="data?.[0].size && !hiddenSize" class="meta size"> 大小 </n-text>
+            <n-text v-if="!hiddenSize" class="meta size"> 大小 </n-text>
           </div>
           <!-- 虚拟列表 -->
           <VirtualScroll
