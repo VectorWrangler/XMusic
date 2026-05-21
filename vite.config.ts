@@ -4,7 +4,7 @@ import VueDevTools from 'vite-plugin-vue-devtools'
 import AutoImport from 'unplugin-auto-import/vite'
 import { NaiveUiResolver } from 'unplugin-vue-components/resolvers'
 import Components from 'unplugin-vue-components/vite'
-import path from 'path'
+import { resolve } from 'path'
 import vueJsxPlugin from '@vitejs/plugin-vue-jsx'
 import viteCompression from 'vite-plugin-compression'
 import wasm from 'vite-plugin-wasm'
@@ -52,9 +52,13 @@ export default defineConfig({
   ],
   resolve: {
     alias: {
-      '@': path.resolve(__dirname, './src'),
+      '@': resolve(__dirname, './src'),
+      '@shared': resolve(__dirname, './src/typings/shared'),
+      '@windows': resolve(__dirname, './windows'),
     },
   },
+
+  publicDir: resolve(__dirname, 'public'),
 
   // Vite options tailored for Tauri development and only applied in `tauri dev` or `tauri build`
   //
@@ -85,6 +89,15 @@ export default defineConfig({
           console.log(`[Proxy] ${path} -> ${newPath}`)
           return newPath
         },
+      },
+    },
+  },
+  build: {
+    minify: 'terser',
+    rolldownOptions: {
+      input: {
+        index: resolve(__dirname, 'index.html'),
+        'desktop-lyric': resolve(__dirname, 'windows/desktop-lyric/index.html'),
       },
     },
   },

@@ -175,7 +175,13 @@ export interface AMLyricRenderRef {
   /**
    * 获取当前 Player 内部使用的歌词行元素
    */
-  get currentLyricLineObjects(): LyricLineObject[] | undefined
+  getLyricGroups: () =>
+    | Array<{
+        lyricLine: LyricLine
+        element: HTMLElement
+        isBackground?: boolean
+      }>
+    | undefined
 }
 
 /**
@@ -332,8 +338,31 @@ defineExpose<AMLyricRenderRef>({
   setCurrentTime: (time: number, isSeek?: boolean) => {
     playerRef.value?.setCurrentTime(time, isSeek)
   },
-  get currentLyricLineObjects() {
-    return playerRef.value?.currentLyricLineObjects as LyricLineObject[] | undefined
+  getLyricGroups: () => {
+    const groups = playerRef.value?.currentLyricGroups
+    if (!groups) return undefined
+    return groups.flatMap((group) => {
+      const items: Array<{
+        lyricLine: LyricLine
+        element: HTMLElement
+        isBackground?: boolean
+      }> = []
+      if (group.mainLine) {
+        items.push({
+          lyricLine: group.mainLine.getLine(),
+          element: group.mainLine.getElement(),
+          isBackground: false,
+        })
+      }
+      if (group.bgLine) {
+        items.push({
+          lyricLine: group.bgLine.getLine(),
+          element: group.bgLine.getElement(),
+          isBackground: true,
+        })
+      }
+      return items
+    })
   },
 })
 </script>

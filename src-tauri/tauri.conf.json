@@ -19,6 +19,24 @@
         "minWidth": 950,
         "minHeight": 450,
         "decorations": false
+      },
+      {
+        "label": "desktop-lyric",
+        "url": "/windows/desktop-lyric/index.html",
+        "width": 1200,
+        "height": 200,
+        "minWidth": 600,
+        "minHeight": 100,
+        "maxHeight": 450,
+        "maxWidth": 1920,
+        "maximizable": false,
+        "decorations": false,
+        "shadow": false,
+        "transparent": true,
+        "alwaysOnTop": true,
+        "skipTaskbar": true,
+        "visible": false,
+        "focus": false
       }
     ],
     "security": {

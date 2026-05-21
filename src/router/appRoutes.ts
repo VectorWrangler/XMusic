@@ -27,6 +27,11 @@ export const appRoutes: Array<RouteRecordRaw> = [
     component: () => import('@/views/theme.vue'),
   },
   {
+    path: '/403',
+    name: '403',
+    component: () => import('@/views/status/403.vue'),
+  },
+  {
     path: '/404',
     name: '404',
     component: () => import('@/views/status/404.vue'),

@@ -1,8 +1,8 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import AppLayout from '@/components/global/AppLayout.vue'
-import Home from '@/views/home.vue'
-import { showLoadingBar } from '@/utils/appEvents'
+import { showLoadingBar, showMessage } from '@/utils/appEvents'
 import { appRoutes } from '@/router/appRoutes'
+import { inTauri } from '@/utils/env'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -13,20 +13,16 @@ const router = createRouter({
       children: [...appRoutes],
     },
     {
-      path: '/desktop-lyric',
-      name: 'desktop-lyric',
-      meta: { needApp: true },
-      component: () => import('@/views/desktop-lyric.vue'),
-    },
-    {
       path: '/:pathMatch(.*)*',
       redirect: '/404',
     },
   ],
 })
 
-router.beforeEach(() => {
-  showLoadingBar('start')
+router.beforeEach((to, from) => {
+  if (!inTauri && to.path !== from.path) {
+    showLoadingBar('start')
+  }
 })
 
 router.afterEach((to) => {

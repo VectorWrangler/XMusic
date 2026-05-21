@@ -10,14 +10,24 @@ export const useStatusStore = defineStore(SetupStoreId.Status, () => {
   const listSortOrder = ref<SortOrder>('default')
   /** 是否处于私人FM模式 */
   const isPersonalFmMode = ref<boolean>(false)
+  /** 是否显示桌面歌词 */
+  const showDesktopLyric = ref<boolean>(false)
 
   // getters
+
+  // actions
+  /** 切换桌面歌词显示/隐藏 */
+  function toggleDesktopLyric() {
+    showDesktopLyric.value = !showDesktopLyric.value
+  }
 
   return {
     // state
     listSortField,
     listSortOrder,
     isPersonalFmMode,
-    // getters
+    showDesktopLyric,
+    // methods
+    toggleDesktopLyric,
   }
 })

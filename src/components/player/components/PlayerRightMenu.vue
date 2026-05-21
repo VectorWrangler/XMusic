@@ -1,10 +1,13 @@
 <script setup lang="ts">
 import { useAudioManager } from '@/service/audio-player/AudioManager'
-import { usePlayStore, useUIStore } from '@/stores'
+import { usePlayStore, useStatusStore, useUIStore } from '@/stores'
 import { LoopModeIcon } from '@/enum'
+import { invoke } from '@tauri-apps/api/core'
+import { inTauri } from '@/utils/env'
 
 const uiStore = useUIStore()
 const playStore = usePlayStore()
+const statusStore = useStatusStore()
 
 const { toggleMute, setVolume, changeLoopMode } = useAudioManager()
 
@@ -21,10 +24,40 @@ const loopModeIcon = computed(() => {
       return LoopModeIcon.ListLoop
   }
 })
+
+if (inTauri) {
+  watch(
+    () => statusStore.showDesktopLyric,
+    async (show) => {
+      try {
+        const { invoke } = await import('@tauri-apps/api/core')
+        if (show) {
+          await invoke('open_lyrics_window')
+        } else {
+          await invoke('close_lyrics_window')
+        }
+      } catch (e) {
+        console.error('桌面歌词操作失败', e)
+      }
+    },
+    { immediate: true, flush: 'post' },
+  )
+}
 </script>
 
 <template>
   <n-flex :size="8" align="center" class="right-menu">
+    <!-- 桌面歌词 -->
+    <n-badge
+      v-if="inTauri"
+      value="ON"
+      :show="statusStore.showDesktopLyric"
+      class="hidden"
+    >
+      <div class="menu-icon hidden" @click.stop="statusStore.toggleDesktopLyric()">
+        <SvgIcon name="DesktopLyric" :depth="statusStore.showDesktopLyric ? 1 : 3" />
+      </div>
+    </n-badge>
     <!-- 音量 -->
     <n-popover :show-arrow="false" :style="{ padding: 0 }">
       <template #trigger>

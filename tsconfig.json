@@ -25,7 +25,9 @@
     "esModuleInterop": true,
 
     "paths": {
-      "@/*": ["./src/*"]
+      "@/*": ["./src/*"],
+      "@windows/*": ["./windows/*"],
+      "@shared/*": ["./src/typings/shared/*"]
     },
     "types": ["vite/client", "node", "./auto-imports.d.ts", "./components.d.ts"]
   },
@@ -34,8 +36,8 @@
     "src/**/*.d.ts",
     "src/**/*.tsx",
     "src/**/*.vue",
-    "./auto-imports.d.ts",
-    "./components.d.ts"
+    "windows/**/*",
+    "windows/**/*.vue"
   ],
   "references": [{ "path": "./tsconfig.node.json" }]
 }
