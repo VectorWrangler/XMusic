@@ -6,21 +6,24 @@ use crate::commands::windows::{
     open_lyrics_window,
     save_lyric_window_state
 };
+use crate::constants::window_labels;
 
 mod commands;
+mod constants;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
         .setup(|app| {
             // 获取主窗口
-            if let Some(main_window) = app.get_webview_window("main") {
+            if let Some(main_window) = app.get_webview_window(window_labels::MAIN) {
                 let app_handle = app.handle().clone();
                 main_window.on_window_event(move |event| {
                     if let tauri::WindowEvent::CloseRequested { .. } = event {
-                        if let Some(lyric) = app_handle.get_webview_window("desktop-lyric") {
-                            let _ = lyric.close();
+                        if let Some(lyric) = app_handle.get_webview_window(window_labels::DESKTOP_LYRIC) {
+                            let _ = lyric.destroy();
                         }
+                        app_handle.exit(0);
                     }
                 });
             }
