@@ -4,6 +4,8 @@ pub mod window_labels {
     pub const MAIN: &str = "main";
     /// 桌面歌词窗口标签
     pub const DESKTOP_LYRIC: &str = "desktop_lyric";
+    /// 播放状态同步测试窗口标签
+    pub const SYNC_PLAYER_STATE_TEST: &str = "sync_player_state_test";
 }
 
 /// Store 文件名常量
@@ -14,6 +16,8 @@ pub mod store_files {
 
 /// 日志 Target 常量
 pub mod log_targets {
-    /// 桌面歌词模块日志 target
+    /// 桌面歌词模块日志
     pub const DESKTOP_LYRIC: &str = "desktop_lyric";
+    /// 播放状态同步日志
+    pub const SYNC_PLAYER_STATE: &str = "sync_player_state";
 }

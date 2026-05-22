@@ -11,7 +11,6 @@ class AudioManager {
   private store: ReturnType<typeof usePlayStore> | null = null
   private engine: AudioEngine | null = null
   private spectrumManager: SpectrumManager | null = null
-  private rafId: number | null = null
   private isRestoringPersisted: boolean = false
   private spectrumRefCount: number = 0
   private initialized: boolean = false
@@ -107,9 +106,9 @@ class AudioManager {
           store.progress = (currentSec / durationSec) * 100
         }
       }
-      this.rafId = requestAnimationFrame(loop)
+      requestAnimationFrame(loop)
     }
-    this.rafId = requestAnimationFrame(loop)
+    requestAnimationFrame(loop)
   }
 
   private setupStoreWatchers(): void {
@@ -206,11 +205,6 @@ class AudioManager {
       this.spectrumManager = null
     }
   }
-
-  getSpectrumManager(): SpectrumManager | null {
-    return this.spectrumManager
-  }
-
   async play(song: SongType, resetProgress: boolean = true): Promise<void> {
     const store = this.store!
     const engine = this.engine!
@@ -520,23 +514,6 @@ class AudioManager {
 
   seek(time: number): void {
     this.engine!.seek(time / 1000)
-  }
-
-  destroy(): void {
-    if (this.rafId) {
-      cancelAnimationFrame(this.rafId)
-      this.rafId = null
-    }
-    if (this.spectrumManager) {
-      this.spectrumManager.destroy()
-      this.spectrumManager = null
-    }
-    if (this.engine) {
-      this.engine.destroy()
-      this.engine = null
-    }
-    AudioManager.instance = null
-    this.initialized = false
   }
 }
 

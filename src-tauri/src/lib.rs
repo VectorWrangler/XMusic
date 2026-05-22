@@ -2,14 +2,21 @@
 
 use tauri::Manager;
 use crate::commands::windows::{
-    close_lyrics_window,
-    open_lyrics_window,
-    save_lyric_window_state
+    open_lyrics_sync_test_window,
+    close_lyrics_sync_test_window
+};
+use crate::commands::sync_player_state::{
+    update_now_playing,
+    sync_now_playing_position,
+    request_now_playing_snapshot,
 };
 use crate::constants::window_labels;
 
 mod commands;
 mod constants;
+mod models;
+mod windows;
+mod utils;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -20,7 +27,7 @@ pub fn run() {
                 let app_handle = app.handle().clone();
                 main_window.on_window_event(move |event| {
                     if let tauri::WindowEvent::CloseRequested { .. } = event {
-                        if let Some(lyric) = app_handle.get_webview_window(window_labels::DESKTOP_LYRIC) {
+                        if let Some(lyric) = app_handle.get_webview_window(window_labels::SYNC_PLAYER_STATE_TEST) {
                             let _ = lyric.destroy();
                         }
                         app_handle.exit(0);
@@ -33,9 +40,13 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_store::Builder::default().build())
         .invoke_handler(tauri::generate_handler![
-            open_lyrics_window,
-            close_lyrics_window,
-            save_lyric_window_state,
+            // windows
+            open_lyrics_sync_test_window,
+            close_lyrics_sync_test_window,
+            // sync_play_state
+            update_now_playing,
+            sync_now_playing_position,
+            request_now_playing_snapshot,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

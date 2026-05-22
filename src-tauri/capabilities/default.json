@@ -2,7 +2,7 @@
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
   "description": "Capability for the main window",
-  "windows": ["main", "desktop_lyric"],
+  "windows": ["main", "desktop_lyric", "sync_player_state_test"],
   "permissions": [
     "core:default",
     "opener:default",

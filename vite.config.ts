@@ -97,7 +97,11 @@ export default defineConfig({
     rolldownOptions: {
       input: {
         index: resolve(__dirname, 'index.html'),
-        'desktop-lyric': resolve(__dirname, 'windows/desktop-lyric/index.html'),
+        desktop_lyric: resolve(__dirname, 'windows/desktop_lyric/index.html'),
+        sync_player_state_test: resolve(
+          __dirname,
+          'windows/sync_player_state_test/index.html',
+        ),
       },
     },
   },

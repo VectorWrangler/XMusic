@@ -11,6 +11,8 @@ import { openChangeRate } from '@/utils/modal'
 import { useAudioManager } from '@/service/audio-player/AudioManager'
 import { useTimeFormat } from '@/composables/useTimeFormat'
 import { useLyricSync } from '@/composables/useLyricSync'
+import { inTauri } from '@/utils/env'
+import { useSyncPlayerState } from '@/service/audio-player/SyncPlayerState'
 
 const uiStore = useUIStore()
 const dataStore = useDataStore()
@@ -23,6 +25,8 @@ const { togglePlay, prev, next } = useAudioManager()
 const { timeDisplay, toggleTimeFormat } = useTimeFormat()
 
 const { currentLine, hasLrc, lyricIndex } = useLyricSync()
+
+const sync = inTauri ? useSyncPlayerState() : null
 
 // 歌词显示
 const instantLyrics = computed(() => {
@@ -46,6 +50,34 @@ const isShowLyrics = computed(() => {
     lyricIndex.value !== -1
   )
 })
+
+if (inTauri) {
+  watch(
+    () => playStore.playStatus,
+    (playing) => {
+      if (playing) {
+        sync!.start()
+      } else {
+        sync!.pushPosition()
+        sync!.stop()
+      }
+    },
+    { immediate: true },
+  )
+
+  watch(
+    () => playStore.playSong.id,
+    (newId, oldId) => {
+      if (newId !== 0 && newId !== oldId) {
+        sync!.pushFull()
+      }
+    },
+  )
+
+  onBeforeUnmount(() => {
+    sync!.stop()
+  })
+}
 </script>
 
 <template>

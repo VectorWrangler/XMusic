@@ -10,15 +10,15 @@ export const useStatusStore = defineStore(SetupStoreId.Status, () => {
   const listSortOrder = ref<SortOrder>('default')
   /** 是否处于私人FM模式 */
   const isPersonalFmMode = ref<boolean>(false)
-  /** 是否显示桌面歌词 */
-  const showDesktopLyric = ref<boolean>(false)
+  /** 是否显示歌词同步测试窗口 */
+  const showLyricSyncWindow = ref<boolean>(false)
 
   // getters
 
   // actions
   /** 切换桌面歌词显示/隐藏 */
   function toggleDesktopLyric() {
-    showDesktopLyric.value = !showDesktopLyric.value
+    showLyricSyncWindow.value = !showLyricSyncWindow.value
   }
 
   return {
@@ -26,7 +26,7 @@ export const useStatusStore = defineStore(SetupStoreId.Status, () => {
     listSortField,
     listSortOrder,
     isPersonalFmMode,
-    showDesktopLyric,
+    showLyricSyncWindow: showLyricSyncWindow,
     // methods
     toggleDesktopLyric,
   }

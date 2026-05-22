@@ -2,7 +2,6 @@
 import { useAudioManager } from '@/service/audio-player/AudioManager'
 import { usePlayStore, useStatusStore, useUIStore } from '@/stores'
 import { LoopModeIcon } from '@/enum'
-import { invoke } from '@tauri-apps/api/core'
 import { inTauri } from '@/utils/env'
 
 const uiStore = useUIStore()
@@ -27,14 +26,14 @@ const loopModeIcon = computed(() => {
 
 if (inTauri) {
   watch(
-    () => statusStore.showDesktopLyric,
+    () => statusStore.showLyricSyncWindow,
     async (show) => {
       try {
         const { invoke } = await import('@tauri-apps/api/core')
         if (show) {
-          await invoke('open_lyrics_window')
+          await invoke('open_lyrics_sync_test_window')
         } else {
-          await invoke('close_lyrics_window')
+          await invoke('close_lyrics_sync_test_window')
         }
       } catch (e) {
         console.error('桌面歌词操作失败', e)
@@ -51,11 +50,11 @@ if (inTauri) {
     <n-badge
       v-if="inTauri"
       value="ON"
-      :show="statusStore.showDesktopLyric"
+      :show="statusStore.showLyricSyncWindow"
       class="hidden"
     >
       <div class="menu-icon hidden" @click.stop="statusStore.toggleDesktopLyric()">
-        <SvgIcon name="DesktopLyric" :depth="statusStore.showDesktopLyric ? 1 : 3" />
+        <SvgIcon name="DesktopLyric" :depth="statusStore.showLyricSyncWindow ? 1 : 3" />
       </div>
     </n-badge>
     <!-- 音量 -->
