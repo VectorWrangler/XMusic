@@ -78,6 +78,7 @@ const persistentTextAlign = computed<'left' | 'center' | 'right'>(() =>
     data-tauri-drag-region
     :class="{ hovered: isHovered, locked: config.locked }"
     :style="rootStyle"
+    @contextmenu.prevent
   >
     <div
       v-if="track && config.alwaysShowSongInfo"
