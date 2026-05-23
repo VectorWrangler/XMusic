@@ -66,9 +66,9 @@
       .n-layout-toggle-bar__top,
       .n-layout-toggle-bar__bottom {
         background-color: color-mix(
-                        in srgb,
-                        rgb(var(--primary)) 40%,
-                        rgb(var(--background)) 60%
+          in srgb,
+          rgb(var(--primary)) 40%,
+          rgb(var(--background)) 60%
         ) !important;
       }
       &:hover {
@@ -183,10 +183,10 @@ audio {
   // }
   .n-slider-handle {
     transition:
-            opacity 0.3s var(--n-bezier),
-            box-shadow 0.2s var(--n-bezier),
-            transform 0.3s var(--n-bezier),
-            background-color 0.3s var(--n-bezier) !important;
+      opacity 0.3s var(--n-bezier),
+      box-shadow 0.2s var(--n-bezier),
+      transform 0.3s var(--n-bezier),
+      background-color 0.3s var(--n-bezier) !important;
   }
 }
 .n-slider-handle-indicator {
@@ -224,8 +224,8 @@ audio {
   .n-scrollbar-rail__scrollbar {
     right: 0;
     transition:
-            width 0.3s,
-            background-color 0.2s var(--n-scrollbar-bezier) !important;
+      width 0.3s,
+      background-color 0.2s var(--n-scrollbar-bezier) !important;
     &:hover {
       width: 8px;
     }
@@ -279,10 +279,10 @@ audio {
 // skeleton
 .n-skeleton {
   background: linear-gradient(
-                  90deg,
-                  rgba(var(--primary), 0.08) 25%,
-                  rgba(var(--primary), 0.14) 37%,
-                  rgba(var(--primary), 0.08) 63%
+    90deg,
+    rgba(var(--primary), 0.08) 25%,
+    rgba(var(--primary), 0.14) 37%,
+    rgba(var(--primary), 0.08) 63%
   );
   background-size: 400% 100%;
   animation: skeleton-loading 1.4s ease infinite;
@@ -376,8 +376,8 @@ audio {
   .n-empty {
     padding-top: 240px;
     transition:
-            padding 0.3s,
-            opacity 0.3s;
+      padding 0.3s,
+      opacity 0.3s;
   }
   .list-detail.small {
     & ~ .song-list,

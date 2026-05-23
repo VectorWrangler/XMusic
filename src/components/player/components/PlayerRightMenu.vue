@@ -52,6 +52,18 @@ if (inTauri) {
       value="ON"
       :show="statusStore.showLyricSyncWindow"
       class="hidden"
+      v-dev-only
+    >
+      <div class="menu-icon hidden" @click.stop="statusStore.toggleDesktopLyric()">
+        <SvgIcon name="DesktopLyric" :depth="statusStore.showLyricSyncWindow ? 1 : 3" />
+      </div>
+    </n-badge>
+    <!-- 桌面歌词 -->
+    <n-badge
+      v-if="inTauri"
+      value="ON"
+      :show="statusStore.showLyricSyncWindow"
+      class="hidden"
     >
       <div class="menu-icon hidden" @click.stop="statusStore.toggleDesktopLyric()">
         <SvgIcon name="DesktopLyric" :depth="statusStore.showLyricSyncWindow ? 1 : 3" />

@@ -49,7 +49,7 @@ class AppEvents {
   }
 }
 
-export const appEvents= new AppEvents()
+export const appEvents = new AppEvents()
 
 // 便捷方法
 export const showMessage = (

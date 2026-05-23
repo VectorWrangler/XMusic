@@ -144,38 +144,3 @@ export const useNowPlayingSync = (options: NowPlayingSyncOptions): NowPlayingSyn
 
   return { track, lyric, playing, primaryIndex }
 }
-
-/*
- * ────────────────────────────────────────────────────────────────
- *  TODO: Tauri Rust 后端需要实现以下功能
- * ────────────────────────────────────────────────────────────────
- *
- * 1. **数据结构定义**
- *    - 定义 `NowPlayingSnapshot`, `NowPlayingTrack`, `LyricLine` 等结构体
- *    - 需序列化为 JSON 并通过事件 / 命令传递给前端
- *
- * 2. **Tauri 命令：`request_now_playing_snapshot`**
- *    - 返回当前播放的快照，包含：
- *      - track: 当前曲目信息 (title, artist, duration, album, cover 等)
- *      - lyric: 歌词行数组 (每行包含时间、文本、是否背景行等)
- *      - playing: 是否正在播放
- *      - position: 当前播放进度 (毫秒)
- *      - sendTimestamp: 发送该快照时的系统时间戳 (ms)
- *
- * 3. **播放状态变化推送**
- *    - 当曲目切换或歌词更新时，向后端广播事件 `now-playing-lyric-change`
- *      事件 payload 格式同 `NowPlayingSnapshot`
- *
- * 4. **时间同步推送**
- *    - 以 5Hz 左右频率推送 `now-playing-position-sync` 事件
- *      事件 payload: { playing: bool, position: f64, sendTimestamp: u64 }
- *    - sendTimestamp 为事件构造时的 `std::time::SystemTime` 毫秒时间戳
- *
- * 5. **获取播放进度来源**
- *    - 需对接系统当前播放信息（如 Windows 的 `Windows.Media.Control`，
- *      或 Linux 的 MPRIS，或跨平台方案如 `souvlaki`/`mpris`），或自行实现
- *    - 需要持续监听播放器进度变化，推送到前端
- *
- * 6. **生命周期管理**
- *    - 当所有窗口关闭或不再需要同步时，应停止推送事件以节省资源
- */

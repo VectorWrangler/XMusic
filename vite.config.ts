@@ -1,35 +1,33 @@
-import { defineConfig } from 'vite'
+import { fileURLToPath } from 'node:url'
+import { dirname, resolve } from 'path'
+
+const __filename = fileURLToPath(import.meta.url)
+const __dirname = dirname(__filename)
+
+import { defineConfig } from 'vite-plus'
 import vue from '@vitejs/plugin-vue'
 import VueDevTools from 'vite-plugin-vue-devtools'
 import AutoImport from 'unplugin-auto-import/vite'
 import { NaiveUiResolver } from 'unplugin-vue-components/resolvers'
 import Components from 'unplugin-vue-components/vite'
-import { resolve } from 'path'
 import vueJsxPlugin from '@vitejs/plugin-vue-jsx'
 import viteCompression from 'vite-plugin-compression'
 import wasm from 'vite-plugin-wasm'
 
-// process is a nodejs global
 const host = process.env.TAURI_DEV_HOST
 
-// https://vite.dev/config/
 export default defineConfig({
   plugins: [
     vue(),
     vueJsxPlugin({
-      // 开发环境
       ...(process.env.NODE_ENV === 'development' && {
-        optimize: false, // 开发环境关闭优化，加快编译
+        optimize: false,
         transformOn: true,
       }),
-
-      // 生产环境
       ...(process.env.NODE_ENV === 'production' && {
-        optimize: true, // 生产环境开启优化
+        optimize: true,
         transformOn: true,
       }),
-
-      // 通用配置
       mergeProps: true,
       enableObjectSlots: true,
     }),
@@ -50,6 +48,7 @@ export default defineConfig({
     viteCompression(),
     wasm(),
   ],
+
   resolve: {
     alias: {
       '@': resolve(__dirname, './src'),
@@ -59,12 +58,8 @@ export default defineConfig({
   },
 
   publicDir: resolve(__dirname, 'public'),
-
-  // Vite options tailored for Tauri development and only applied in `tauri dev` or `tauri build`
-  //
-  // 1. prevent Vite from obscuring rust errors
   clearScreen: false,
-  // 2. tauri expects a fixed port, fail if that port is not available
+
   server: {
     port: 1420,
     strictPort: true,
@@ -77,7 +72,6 @@ export default defineConfig({
         }
       : undefined,
     watch: {
-      // 3. tell Vite to ignore watching `src-tauri`
       ignored: ['**/src-tauri/**'],
     },
     proxy: {
@@ -92,8 +86,8 @@ export default defineConfig({
       },
     },
   },
+
   build: {
-    minify: 'terser',
     rolldownOptions: {
       input: {
         index: resolve(__dirname, 'index.html'),
@@ -105,11 +99,34 @@ export default defineConfig({
       },
     },
   },
+
   css: {
     preprocessorOptions: {
       scss: {
         silenceDeprecations: ['legacy-js-api'],
       },
     },
+  },
+
+  fmt: {
+    singleQuote: true,
+    trailingComma: 'all',
+    tabWidth: 2,
+    semi: false,
+    printWidth: 90,
+    ignorePatterns: [
+      'dist',
+      'pnpm-lock.yaml',
+      'auto-imports.d.ts',
+      'components.d.ts',
+      '**/src-tauri/**',
+    ],
+  },
+
+  lint: {
+    // rules: {
+    //   'no-console': 'warn',
+    //   'eqeqeq': 'error',
+    // },
   },
 })

@@ -13,110 +13,110 @@
 
 <script lang="ts" setup>
 const props = defineProps<{
-  text?: string;
+  text?: string
   // 滚动速度 (px/frame)
-  speed?: number;
+  speed?: number
   // 延迟时间
-  delay?: number;
+  delay?: number
   // 两个内容之间的间距 (px)
-  gap?: number;
-}>();
+  gap?: number
+}>()
 
-const gap = props.gap ?? 50;
+const gap = props.gap ?? 50
 
-const textRef = ref<HTMLElement | null>(null);
-const textContainerRef = ref<HTMLElement | null>(null);
-const scrollWrapperRef = ref<HTMLElement | null>(null);
+const textRef = ref<HTMLElement | null>(null)
+const textContainerRef = ref<HTMLElement | null>(null)
+const scrollWrapperRef = ref<HTMLElement | null>(null)
 
 // 是否超出宽度
-const isTextOverflowing = ref(false);
+const isTextOverflowing = ref(false)
 
-const { width: textContainerWidth } = useElementSize(textContainerRef);
-const { width: textWidth } = useElementSize(textRef);
+const { width: textContainerWidth } = useElementSize(textContainerRef)
+const { width: textWidth } = useElementSize(textRef)
 
 // 检查文本是否超出宽度
 const checkTextWidth = () => {
   if (textWidth.value && textContainerWidth.value) {
-    isTextOverflowing.value = textWidth.value > textContainerWidth.value;
+    isTextOverflowing.value = textWidth.value > textContainerWidth.value
   }
-  updateScroll();
+  updateScroll()
   // 触发一次重绘，解决某些情况下宽度计算不准确的问题
   if (scrollWrapperRef.value) {
-    scrollWrapperRef.value.style.display = "none";
-    scrollWrapperRef.value.offsetHeight;
-    scrollWrapperRef.value.style.display = "";
+    scrollWrapperRef.value.style.display = 'none'
+    scrollWrapperRef.value.offsetHeight
+    scrollWrapperRef.value.style.display = ''
   }
-};
+}
 
 // 更新滚动状态
 const updateScroll = () => {
   if (isTextOverflowing.value) {
-    startScrolling();
+    startScrolling()
   } else {
-    stopScrolling();
+    stopScrolling()
   }
-};
+}
 
-let animationId: number | null = null;
-let scrollTimeoutId: ReturnType<typeof setTimeout> | null = null;
+let animationId: number | null = null
+let scrollTimeoutId: ReturnType<typeof setTimeout> | null = null
 
 // 开始滚动
 const startScrolling = () => {
-  stopScrolling();
-  if (!textRef.value || !textContainerRef.value || !scrollWrapperRef.value) return;
-  const scrollSpeed = props.speed || 0.5;
+  stopScrolling()
+  if (!textRef.value || !textContainerRef.value || !scrollWrapperRef.value) return
+  const scrollSpeed = props.speed || 0.5
 
-  let currentPos = 0;
+  let currentPos = 0
   const scroll = () => {
-    if (!textRef.value || !textContainerRef.value || !scrollWrapperRef.value) return;
+    if (!textRef.value || !textContainerRef.value || !scrollWrapperRef.value) return
     // 当滚动到足以显示完整克隆内容时重置
     if (currentPos <= -textRef.value.scrollWidth - gap) {
-      currentPos = 0;
+      currentPos = 0
     } else {
-      currentPos -= scrollSpeed;
+      currentPos -= scrollSpeed
     }
-    scrollWrapperRef.value.style.transform = `translateX(${currentPos}px)`;
-    animationId = requestAnimationFrame(scroll);
-  };
+    scrollWrapperRef.value.style.transform = `translateX(${currentPos}px)`
+    animationId = requestAnimationFrame(scroll)
+  }
   // 延迟启动滚动
   scrollTimeoutId = setTimeout(() => {
-    scroll();
-  }, props.delay || 3000);
-};
+    scroll()
+  }, props.delay || 3000)
+}
 
 // 停止滚动
 const stopScrolling = () => {
   if (animationId !== null) {
-    cancelAnimationFrame(animationId);
-    animationId = null;
+    cancelAnimationFrame(animationId)
+    animationId = null
   }
   if (scrollTimeoutId !== null) {
-    clearTimeout(scrollTimeoutId);
-    scrollTimeoutId = null;
+    clearTimeout(scrollTimeoutId)
+    scrollTimeoutId = null
   }
   if (scrollWrapperRef.value) {
-    scrollWrapperRef.value.style.transform = "translateX(0)";
+    scrollWrapperRef.value.style.transform = 'translateX(0)'
   }
-};
+}
 
 watch(
   () => [props.text, textContainerWidth.value, textWidth.value],
   () => {
-    nextTick(checkTextWidth);
+    nextTick(checkTextWidth)
   },
-);
+)
 
 watch(isTextOverflowing, () => {
-  updateScroll();
-});
+  updateScroll()
+})
 
 onMounted(() => {
-  nextTick(checkTextWidth);
-});
+  nextTick(checkTextWidth)
+})
 
 onUnmounted(() => {
-  stopScrolling();
-});
+  stopScrolling()
+})
 </script>
 
 <style lang="scss" scoped>

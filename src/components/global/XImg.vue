@@ -29,7 +29,7 @@ const props = withDefaults(
     decodeAsync: true,
     nativeLazy: true,
     objectFit: 'cover',
-  }
+  },
 )
 
 const emit = defineEmits<{
@@ -96,7 +96,7 @@ watch(
       if (imgSrc.value !== undefined) imgSrc.value = undefined
     }
   },
-  { immediate: true }
+  { immediate: true },
 )
 
 // 监听src变化
@@ -125,7 +125,7 @@ watch(
       }
     }
   },
-  { immediate: true }
+  { immediate: true },
 )
 onUnmounted(() => {
   try {

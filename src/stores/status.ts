@@ -26,7 +26,7 @@ export const useStatusStore = defineStore(SetupStoreId.Status, () => {
     listSortField,
     listSortOrder,
     isPersonalFmMode,
-    showLyricSyncWindow: showLyricSyncWindow,
+    showLyricSyncWindow,
     // methods
     toggleDesktopLyric,
   }
