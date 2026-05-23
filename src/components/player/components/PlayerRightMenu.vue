@@ -23,50 +23,31 @@ const loopModeIcon = computed(() => {
       return LoopModeIcon.ListLoop
   }
 })
-
-if (inTauri) {
-  watch(
-    () => statusStore.showLyricSyncWindow,
-    async (show) => {
-      try {
-        const { invoke } = await import('@tauri-apps/api/core')
-        if (show) {
-          await invoke('open_lyrics_sync_test_window')
-        } else {
-          await invoke('close_lyrics_sync_test_window')
-        }
-      } catch (e) {
-        console.error('桌面歌词操作失败', e)
-      }
-    },
-    { immediate: true, flush: 'post' },
-  )
-}
 </script>
 
 <template>
   <n-flex :size="8" align="center" class="right-menu">
-    <!-- 桌面歌词 -->
+    <!-- 播放状态同步测试窗口 -->
     <n-badge
       v-if="inTauri"
       value="ON"
-      :show="statusStore.showLyricSyncWindow"
+      :show="statusStore.showLyricSyncTestWindow"
       class="hidden"
       v-dev-only
     >
-      <div class="menu-icon hidden" @click.stop="statusStore.toggleDesktopLyric()">
-        <SvgIcon name="DesktopLyric" :depth="statusStore.showLyricSyncWindow ? 1 : 3" />
+      <div class="menu-icon hidden" @click.stop="statusStore.toggleLyricSyncWindow()">
+        测
       </div>
     </n-badge>
     <!-- 桌面歌词 -->
     <n-badge
       v-if="inTauri"
       value="ON"
-      :show="statusStore.showLyricSyncWindow"
+      :show="statusStore.showDesktopLyricWindow"
       class="hidden"
     >
-      <div class="menu-icon hidden" @click.stop="statusStore.toggleDesktopLyric()">
-        <SvgIcon name="DesktopLyric" :depth="statusStore.showLyricSyncWindow ? 1 : 3" />
+      <div class="menu-icon hidden" @click.stop="statusStore.toggleDesktopLyricWindow()">
+        <SvgIcon name="DesktopLyric" :depth="statusStore.showDesktopLyricWindow ? 1 : 3" />
       </div>
     </n-badge>
     <!-- 音量 -->

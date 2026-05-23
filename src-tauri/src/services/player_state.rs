@@ -1,8 +1,8 @@
-// src/commands/sync_play_state.rs
+// src/services/player_state.rs
 
 use std::sync::{LazyLock, Mutex};
 
-use log::{warn, info};
+use log::{info, warn};
 use tauri::AppHandle;
 
 use crate::constants::log_targets;
@@ -14,14 +14,10 @@ use crate::tray;
 use crate::utils::broadcast;
 
 macro_rules! log_info {
-    ($($arg:tt)+) => {{
-        info!(target: log_targets::SYNC_PLAYER_STATE, $($arg)+);
-    }};
+    ($($arg:tt)+) => {{ info!(target: log_targets::SYNC_PLAYER_STATE, $($arg)+); }};
 }
 macro_rules! log_warn {
-    ($($arg:tt)+) => {{
-        warn!(target: log_targets::SYNC_PLAYER_STATE, $($arg)+);
-    }};
+    ($($arg:tt)+) => {{ warn!(target: log_targets::SYNC_PLAYER_STATE, $($arg)+); }};
 }
 
 struct NowPlayingState {
@@ -37,11 +33,7 @@ impl NowPlayingState {
 static NOW_PLAYING: LazyLock<Mutex<NowPlayingState>> =
     LazyLock::new(|| Mutex::new(NowPlayingState::new()));
 
-#[tauri::command]
-pub async fn update_now_playing(
-    app: AppHandle,
-    payload: NowPlayingUpdatePayload,
-) -> Result<(), String> {
+pub async fn update(app: &AppHandle, payload: NowPlayingUpdatePayload) -> Result<(), String> {
     log_info!(
         "收到播放状态更新: track={}, lyric_lines={}",
         payload.track.is_some(),
@@ -70,42 +62,19 @@ pub async fn update_now_playing(
     };
 
     broadcast::emit_to(
-        &app,
+        app,
         window_labels::DESKTOP_LYRIC,
         "now-playing-lyric-change",
         &snapshot,
     );
     log_info!("播放状态已缓存并广播");
 
-    // 更新托盘标题
-    let title = match &snapshot.track {
-        Some(track) => {
-            let artists = match &track.artists {
-                serde_json::Value::Array(arr) => arr
-                    .iter()
-                    .filter_map(|a| a.get("name").and_then(|n| n.as_str()))
-                    .collect::<Vec<_>>()
-                    .join(" / "),
-                serde_json::Value::String(s) => s.clone(),
-                _ => String::new(),
-            };
-            format!("{} - {}", track.name, artists)
-        }
-        None => "未在播放".to_string(),
-    };
-
-    tray::update_title(&app, &title);
-
+    update_tray_title(app, &snapshot);
 
     Ok(())
 }
 
-#[tauri::command]
-pub async fn sync_now_playing_position(
-    app: AppHandle,
-    position: f64,
-    playing: bool,
-) -> Result<(), String> {
+pub async fn sync_position(app: &AppHandle, position: f64, playing: bool) -> Result<(), String> {
     log_info!("位置同步: position={:.0}ms, playing={}", position, playing);
 
     let ts = now_ms();
@@ -125,7 +94,7 @@ pub async fn sync_now_playing_position(
     }
 
     broadcast::emit_to(
-        &app,
+        app,
         window_labels::DESKTOP_LYRIC,
         "now-playing-position-sync",
         &sync,
@@ -135,8 +104,7 @@ pub async fn sync_now_playing_position(
     Ok(())
 }
 
-#[tauri::command]
-pub async fn request_now_playing_snapshot() -> Result<NowPlayingSnapshot, String> {
+pub async fn get_snapshot() -> Result<NowPlayingSnapshot, String> {
     log_info!("请求当前播放快照");
 
     let state = NOW_PLAYING.lock().map_err(|e| e.to_string())?;
@@ -154,6 +122,26 @@ pub async fn request_now_playing_snapshot() -> Result<NowPlayingSnapshot, String
             Err("暂无播放信息".into())
         }
     }
+}
+
+fn update_tray_title(app: &AppHandle, snapshot: &NowPlayingSnapshot) {
+    let title = match &snapshot.track {
+        Some(track) => {
+            let artists = match &track.artists {
+                serde_json::Value::Array(arr) => arr
+                    .iter()
+                    .filter_map(|a| a.get("name").and_then(|n| n.as_str()))
+                    .collect::<Vec<_>>()
+                    .join(" / "),
+                serde_json::Value::String(s) => s.clone(),
+                _ => String::new(),
+            };
+            format!("{} - {}", track.name, artists)
+        }
+        None => "未在播放".to_string(),
+    };
+
+    tray::update_title(app, &title);
 }
 
 fn now_ms() -> u64 {

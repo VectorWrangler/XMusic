@@ -1,10 +1,10 @@
-import { shallowRef, ref, onMounted, onBeforeUnmount } from 'vue'
-import type { Ref, ShallowRef } from 'vue'
-import { invoke } from '@tauri-apps/api/core'
-import { listen, type UnlistenFn } from '@tauri-apps/api/event'
-import type { LyricLine } from '@shared/lyrics'
-import type { NowPlayingSnapshot, NowPlayingTrack } from '@shared/now_playing'
-import { clampLastLineEnd } from '@windows/shared/utils/lyric_sync'
+import {shallowRef, ref, onMounted, onBeforeUnmount} from 'vue'
+import type {Ref, ShallowRef} from 'vue'
+import {invoke} from '@tauri-apps/api/core'
+import {listen, type UnlistenFn} from '@tauri-apps/api/event'
+import type {LyricLine} from '@shared/lyrics'
+import type {NowPlayingSnapshot, NowPlayingTrack} from '@shared/now_playing'
+import {clampLastLineEnd} from '@windows/shared/utils/lyric_sync'
 
 /** 同步偏差阈值；偏差超过此值才重置锚点，避免每次 5Hz 同步都打断动画 */
 const SYNC_DRIFT_THRESHOLD = 300
@@ -32,7 +32,7 @@ export interface NowPlayingSync {
  * 播放状态同步：拉取/订阅快照、维护播放锚点、RAF 高频更新 currentMs 与 primaryIndex
  */
 export const useNowPlayingSync = (options: NowPlayingSyncOptions): NowPlayingSync => {
-  const { pickIndex, logTag } = options
+  const {pickIndex, logTag} = options
 
   const track = shallowRef<NowPlayingTrack | null>(null)
   const lyric = shallowRef<LyricLine[]>([])
@@ -73,6 +73,14 @@ export const useNowPlayingSync = (options: NowPlayingSyncOptions): NowPlayingSyn
     playing.value = snap.playing
     primaryIndex.value = -1
     resetAnchor(snap.position, snap.sendTimestamp)
+    // 日志
+    const firstLine = snap.lyric[0]?.words?.map(w => w.word).join('') || ''
+    const lastLine = snap.lyric[snap.lyric.length - 1]?.words?.map(w => w.word).join('') || ''
+    console.log(
+      `[${logTag}] 收到快照: track=${snap.track?.name ?? '无'}, ` +
+      `lyric=${snap.lyric.length}行, ` +
+      `首行="${firstLine}", 尾行="${lastLine}"`
+    )
   }
 
   const syncOnce = (): void => {
@@ -97,36 +105,34 @@ export const useNowPlayingSync = (options: NowPlayingSyncOptions): NowPlayingSyn
   let liveSnapshotApplied = false
 
   onMounted(async () => {
-    // 订阅后端推送事件（先订阅，避免错过早于快照的事件）
+    // 先订阅事件
     try {
-      const unlisten1 = await listen<NowPlayingSnapshot>(
-        'now-playing-lyric-change',
+      const unlisten1 = await listen<NowPlayingSnapshot>('now-playing-lyric-change', (event) => {
+        liveSnapshotApplied = true
+        applySnapshot(event.payload)
+        kickTick()
+      })
+      unsubscribers.push(unlisten1)
+
+      const unlisten2 = await listen<{ playing: boolean; position: number; sendTimestamp: number }>(
+        'now-playing-position-sync',
         (event) => {
-          liveSnapshotApplied = true
-          applySnapshot(event.payload)
+          playing.value = event.payload.playing
+          applyAnchor(event.payload.position, event.payload.sendTimestamp)
           kickTick()
         },
       )
-      unsubscribers.push(unlisten1)
-
-      const unlisten2 = await listen<{
-        playing: boolean
-        position: number
-        sendTimestamp: number
-      }>('now-playing-position-sync', (event) => {
-        playing.value = event.payload.playing
-        applyAnchor(event.payload.position, event.payload.sendTimestamp)
-        kickTick()
-      })
       unsubscribers.push(unlisten2)
     } catch (error) {
       console.error(`[${logTag}] Failed to subscribe to events`, error)
     }
 
-    // 请求初始快照
+    // 再请求快照
     try {
       const snap = await invoke<NowPlayingSnapshot>('request_now_playing_snapshot')
-      if (!liveSnapshotApplied) applySnapshot(snap)
+      if (!liveSnapshotApplied && snap.lyric.length > 0) {
+        applySnapshot(snap)
+      }
     } catch (error) {
       console.error(`[${logTag}] requestSnapshot failed`, error)
     }
@@ -142,5 +148,5 @@ export const useNowPlayingSync = (options: NowPlayingSyncOptions): NowPlayingSyn
     for (const off of unsubscribers) off()
   })
 
-  return { track, lyric, playing, primaryIndex }
+  return {track, lyric, playing, primaryIndex}
 }

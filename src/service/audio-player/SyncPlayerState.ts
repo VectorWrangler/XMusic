@@ -1,63 +1,82 @@
-import { inTauri } from '@/utils/env'
-import { usePlayStore } from '@/stores/play'
-import { useLyricStore } from '@/stores/lyric'
+import {inTauri} from "@/utils/env";
+import {useLyricStore, usePlayStore} from "@/stores";
 
-/**
- * 播放状态同步到 Tauri Rust 后端
- *
- * 使用方式：
- *   const sync = useNowPlayingSync()
- *   sync.start()    // 开始位置同步
- *   sync.pushFull() // 曲目/歌词变化时推送完整快照
- *   sync.stop()     // 停止位置同步
- */
 export const useSyncPlayerState = () => {
   let rafId: number | null = null
   let syncFrameCounter = 0
-  const SYNC_EVERY_N_FRAMES = 12 // ≈200ms (60fps × 0.2s)
+  let unwatchLyric: (() => void) | null = null
+  const SYNC_EVERY_N_FRAMES = 12
 
   const playStore = usePlayStore()
   const lyricStore = useLyricStore()
 
-  /** 获取 invoke（动态导入，非 Tauri 环境不加载） */
   const getInvoke = async () => {
-    const { invoke } = await import('@tauri-apps/api/core')
+    const {invoke} = await import('@tauri-apps/api/core')
     return invoke
   }
 
-  /** 同步完整播放状态（曲目/歌词变化时调用） */
-  const pushFull = async (): Promise<void> => {
-    if (!inTauri) return
-    try {
-      const invoke = await getInvoke()
-      const track = playStore.playSong
-      const lines = lyricStore.hasYrc
-        ? lyricStore.currentLyric.yrcData
-        : lyricStore.currentLyric.lrcData
+  const watchLyricAndPush = () => {
+    if (unwatchLyric) unwatchLyric()
 
-      await invoke('update_now_playing', {
-        payload: {
-          track:
-            track.id !== 0
-              ? {
-                  id: track.id,
-                  name: track.name,
-                  artists: track.artists || '未知歌手',
-                  album: track.album || null,
-                  duration: track.duration || 0,
-                  cover: track.cover || undefined,
-                }
-              : null,
-          lyric: lines,
-          source: null,
-        },
-      })
-    } catch (error) {
-      console.error('[SyncPlayerState] pushFull 失败:', error)
-    }
+    unwatchLyric = watch(
+      () => lyricStore.currentLyric,
+      (lyric) => {
+        const lines = lyricStore.hasYrc ? lyric.yrcData : lyric.lrcData
+        if (lines.length > 0) {
+          pushFull()
+        }
+      },
+      { deep: true }
+    )
   }
 
-  /** 同步播放位置（高频，约 200ms 一次） */
+
+  const pushFull = async (): Promise<void> => {
+  if (!inTauri) return
+  try {
+    const invoke = await getInvoke()
+    const track = playStore.playSong
+
+    let lines = lyricStore.hasYrc
+      ? lyricStore.currentLyric.yrcData
+      : lyricStore.currentLyric.lrcData
+
+    if (lines.length === 0 && track.id !== 0) {
+      if (!lyricStore.loading) {
+        await lyricStore.loadLyric(track.id as number)
+        lines = lyricStore.hasYrc
+          ? lyricStore.currentLyric.yrcData
+          : lyricStore.currentLyric.lrcData
+      }
+    }
+
+    const firstLine = lines[0]?.words?.map(w => w.word).join('') || ''
+    console.log(
+      `[SyncPlayerState] pushFull: track=${track.name}, ` +
+      `lyric=${lines.length}行, 首行="${firstLine}"`
+    )
+
+    await invoke('update_now_playing', {
+      payload: {
+        track: track.id !== 0
+          ? {
+              id: track.id,
+              name: track.name,
+              artists: track.artists || '未知歌手',
+              album: track.album || null,
+              duration: track.duration || 0,
+              cover: track.cover || undefined,
+            }
+          : null,
+        lyric: lines,
+        source: null,
+      },
+    })
+  } catch (error) {
+    console.error('[SyncPlayerState] pushFull 失败:', error)
+  }
+}
+
   const pushPosition = async (): Promise<void> => {
     if (!inTauri) return
     try {
@@ -66,10 +85,10 @@ export const useSyncPlayerState = () => {
         position: playStore.currentTime,
         playing: playStore.playStatus,
       })
-    } catch {}
+    } catch {
+    }
   }
 
-  /** RAF 循环 */
   const loop = (): void => {
     syncFrameCounter++
     if (syncFrameCounter >= SYNC_EVERY_N_FRAMES) {
@@ -79,18 +98,25 @@ export const useSyncPlayerState = () => {
     rafId = requestAnimationFrame(loop)
   }
 
-  const start = (): void => {
+   const start = (): void => {
     if (!inTauri || rafId !== null) return
+    console.log('[SyncPlayerState] start')
     syncFrameCounter = 0
     rafId = requestAnimationFrame(loop)
+    watchLyricAndPush()
   }
 
   const stop = (): void => {
     if (rafId !== null) {
+      console.log('[SyncPlayerState] stop')
       cancelAnimationFrame(rafId)
       rafId = null
     }
+    if (unwatchLyric) {
+      unwatchLyric()
+      unwatchLyric = null
+    }
   }
 
-  return { pushFull, pushPosition, start, stop }
+  return {pushFull, pushPosition, start, stop}
 }

@@ -1,2 +1,2 @@
 pub mod windows;
-pub mod sync_player_state;
+pub mod player_state;

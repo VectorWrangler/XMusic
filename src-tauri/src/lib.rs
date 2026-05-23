@@ -3,9 +3,11 @@
 use tauri::Manager;
 use crate::commands::windows::{
     open_lyrics_sync_test_window,
-    close_lyrics_sync_test_window
+    close_lyrics_sync_test_window,
+    open_desktop_lyric_window,
+    close_desktop_lyric_window
 };
-use crate::commands::sync_player_state::{
+use crate::commands::player_state::{
     update_now_playing,
     sync_now_playing_position,
     request_now_playing_snapshot,
@@ -19,6 +21,7 @@ mod models;
 mod windows;
 mod utils;
 mod tray;
+mod services;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -47,6 +50,8 @@ pub fn run() {
             // windows
             open_lyrics_sync_test_window,
             close_lyrics_sync_test_window,
+            open_desktop_lyric_window,
+            close_desktop_lyric_window,
             // sync_play_state
             update_now_playing,
             sync_now_playing_position,
