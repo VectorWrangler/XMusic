@@ -11,17 +11,21 @@ use crate::commands::sync_player_state::{
     request_now_playing_snapshot,
 };
 use crate::constants::window_labels;
+use crate::tray::create_tray;
 
 mod commands;
 mod constants;
 mod models;
 mod windows;
 mod utils;
+mod tray;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
         .setup(|app| {
+            // 创建托盘
+            create_tray(app.handle())?;
             // 获取主窗口
             if let Some(main_window) = app.get_webview_window(window_labels::MAIN) {
                 let app_handle = app.handle().clone();

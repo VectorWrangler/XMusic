@@ -10,6 +10,7 @@ use crate::constants::window_labels;
 use crate::models::now_playing::{
     NowPlayingPositionSync, NowPlayingSnapshot, NowPlayingUpdatePayload,
 };
+use crate::tray;
 use crate::utils::broadcast;
 
 macro_rules! log_info {
@@ -75,6 +76,26 @@ pub async fn update_now_playing(
         &snapshot,
     );
     log_info!("播放状态已缓存并广播");
+
+    // 更新托盘标题
+    let title = match &snapshot.track {
+        Some(track) => {
+            let artists = match &track.artists {
+                serde_json::Value::Array(arr) => arr
+                    .iter()
+                    .filter_map(|a| a.get("name").and_then(|n| n.as_str()))
+                    .collect::<Vec<_>>()
+                    .join(" / "),
+                serde_json::Value::String(s) => s.clone(),
+                _ => String::new(),
+            };
+            format!("{} - {}", track.name, artists)
+        }
+        None => "未在播放".to_string(),
+    };
+
+    tray::update_title(&app, &title);
+
 
     Ok(())
 }
