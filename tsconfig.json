@@ -36,6 +36,7 @@
     "src/**/*.d.ts",
     "src/**/*.tsx",
     "src/**/*.vue",
+    "src/typings/**/*.d.ts",
     "windows/**/*",
     "windows/**/*.vue"
   ],
