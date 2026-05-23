@@ -15,6 +15,7 @@ fn config() -> WindowConfig {
         default_width: 800.0,
         default_height: 80.0,
         disable_snap: true,
+        ..Default::default()
     }
 }
 

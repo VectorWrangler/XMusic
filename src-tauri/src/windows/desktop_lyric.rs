@@ -14,7 +14,11 @@ fn config() -> WindowConfig {
         default_y: 200.0,
         default_width: 800.0,
         default_height: 80.0,
+        decorations: Some(false),
+        transparent: Some(true),
+        shadow: Some(false),
         disable_snap: true,
+        ..Default::default()
     }
 }
 

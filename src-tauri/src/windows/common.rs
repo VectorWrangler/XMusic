@@ -19,7 +19,31 @@ pub struct WindowConfig {
     pub default_y: f64,
     pub default_width: f64,
     pub default_height: f64,
+    pub decorations: Option<bool>,
+    pub transparent: Option<bool>,
+    pub shadow: Option<bool>,
     pub disable_snap: bool,
+}
+
+impl Default for WindowConfig {
+    fn default() -> Self {
+        Self {
+            label: "",
+            url: WebviewUrl::App("".into()),
+            min_width: 400.0,
+            min_height: 200.0,
+            max_width: 1920.0,
+            max_height: 1080.0,
+            default_x: 200.0,
+            default_y: 200.0,
+            default_width: 800.0,
+            default_height: 600.0,
+            decorations: Some(true),
+            transparent: Some(false),
+            shadow: Some(true),
+            disable_snap: false,
+        }
+    }
 }
 
 pub async fn open(app: &AppHandle, config: WindowConfig) -> Result<(), String> {
@@ -105,7 +129,7 @@ pub fn close(app: &AppHandle, config: &WindowConfig) -> Result<(), String> {
 }
 
 fn create_window(app: &AppHandle, config: &WindowConfig, x: f64, y: f64, w: f64, h: f64) -> Result<WebviewWindow, String> {
-    WebviewWindowBuilder::new(app, config.label, config.url.clone())
+    let mut builder = WebviewWindowBuilder::new(app, config.label, config.url.clone())
         .visible(false)
         .position(x, y)
         .inner_size(w, h)
@@ -115,9 +139,19 @@ fn create_window(app: &AppHandle, config: &WindowConfig, x: f64, y: f64, w: f64,
         .closable(false)
         .resizable(true)
         .always_on_top(true)
-        .focused(false)
-        .build()
-        .map_err(|e| format!("创建窗口失败: {e}"))
+        .focused(false);
+
+    if let Some(decorations) = config.decorations {
+        builder = builder.decorations(decorations);
+    }
+    if let Some(transparent) = config.transparent {
+        builder = builder.transparent(transparent);
+    }
+    if let Some(shadow) = config.shadow {
+        builder = builder.shadow(shadow);
+    }
+
+    builder.build().map_err(|e| format!("创建窗口失败: {e}"))
 }
 
 fn on_close_save(app: &AppHandle, window: &WebviewWindow, config: WindowConfig) {
