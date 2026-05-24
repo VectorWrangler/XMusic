@@ -1,6 +1,9 @@
 package com.imly.xmusic.server.filter;
 
 import com.imly.xmusic.server.common.utils.JwtUtil;
+import com.imly.xmusic.server.entity.CustomUser;
+import com.imly.xmusic.server.entity.User;
+import com.imly.xmusic.server.service.UserService;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -25,6 +28,7 @@ import java.util.stream.Collectors;
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private final JwtUtil jwtUtil;
+    private final UserService userService;
 
     @Override
     protected void doFilterInternal(@NonNull HttpServletRequest request,
@@ -32,23 +36,44 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                                     @NonNull FilterChain chain) throws ServletException, IOException {
 
         String token = extractToken(request);
-        log.info("【JWT过滤器】拿到的token：{}", token); // 加日志
+        log.info("【JWT过滤器】拿到的token：{}", token);
 
         if (token != null) {
             boolean validate = jwtUtil.validateAccessToken(token);
-            log.info("【JWT过滤器】token校验结果：{}", validate); // 加日志
+            log.info("【JWT过滤器】token校验结果：{}", validate);
 
             if (validate) {
                 String username = jwtUtil.getUsernameFromToken(token);
-                log.info("【JWT过滤器】解析出用户名：{}", username); // 加日志
+                log.info("【JWT过滤器】解析出用户名：{}", username);
 
-                List<String> roles = jwtUtil.getRolesFromToken(token);
-                List<SimpleGrantedAuthority> authorities = roles.stream()
+                // 查询数据库业务用户
+                User dbUser = userService.getByIdentifier(username);
+                if (dbUser == null) {
+                    chain.doFilter(request, response);
+                    return;
+                }
+
+                // 封装安全认证用户CustomUser
+                List<String> roleCodes = userService.getUserRoleCodes(dbUser.getId());
+                CustomUser customUser = CustomUser.builder()
+                        .id(dbUser.getId())
+                        .username(dbUser.getUsername())
+                        .nickname(dbUser.getNickname())
+                        .email(dbUser.getEmail())
+                        .password(dbUser.getPassword() != null ? dbUser.getPassword() : "")
+                        .avatarUrl(dbUser.getAvatarUrl())
+                        .roleCodes(roleCodes)
+                        .lastLoginTime(dbUser.getLastLoginTime())
+                        .status(dbUser.getStatus())
+                        .build();
+
+                List<SimpleGrantedAuthority> authorities = roleCodes.stream()
                         .map(role -> new SimpleGrantedAuthority("ROLE_" + role.toUpperCase()))
                         .collect(Collectors.toList());
 
+                // 存入CustomUser作为认证主体
                 UsernamePasswordAuthenticationToken authentication =
-                        new UsernamePasswordAuthenticationToken(username, null, authorities);
+                        new UsernamePasswordAuthenticationToken(customUser, null, authorities);
                 authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
                 SecurityContextHolder.getContext().setAuthentication(authentication);
             }

@@ -37,9 +37,7 @@ public class PlaylistServiceImpl extends ServiceImpl<PlaylistMapper, Playlist> i
 
     @Override
     @Transactional
-    public Playlist createPlaylist(String name, PlaylistType type) {
-        Long userId = getCurrentUserId();
-
+    public Playlist createPlaylist(String name, PlaylistType type, Long userId) {
         Playlist playlist = new Playlist();
         playlist.setUserId(userId);
         playlist.setName(name);
@@ -52,20 +50,18 @@ public class PlaylistServiceImpl extends ServiceImpl<PlaylistMapper, Playlist> i
 
     @Override
     @Transactional
-    public Playlist getOrCreateDefaultPlaylist(PlaylistType type) {
-        Long userId = getCurrentUserId();
-
+    public Playlist getOrCreateDefaultPlaylist(PlaylistType type, Long userId) {
         // 只支持 FAVORITE 和 RECENT 类型
         if (type != PlaylistType.FAVORITE && type != PlaylistType.RECENT) {
             throw new IllegalArgumentException("只支持 FAVORITE 和 RECENT 类型");
         }
 
         // 查询是否存在
-        Playlist playlist = getUserPlaylistByType(type);
+        Playlist playlist = getUserPlaylistByType(type, userId);
 
         // 不存在则创建
         if (playlist == null) {
-            String name = type == PlaylistType.FAVORITE ? "{FAVORITE}" : "{RECENT}";
+            String name = type == PlaylistType.FAVORITE ? "我喜欢" : "最近播放";
 
             playlist = new Playlist();
             playlist.setUserId(userId);
@@ -80,20 +76,12 @@ public class PlaylistServiceImpl extends ServiceImpl<PlaylistMapper, Playlist> i
     }
 
     @Override
-    public Playlist getUserPlaylistByType(PlaylistType type) {
-        Long userId = getCurrentUserId();
-
+    public Playlist getUserPlaylistByType(PlaylistType type, Long userId) {
         return getOne(
                 new LambdaQueryWrapper<Playlist>()
                         .eq(Playlist::getUserId, userId)
                         .eq(Playlist::getType, type)
         );
-    }
-
-    @Override
-    public PlaylistDetailVO getPlaylistDetail(Long playlistId) {
-        Long currentUserId = getCurrentUserId();
-        return getPlaylistDetail(playlistId, currentUserId);
     }
 
     @Override
@@ -113,8 +101,7 @@ public class PlaylistServiceImpl extends ServiceImpl<PlaylistMapper, Playlist> i
         return buildPlaylistDetail(playlist, currentUserId);
     }
 
-    @Override
-    public PlaylistDetailVO buildPlaylistDetail(Playlist playlist, Long currentUserId) {
+    private PlaylistDetailVO buildPlaylistDetail(Playlist playlist, Long currentUserId) {
         // 1. 查询创建者信息
         UserInfoVO creator = userService.getUserInfo(playlist.getUserId());
 
@@ -149,11 +136,11 @@ public class PlaylistServiceImpl extends ServiceImpl<PlaylistMapper, Playlist> i
      */
     private PreviewTracksVO getPreviewSongs(Long playlistId) {
         List<String> songNames = playlistSongMapper.selectList(
-                new LambdaQueryWrapper<PlaylistSong>()
-                        .eq(PlaylistSong::getPlaylistId, playlistId)
-                        .orderByAsc(PlaylistSong::getSortOrder)
-                        .last("LIMIT 2")
-        ).stream()
+                        new LambdaQueryWrapper<PlaylistSong>()
+                                .eq(PlaylistSong::getPlaylistId, playlistId)
+                                .orderByAsc(PlaylistSong::getSortOrder)
+                                .last("LIMIT 2")
+                ).stream()
                 .map(PlaylistSong::getSongId)
                 .toList()
                 .stream()
@@ -171,19 +158,5 @@ public class PlaylistServiceImpl extends ServiceImpl<PlaylistMapper, Playlist> i
         String second = songNames.size() > 1 ? songNames.get(1) : null;
 
         return new PreviewTracksVO(first, second);
-    }
-
-    /**
-     * 获取当前用户ID
-     */
-    private Long getCurrentUserId() {
-        return userService.getCurrentUserId();
-    }
-
-    /**
-     * 获取当前用户昵称
-     */
-    private String getCurrentUserNickname() {
-        return userService.getCurrentUserInfo().nickname();
     }
 }

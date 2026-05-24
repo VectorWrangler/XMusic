@@ -178,11 +178,6 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
     }
 
     @Override
-    public UserInfoVO getCurrentUserInfo() {
-        return getUserInfo(getCurrentUserId());
-    }
-
-    @Override
     public UserInfoVO getUserInfo(Long userId) {
         User user = getById(userId);
         if (user == null) {
@@ -242,21 +237,5 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
             throw new BusinessException(ErrorCode.USER_BATCH_DELETE_FAILED);
         }
         log.info("批量删除用户成功: {}", ids);
-    }
-
-    @Override
-    public Long getCurrentUserId() {
-        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        if (authentication == null || authentication.getPrincipal() == null) {
-            throw new BusinessException(ErrorCode.BUSINESS_ERROR, "获取用户信息失败");
-        }
-        String username = (String) authentication.getPrincipal();
-
-        if (username == null || username.isEmpty() || username.equals("anonymousUser")) {
-            throw new BusinessException(ErrorCode.USER_TOKEN_INVALID, "匿名用户无法获取用户信息");
-        }
-
-        User user = getByUsername(username);
-        return user.getId();
     }
 }

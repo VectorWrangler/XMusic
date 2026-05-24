@@ -2,6 +2,7 @@ package com.imly.xmusic.server.controller;
 
 import com.imly.xmusic.server.common.result.Result;
 import com.imly.xmusic.server.dto.*;
+import com.imly.xmusic.server.entity.CustomUser;
 import com.imly.xmusic.server.service.AuthService;
 import com.imly.xmusic.server.service.UserService;
 import com.imly.xmusic.server.service.VerificationCodeService;
@@ -13,6 +14,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 @Slf4j
@@ -56,8 +58,8 @@ public class AuthController {
 
     @GetMapping("/userinfo")
     @Operation(summary = "获取当前登录用户信息")
-    public Result<UserInfoVO> getUserInfo(){
-        return Result.success(userService.getCurrentUserInfo());
+    public Result<UserInfoVO> getUserInfo(@AuthenticationPrincipal CustomUser user){
+        return Result.success(userService.getUserInfo(user.getId()));
     }
 
 

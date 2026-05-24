@@ -14,7 +14,6 @@ import com.imly.xmusic.server.mapper.SongMapper;
 import com.imly.xmusic.server.service.LikeService;
 import com.imly.xmusic.server.service.PlaylistService;
 import com.imly.xmusic.server.service.SongService;
-import com.imly.xmusic.server.service.UserService;
 import com.imly.xmusic.server.common.result.PageResult;
 import com.imly.xmusic.server.vo.SongVO;
 import com.imly.xmusic.server.vo.playlist.PlaylistDetailVO;
@@ -24,7 +23,6 @@ import org.jspecify.annotations.NonNull;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -35,7 +33,6 @@ import java.util.stream.Collectors;
 @Service
 @RequiredArgsConstructor
 public class LikeServiceImpl implements LikeService {
-    private final UserService userService;
     private final PlaylistSongMapper playlistSongMapper;
     private final SongMapper songMapper;
     private final SongService songService;
@@ -43,10 +40,9 @@ public class LikeServiceImpl implements LikeService {
 
     @Override
     @Transactional
-    public void like(Long songId) {
+    public void like(Long userId, Long songId) {
         validateSongExists(songId);
-        Long userId = getCurrentUserId();
-        Playlist favoritePlaylist = getOrCreateFavoritePlaylist();
+        Playlist favoritePlaylist = getOrCreateFavoritePlaylist(userId);
 
         // 检查是否存在
         Long count = playlistSongMapper.selectCount(
@@ -64,19 +60,16 @@ public class LikeServiceImpl implements LikeService {
         PlaylistSong playlistSong = new PlaylistSong();
         playlistSong.setSongId(songId);
         playlistSong.setPlaylistId(favoritePlaylist.getId());
-        // 这里sort_order由触发器自动设置
 
         playlistSongMapper.insert(playlistSong);
         log.info("用户喜欢歌曲: userId={}, songId={}", userId, songId);
-
     }
 
     @Override
     @Transactional
-    public void unlike(Long songId) {
+    public void unlike(Long userId, Long songId) {
         validateSongExists(songId);
-        Long userId = getCurrentUserId();
-        Playlist favoritePlaylist = getOrCreateFavoritePlaylist();
+        Playlist favoritePlaylist = getOrCreateFavoritePlaylist(userId);
 
         // 从喜欢歌单移除
         playlistSongMapper.delete(
@@ -89,8 +82,8 @@ public class LikeServiceImpl implements LikeService {
     }
 
     @Override
-    public boolean isLiked(Long songId) {
-        Playlist favoritePlaylist = getOrCreateFavoritePlaylist();
+    public boolean isLiked(Long userId, Long songId) {
+        Playlist favoritePlaylist = getOrCreateFavoritePlaylist(userId);
 
         Long count = playlistSongMapper.selectCount(
                 new LambdaQueryWrapper<PlaylistSong>()
@@ -102,18 +95,20 @@ public class LikeServiceImpl implements LikeService {
     }
 
     @Override
-    public PlaylistDetailVO getDetail() {
-        Playlist playlist = getOrCreateFavoritePlaylist();
+    public PlaylistDetailVO getDetail(Long userId) {
+        Playlist playlist = playlistService.getUserPlaylistByType(PlaylistType.FAVORITE, userId);
 
-        // “喜欢”歌单使用第一首歌的封面作为歌单封面
-        // String coverUrl = getFirstSongCoverUrl(playlist.getId());
-
-        return playlistService.buildPlaylistDetail(playlist, getCurrentUserId());
+        return playlistService.getPlaylistDetail(playlist.getId(), userId);
     }
 
     @Override
-    public PageResult<SongVO> getLikedSong(@NonNull PageDTO pageDTO) {
-        Playlist favoritePlaylist = getOrCreateFavoritePlaylist();
+    public PageResult<SongVO> getLikedSong(Long userId, @NonNull PageDTO pageDTO) {
+        Playlist favoritePlaylist = playlistService.getUserPlaylistByType(PlaylistType.FAVORITE, userId);
+
+        // 如果还没有喜欢歌单，返回空结果
+        if (favoritePlaylist == null) {
+            return new PageResult<>(new Page<>(pageDTO.getCurrent(), pageDTO.getSize()));
+        }
 
         Page<PlaylistSong> playlistSongPage = playlistSongMapper.selectPage(
                 new Page<>(pageDTO.getCurrent(), pageDTO.getSize()),
@@ -151,17 +146,10 @@ public class LikeServiceImpl implements LikeService {
     }
 
     /**
-     * 获取当前用户ID
-     */
-    private Long getCurrentUserId() {
-        return userService.getCurrentUserId();
-    }
-
-    /**
      * 获取或创建当前用户的喜欢歌单
      */
-    private Playlist getOrCreateFavoritePlaylist() {
-        return playlistService.getOrCreateDefaultPlaylist(PlaylistType.FAVORITE);
+    private Playlist getOrCreateFavoritePlaylist(Long userId) {
+        return playlistService.getOrCreateDefaultPlaylist(PlaylistType.FAVORITE, userId);
     }
 
     private void validateSongExists(Long songId) {
@@ -171,23 +159,4 @@ public class LikeServiceImpl implements LikeService {
             throw new BusinessException(ErrorCode.SONG_NOT_FOUND, "歌曲不存在");
         }
     }
-
-    /**
-     * 获取歌单中第一首歌曲的封面URL
-     *
-     * @param playlistId 歌单ID
-     * @return 第一首歌曲的封面URL，如果没有歌曲则返回歌单默认封面
-     */
-//    private String getFirstSongCoverUrl(Long playlistId){
-//        PlaylistSong firstSong = playlistSongMapper.selectOne(
-//                new LambdaQueryWrapper<PlaylistSong>()
-//                        .eq(PlaylistSong::getPlaylistId, playlistId)
-//                        .orderByAsc(PlaylistSong::getSortOrder)
-//                        .last("LIMIT 1")
-//        );
-//
-//        if (firstSong == null) {
-//            return null;
-//        }
-//    }
 }

@@ -1,19 +1,18 @@
 package com.imly.xmusic.server.service.impl;
 
 import com.imly.xmusic.server.common.enums.user.UserStatus;
+import com.imly.xmusic.server.entity.CustomUser;
 import com.imly.xmusic.server.entity.User;
 import com.imly.xmusic.server.service.UserService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.NonNull;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
-import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -47,19 +46,18 @@ public class CustomUserDetailsService implements UserDetailsService {
         // 获取用户角色列表
         List<String> roleCodes = userService.getUserRoleCodes(user.getId());
 
-        // 构建权限列表
-        List<SimpleGrantedAuthority> authorities = roleCodes.stream()
-                .map(role -> new SimpleGrantedAuthority("ROLE_" + role.toUpperCase()))
-                .collect(Collectors.toList());
-
         log.debug("用户 {} 登录，角色: {}", username, roleCodes);
 
-        return org.springframework.security.core.userdetails.User.builder()
+        return CustomUser.builder()
+                .id(user.getId())
                 .username(user.getUsername())
+                .nickname(user.getNickname())
+                .email(user.getEmail())
                 .password(user.getPassword() != null ? user.getPassword() : "")
-                .authorities(authorities)
-                .accountLocked(UserStatus.BANNED.equals(user.getStatus()))
-                .disabled(UserStatus.DISABLED.equals(user.getStatus()))
+                .avatarUrl(user.getAvatarUrl())
+                .roleCodes(roleCodes)
+                .lastLoginTime(user.getLastLoginTime())
+                .status(user.getStatus())
                 .build();
     }
 }
