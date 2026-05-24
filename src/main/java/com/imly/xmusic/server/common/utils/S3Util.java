@@ -89,25 +89,35 @@ public class S3Util {
     }
 
     /**
-     * 上传字节数组
+     * 上传字节数组（自动生成文件名）
      * @param bytes 字节数组
-     * @param fileName 文件名
+     * @param fileName 原始文件名（用于提取扩展名）
      * @param contentType 内容类型
      * @return 文件在S3中的key
      */
     public String uploadBytes(byte[] bytes, String fileName, String contentType) {
         String objectKey = generateFileName(fileName);
+        return uploadBytesToKey(bytes, objectKey, contentType);
+    }
 
+    /**
+     * 上传字节数组到指定key（不重新生成文件名）
+     * @param bytes 字节数组
+     * @param key S3存储路径
+     * @param contentType 内容类型
+     * @return 文件在S3中的key（返回传入的key）
+     */
+    public String uploadBytesToKey(byte[] bytes, String key, String contentType) {
         PutObjectRequest request = PutObjectRequest.builder()
                 .bucket(bucketName)
-                .key(objectKey)
+                .key(key)
                 .contentType(contentType)
                 .contentLength((long) bytes.length)
                 .build();
 
         s3Client.putObject(request, RequestBody.fromBytes(bytes));
-        log.info("字节数组上传成功: {}", objectKey);
-        return objectKey;
+        log.info("字节数组上传成功: {}", key);
+        return key;  // 返回传入的key
     }
 
     /**

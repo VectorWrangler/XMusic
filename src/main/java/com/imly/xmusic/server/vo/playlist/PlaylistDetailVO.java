@@ -1,10 +1,9 @@
 package com.imly.xmusic.server.vo.playlist;
 
 import com.imly.xmusic.server.common.enums.music.PlaylistPrivacy;
-import com.imly.xmusic.server.vo.CoverSizeVO;
+import com.imly.xmusic.server.vo.ImageSizeVO;
 import com.imly.xmusic.server.vo.SimpleUserInfoVO;
 import com.imly.xmusic.server.vo.SongVO;
-import com.imly.xmusic.server.vo.auth.UserInfoVO;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.media.ArraySchema;
 
@@ -22,7 +21,7 @@ public record PlaylistDetailVO(
         String cover,
 
         @Schema(description = "不同分辨率封面")
-        CoverSizeVO coverSize,
+        ImageSizeVO coverSize,
 
         @Schema(description = "描述", example = "这是我收藏的经典歌曲")
         String description,

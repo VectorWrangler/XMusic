@@ -14,6 +14,7 @@ import com.imly.xmusic.server.dto.admin.SongCreateDTO;
 import com.imly.xmusic.server.dto.admin.SongQueryDTO;
 import com.imly.xmusic.server.entity.*;
 import com.imly.xmusic.server.mapper.*;
+import com.imly.xmusic.server.service.ImageService;
 import com.imly.xmusic.server.service.SongService;
 import com.imly.xmusic.server.common.utils.S3Util;
 import com.imly.xmusic.server.vo.LyricContentVO;
@@ -56,6 +57,8 @@ public class SongServiceImpl extends ServiceImpl<SongMapper, Song> implements So
     @Lazy
     @Autowired
     private SongService self;
+    @Autowired
+    private ImageService imageService;
 
     /**
      * 转换并填充歌曲关联数据
@@ -135,6 +138,7 @@ public class SongServiceImpl extends ServiceImpl<SongMapper, Song> implements So
             if (album != null) {
                 vo.setAlbum(new IdNameDTO(album.getId(), album.getName()));
                 vo.setCover(s3Util.generatePresignedUrl(album.getCoverUrl()));
+                vo.setCoverSize(imageService.getImageSizes(album.getCoverUrl()));
             }
 
             List<IdNameDTO> artists = songArtistsMap.get(song.getId());

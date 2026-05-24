@@ -143,6 +143,9 @@ public class RedisCacheConfig {
         // 歌曲URL - 5分钟（预签名URL有时效性）
         configs.put("songUrl", buildConfig(Duration.ofMinutes(5)));
 
+        // 图片URL缓存 - 24小时（图片URL变化不频繁）
+        configs.put("imageUrl", buildConfig(Duration.ofHours(24)));
+
         return configs;
     }
 

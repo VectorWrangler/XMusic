@@ -25,6 +25,9 @@ public class SongVO {
     @Schema(description = "封面URL")
     private String cover;
 
+    @Schema(description = "多尺寸封面URL")
+    private ImageSizeVO coverSize;
+
     @Schema(description = "时长（秒）")
     private Integer duration;
 
@@ -39,9 +42,6 @@ public class SongVO {
 
     @Schema(description = "是否为云盘歌曲")
     private Boolean isCloud;
-
-    @Schema(description = "是否为用户收藏歌曲")
-    private Boolean isLike;
 
     @Schema(description = "文件大小（字节）")
     private Long size;
