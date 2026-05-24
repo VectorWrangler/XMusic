@@ -20,6 +20,9 @@ import com.imly.xmusic.server.vo.playlist.PlaylistDetailVO;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.NonNull;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
+import org.springframework.cache.annotation.Caching;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -62,6 +65,9 @@ public class LikeServiceImpl implements LikeService {
         playlistSong.setPlaylistId(favoritePlaylist.getId());
 
         playlistSongMapper.insert(playlistSong);
+
+        playlistService.evictAllPlaylistSongsCache(favoritePlaylist.getId());
+        playlistService.evictPlaylistPreviewSongsCache(favoritePlaylist.getId());
         log.info("用户喜欢歌曲: userId={}, songId={}", userId, songId);
     }
 
@@ -78,6 +84,9 @@ public class LikeServiceImpl implements LikeService {
                         .eq(PlaylistSong::getSongId, songId)
         );
 
+
+        playlistService.evictAllPlaylistSongsCache(favoritePlaylist.getId());
+        playlistService.evictPlaylistPreviewSongsCache(favoritePlaylist.getId());
         log.info("用户取消喜欢歌曲：userId={}, songId={}", userId, songId);
     }
 
@@ -104,45 +113,12 @@ public class LikeServiceImpl implements LikeService {
     @Override
     public PageResult<SongVO> getLikedSong(Long userId, @NonNull PageDTO pageDTO) {
         Playlist favoritePlaylist = playlistService.getUserPlaylistByType(PlaylistType.FAVORITE, userId);
-
-        // 如果还没有喜欢歌单，返回空结果
         if (favoritePlaylist == null) {
-            return new PageResult<>(new Page<>(pageDTO.getCurrent(), pageDTO.getSize()));
+            return PageResult.empty();
         }
 
-        Page<PlaylistSong> playlistSongPage = playlistSongMapper.selectPage(
-                new Page<>(pageDTO.getCurrent(), pageDTO.getSize()),
-                new LambdaQueryWrapper<PlaylistSong>()
-                        .eq(PlaylistSong::getPlaylistId, favoritePlaylist.getId())
-                        .orderByAsc(PlaylistSong::getSortOrder)
-        );
-
-        if (playlistSongPage.getRecords().isEmpty()) {
-            return new PageResult<>(playlistSongPage)
-                    .map(ps -> null);
-        }
-
-        List<Long> songIds = playlistSongPage.getRecords().stream()
-                .map(PlaylistSong::getSongId)
-                .collect(Collectors.toList());
-
-        // 批量查询歌曲并转换为 VO
-        List<Song> songs = songMapper.selectByIds(songIds);
-        Map<Long, Song> songMap = songs.stream()
-                .collect(Collectors.toMap(Song::getId, Function.identity()));
-
-        List<SongVO> songVOs = songService.convertAndFill(
-                songIds.stream()
-                        .map(songMap::get)
-                        .filter(Objects::nonNull)
-                        .collect(Collectors.toList())
-        );
-
-        Map<Long, SongVO> songVOMap = songVOs.stream()
-                .collect(Collectors.toMap(SongVO::getId, Function.identity()));
-
-        return new PageResult<>(playlistSongPage)
-                .map(ps -> songVOMap.get(ps.getSongId()));
+        // 委托给 PlaylistService
+        return playlistService.getPlaylistSongs(favoritePlaylist.getId(), pageDTO);
     }
 
     /**

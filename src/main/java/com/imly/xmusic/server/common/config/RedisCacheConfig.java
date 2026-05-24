@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 
+import com.imly.xmusic.server.common.result.PageResult;
 import org.springframework.cache.annotation.EnableCaching;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -58,6 +59,9 @@ public class RedisCacheConfig {
                 .allowIfSubType("com.imly.xmusic.server.vo.")
                 .allowIfSubType("com.imly.xmusic.server.entity.")
                 .allowIfSubType("com.imly.xmusic.server.dto.")
+
+                // 允许分页类型
+                .allowIfSubType(PageResult.class)
 
                 // 允许 Java 标准集合类（List, Set, Map 等）
                 .allowIfSubType("java.util.")
@@ -127,6 +131,12 @@ public class RedisCacheConfig {
 
         // 歌单详情 - 30分钟（包含预览歌曲和创建者信息）
         configs.put("playlistDetail", buildConfig(Duration.ofMinutes(30)));
+
+        // 用户收藏歌曲列表 - 30分钟
+        configs.put("userPlaylist", buildConfig(Duration.ofMinutes(30)));
+
+        // 歌单歌曲列表 - 2小时
+        configs.put("playlistSongs", buildConfig(Duration.ofHours(2)));
 
         // 用户简单信息 - 10分钟
         configs.put("simpleUserInfo", buildConfig(Duration.ofMinutes(10)));

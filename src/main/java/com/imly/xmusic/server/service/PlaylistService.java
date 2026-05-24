@@ -2,10 +2,13 @@ package com.imly.xmusic.server.service;
 
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.imly.xmusic.server.common.enums.PlaylistType;
+import com.imly.xmusic.server.common.result.PageResult;
+import com.imly.xmusic.server.dto.PageDTO;
 import com.imly.xmusic.server.dto.playlist.CreatePlaylistDTO;
 import com.imly.xmusic.server.entity.Playlist;
 import com.imly.xmusic.server.vo.SongVO;
 import com.imly.xmusic.server.vo.playlist.PlaylistDetailVO;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
 
 import java.util.List;
@@ -40,7 +43,30 @@ public interface PlaylistService extends IService<Playlist> {
     PlaylistDetailVO getPlaylistDetail(Long playlistId, Long currentUserId);
 
     /**
+     * 分页查询歌单中的歌曲
+     * @param playlistId 歌单ID
+     * @param pageDTO 分页参数
+     * @return 歌曲分页结果
+     */
+    PageResult<SongVO> getPlaylistSongs(Long playlistId, PageDTO pageDTO);
+
+    /**
      * 获取预览歌曲（前3首歌曲的详细信息）
      */
     List<SongVO> getPreviewSongs(Long playlistId);
+
+    /**
+     * 清除歌单歌曲缓存（当歌单内容变化时调用）
+     */
+    void evictPlaylistSongsCache(Long playlistId, long current, long size);
+
+    /**
+     * 清除歌单所有分页缓存
+     */
+    void evictAllPlaylistSongsCache(Long playlistId);
+
+    /**
+     * 清除歌单预览歌曲缓存
+     */
+    void evictPlaylistPreviewSongsCache(Long playlistId);
 }
