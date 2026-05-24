@@ -18,6 +18,7 @@ import com.imly.xmusic.server.mapper.UserRoleMapper;
 import com.imly.xmusic.server.service.UserService;
 import com.imly.xmusic.server.common.utils.S3Util;
 import com.imly.xmusic.server.common.result.PageResult;
+import com.imly.xmusic.server.vo.SimpleUserInfoVO;
 import com.imly.xmusic.server.vo.auth.UserInfoVO;
 import com.imly.xmusic.server.vo.admin.UserVO;
 import lombok.RequiredArgsConstructor;
@@ -193,6 +194,21 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
                 roleCodes,
                 s3Util.generatePresignedUrl(user.getAvatarUrl(), 24),
                 user.getLastLoginTime()
+        );
+    }
+
+    @Override
+    public SimpleUserInfoVO getSimpleUserInfo(Long userId) {
+        User user = getById(userId);
+        if (user == null) {
+            throw new BusinessException(ErrorCode.USER_NOT_EXIST);
+        }
+
+        return new SimpleUserInfoVO(
+                user.getId(),
+                user.getUsername(),
+                user.getNickname(),
+                s3Util.generatePresignedUrl(user.getAvatarUrl(), 24)
         );
     }
 

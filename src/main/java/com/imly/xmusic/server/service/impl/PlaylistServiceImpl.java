@@ -6,6 +6,7 @@ import com.imly.xmusic.server.common.exception.BusinessException;
 import com.imly.xmusic.server.common.enums.ErrorCode;
 import com.imly.xmusic.server.common.enums.PlaylistType;
 import com.imly.xmusic.server.common.enums.music.PlaylistPrivacy;
+import com.imly.xmusic.server.dto.playlist.CreatePlaylistDTO;
 import com.imly.xmusic.server.entity.Playlist;
 import com.imly.xmusic.server.entity.PlaylistSong;
 import com.imly.xmusic.server.entity.Song;
@@ -13,18 +14,24 @@ import com.imly.xmusic.server.mapper.PlaylistMapper;
 import com.imly.xmusic.server.mapper.PlaylistSongMapper;
 import com.imly.xmusic.server.mapper.SongMapper;
 import com.imly.xmusic.server.service.PlaylistService;
+import com.imly.xmusic.server.service.SongService;
 import com.imly.xmusic.server.service.UserService;
 import com.imly.xmusic.server.common.utils.S3Util;
-import com.imly.xmusic.server.vo.auth.UserInfoVO;
+import com.imly.xmusic.server.vo.SimpleUserInfoVO;
+import com.imly.xmusic.server.vo.SongVO;
 import com.imly.xmusic.server.vo.playlist.PlaylistDetailVO;
-import com.imly.xmusic.server.vo.playlist.PreviewTracksVO;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.ZoneOffset;
+import java.util.Collections;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -34,17 +41,20 @@ public class PlaylistServiceImpl extends ServiceImpl<PlaylistMapper, Playlist> i
     private final PlaylistSongMapper playlistSongMapper;
     private final SongMapper songMapper;
     private final S3Util s3Util;
+    private final SongService songService;
 
     @Override
     @Transactional
-    public Playlist createPlaylist(String name, PlaylistType type, Long userId) {
+    public Playlist createPlaylist(CreatePlaylistDTO dto, PlaylistType type, Long userId) {
         Playlist playlist = new Playlist();
         playlist.setUserId(userId);
-        playlist.setName(name);
+        playlist.setName(dto.name());
+        playlist.setDescription(dto.description());
+        playlist.setPrivacy(dto.privacy());
         playlist.setType(type);
 
         save(playlist);
-        log.info("创建歌单成功: userId={}, name={}, type={}", userId, name, type);
+        log.info("创建歌单成功: userId={}, name={}, type={}", userId, dto.name(), type);
         return playlist;
     }
 
@@ -98,15 +108,15 @@ public class PlaylistServiceImpl extends ServiceImpl<PlaylistMapper, Playlist> i
         }
 
         // 3. 复用构建方法
-        return buildPlaylistDetail(playlist, currentUserId);
+        return buildPlaylistDetail(playlist);
     }
 
-    private PlaylistDetailVO buildPlaylistDetail(Playlist playlist, Long currentUserId) {
+    private PlaylistDetailVO buildPlaylistDetail(Playlist playlist) {
         // 1. 查询创建者信息
-        UserInfoVO creator = userService.getUserInfo(playlist.getUserId());
+        SimpleUserInfoVO creator = userService.getSimpleUserInfo(playlist.getUserId());
 
-        // 2. 查询前2首预览歌曲
-        PreviewTracksVO previewSongs = getPreviewSongs(playlist.getId());
+        // 2. 查询前3首预览歌曲
+        List<SongVO> previewSongs = getPreviewSongs(playlist.getId());
 
         // 3. 构建VO
         return new PlaylistDetailVO(
@@ -132,31 +142,39 @@ public class PlaylistServiceImpl extends ServiceImpl<PlaylistMapper, Playlist> i
     }
 
     /**
-     * 获取预览歌曲（前2首歌名）
+     * 获取预览歌曲（前3首歌曲的详细信息）
      */
-    private PreviewTracksVO getPreviewSongs(Long playlistId) {
-        List<String> songNames = playlistSongMapper.selectList(
-                        new LambdaQueryWrapper<PlaylistSong>()
-                                .eq(PlaylistSong::getPlaylistId, playlistId)
-                                .orderByAsc(PlaylistSong::getSortOrder)
-                                .last("LIMIT 2")
-                ).stream()
+    private List<SongVO> getPreviewSongs(Long playlistId) {
+        // 查询歌单中的前3首歌曲关联
+        List<PlaylistSong> playlistSongs = playlistSongMapper.selectList(
+                new LambdaQueryWrapper<PlaylistSong>()
+                        .eq(PlaylistSong::getPlaylistId, playlistId)
+                        .orderByAsc(PlaylistSong::getSortOrder)
+                        .last("LIMIT 3")
+        );
+
+        if (playlistSongs.isEmpty()) {
+            return Collections.emptyList();
+        }
+
+        // 获取歌曲ID列表
+        List<Long> songIds = playlistSongs.stream()
                 .map(PlaylistSong::getSongId)
-                .toList()
-                .stream()
-                .map(songId -> {
-                    Song song = songMapper.selectOne(
-                            new LambdaQueryWrapper<Song>()
-                                    .select(Song::getName)
-                                    .eq(Song::getId, songId)
-                    );
-                    return song != null ? song.getName() : null;
-                })
-                .toList();
+                .collect(Collectors.toList());
 
-        String first = !songNames.isEmpty() ? songNames.get(0) : null;
-        String second = songNames.size() > 1 ? songNames.get(1) : null;
+        // 批量查询歌曲详情
+        List<Song> songs = songMapper.selectBatchIds(songIds);
 
-        return new PreviewTracksVO(first, second);
+        // 保持歌单中的顺序
+        Map<Long, Song> songMap = songs.stream()
+                .collect(Collectors.toMap(Song::getId, Function.identity()));
+
+        List<Song> orderedSongs = playlistSongs.stream()
+                .map(ps -> songMap.get(ps.getSongId()))
+                .filter(Objects::nonNull)
+                .collect(Collectors.toList());
+
+        // 转换为 SongVO（包含艺人、专辑等完整信息）
+        return songService.convertAndFill(orderedSongs);
     }
 }

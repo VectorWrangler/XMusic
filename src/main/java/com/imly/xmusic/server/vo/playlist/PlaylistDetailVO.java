@@ -2,6 +2,8 @@ package com.imly.xmusic.server.vo.playlist;
 
 import com.imly.xmusic.server.common.enums.music.PlaylistPrivacy;
 import com.imly.xmusic.server.vo.CoverSizeVO;
+import com.imly.xmusic.server.vo.SimpleUserInfoVO;
+import com.imly.xmusic.server.vo.SongVO;
 import com.imly.xmusic.server.vo.auth.UserInfoVO;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.media.ArraySchema;
@@ -26,7 +28,7 @@ public record PlaylistDetailVO(
         String description,
 
         @Schema(description = "创建者信息")
-        UserInfoVO creator,
+        SimpleUserInfoVO creator,
 
         @Schema(description = "包含的项目数量", example = "50")
         Long count,
@@ -62,6 +64,6 @@ public record PlaylistDetailVO(
         @Schema(description = "更新时间戳（毫秒）", example = "1700000000000")
         Long updateTime,
 
-        @Schema(description = "预览歌曲列表（仅显示前两首）")
-        PreviewTracksVO tracks
+        @Schema(description = "预览歌曲列表（仅显示前三首）")
+        List<SongVO> tracks
 ) {}
