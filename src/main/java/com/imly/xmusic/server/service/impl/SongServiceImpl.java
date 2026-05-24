@@ -33,6 +33,10 @@ import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
+/**
+ * 歌曲服务实现类
+ * 提供歌曲的增删改查、批量填充关联数据、歌词查询等功能
+ */
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -45,93 +49,98 @@ public class SongServiceImpl extends ServiceImpl<SongMapper, Song> implements So
     private final AlbumMapper albumMapper;
     private final LyricMapper lyricMapper;
 
-    // ==================== 批量填充方法 ====================
-
+    /**
+     * 转换并填充歌曲关联数据
+     * @param songs 歌曲实体列表
+     * @return 填充后的歌曲VO列表
+     */
     @Override
     public List<SongVO> convertAndFill(List<Song> songs) {
         if (songs == null || songs.isEmpty()) {
             return Collections.emptyList();
         }
 
-        // 1. 基础转换
         List<SongVO> voList = songs.stream()
                 .map(SongVOConverter.INSTANCE::toVO)
                 .collect(Collectors.toList());
 
-        // 2. 批量填充关联数据
         return fillRelatedData(voList, songs);
     }
 
+    /**
+     * 批量填充歌曲关联数据（专辑、艺人等）
+     * @param voList 歌曲VO列表
+     * @param songs 歌曲实体列表
+     * @return 填充后的歌曲VO列表
+     */
     @Override
     public List<SongVO> fillRelatedData(List<SongVO> voList, List<Song> songs) {
         if (voList == null || voList.isEmpty()) {
             return voList;
         }
 
-        // 1. 批量查询专辑信息
-        List<Long> albumIds = songs.stream()
-                .map(Song::getAlbumId)
-                .filter(Objects::nonNull)
-                .distinct()
-                .collect(Collectors.toList());
+        SongRelatedDataLoader dataLoader = new SongRelatedDataLoader(songs);
 
-        Map<Long, Album> albumMap = new HashMap<>();
-        if (!albumIds.isEmpty()) {
-            albumMap = albumMapper.selectByIds(albumIds).stream()
-                    .collect(Collectors.toMap(Album::getId, Function.identity()));
-        }
-
-        // 2. 批量查询歌曲-艺人关联
-        List<Long> songIds = songs.stream()
-                .map(Song::getId)
-                .collect(Collectors.toList());
-
-        List<SongArtist> relations = Collections.emptyList();
-        if (!songIds.isEmpty()) {
-            LambdaQueryWrapper<SongArtist> wrapper = new LambdaQueryWrapper<>();
-            wrapper.in(SongArtist::getSongId, songIds);
-            relations = songArtistMapper.selectList(wrapper);
-        }
-
-        // 3. 批量查询艺人信息
-        List<Long> artistIds = relations.stream()
-                .map(SongArtist::getArtistId)
-                .distinct()
-                .collect(Collectors.toList());
-
-        Map<Long, Artist> artistMap = new HashMap<>();
-        if (!artistIds.isEmpty()) {
-            artistMap = artistMapper.selectByIds(artistIds).stream()
-                    .collect(Collectors.toMap(Artist::getId, Function.identity()));
-        }
-
-        // 4. 构建歌曲ID -> 艺人列表映射（List<IdNameDTO>）
-        Map<Long, List<IdNameDTO>> songArtistsMap = new HashMap<>();
-        for (SongArtist relation : relations) {
-            Artist artist = artistMap.get(relation.getArtistId());
-            if (artist != null) {
-                songArtistsMap.computeIfAbsent(relation.getSongId(), k -> new ArrayList<>())
-                        .add(new IdNameDTO(artist.getId(), artist.getName()));
-            }
-        }
-
-        // 5. 为每个 VO 填充数据
         for (int i = 0; i < voList.size(); i++) {
             SongVO vo = voList.get(i);
             Song song = songs.get(i);
+            dataLoader.fill(vo, song);
+        }
 
-            // 填充专辑信息
+        return voList;
+    }
+
+    /**
+     * 歌曲关联数据批量加载器（内部类）
+     * 一次性加载所有需要的数据，避免N+1查询问题
+     */
+    private class SongRelatedDataLoader {
+        private final Map<Long, Album> albumMap;
+        private final Map<Long, List<IdNameDTO>> songArtistsMap;
+
+        /**
+         * 构造函数，批量加载专辑和艺人数据
+         * @param songs 歌曲列表
+         */
+        public SongRelatedDataLoader(List<Song> songs) {
+            List<Long> albumIds = songs.stream()
+                    .map(Song::getAlbumId)
+                    .filter(Objects::nonNull)
+                    .distinct()
+                    .collect(Collectors.toList());
+
+            List<Long> songIds = songs.stream()
+                    .map(Song::getId)
+                    .collect(Collectors.toList());
+
+            this.albumMap = batchGetAlbums(albumIds);
+            this.songArtistsMap = batchGetSongArtists(songIds);
+        }
+
+        /**
+         * 填充单个歌曲VO的关联数据
+         * @param vo 歌曲VO
+         * @param song 歌曲实体
+         */
+        public void fill(SongVO vo, Song song) {
             Album album = albumMap.get(song.getAlbumId());
             if (album != null) {
                 vo.setAlbum(new IdNameDTO(album.getId(), album.getName()));
                 vo.setCover(s3Util.generatePresignedUrl(album.getCoverUrl()));
             }
 
-            // 填充艺人列表（所有艺人）
             List<IdNameDTO> artists = songArtistsMap.get(song.getId());
             vo.setArtists(artists != null ? artists : Collections.emptyList());
 
-            // 设置默认值
+            setDefaultValues(vo, song);
+        }
+
+        /**
+         * 设置默认值
+         * @param vo 歌曲VO
+         * @param song 歌曲实体
+         */
+        private void setDefaultValues(SongVO vo, Song song) {
             vo.setFree(vo.getFree() == null ? 0 : vo.getFree());
             vo.setOriginCoverType(vo.getOriginCoverType() == null ? 0 : vo.getOriginCoverType());
             vo.setPlayCount(vo.getPlayCount() == null ? 0L : vo.getPlayCount());
@@ -139,10 +148,13 @@ public class SongServiceImpl extends ServiceImpl<SongMapper, Song> implements So
             vo.setMv(vo.getMv() == null ? 0L : vo.getMv());
             vo.setIsCloud(song.getAudioKey() != null && song.getAudioKey().startsWith("cloud:"));
         }
-
-        return voList;
     }
 
+    /**
+     * 创建歌曲
+     * @param dto 歌曲创建DTO
+     * @return 创建后的歌曲管理VO
+     */
     @Override
     @Transactional
     public SongAdminVO createSong(SongCreateDTO dto) {
@@ -154,59 +166,133 @@ public class SongServiceImpl extends ServiceImpl<SongMapper, Song> implements So
         this.save(song);
 
         if (dto.artistIds() != null && !dto.artistIds().isEmpty()) {
-            for (var artistId : dto.artistIds()) {
-                SongArtist songArtist = new SongArtist();
-                songArtist.setSongId(song.getId());
-                songArtist.setArtistId(artistId);
-                songArtistMapper.insert(songArtist);
-            }
+            batchInsertSongArtists(song.getId(), dto.artistIds());
         }
 
         log.info("创建歌曲成功: id={}, name={}", song.getId(), song.getName());
         return toAdminSongVO(song);
     }
 
+    /**
+     * 批量插入歌曲艺人关联
+     * @param songId 歌曲ID
+     * @param artistIds 艺人ID列表
+     */
+    private void batchInsertSongArtists(Long songId, List<Long> artistIds) {
+        for (Long artistId : artistIds) {
+            SongArtist songArtist = new SongArtist();
+            songArtist.setSongId(songId);
+            songArtist.setArtistId(artistId);
+            songArtistMapper.insert(songArtist);
+        }
+    }
+
+    /**
+     * 分页查询歌曲（管理后台用）
+     * @param dto 查询条件DTO
+     * @return 分页结果
+     */
     @Override
     public PageResult<SongAdminVO> pageQuery(SongQueryDTO dto) {
         Page<Song> page = new Page<>(dto.getCurrent(), dto.getSize());
 
-        LambdaQueryWrapper<Song> wrapper = new LambdaQueryWrapper<>();
-        wrapper.like(StringUtils.isNotBlank(dto.getName()), Song::getName, dto.getName())
-                .eq(dto.getAlbumId() != null, Song::getAlbumId, dto.getAlbumId());
-
-        if (StringUtils.isNotBlank(dto.getOrderBy())) {
-            boolean isAsc = "asc".equalsIgnoreCase(dto.getOrderDirection());
-            switch (dto.getOrderBy()) {
-                case "name":
-                    if (isAsc) wrapper.orderByAsc(Song::getName);
-                    else wrapper.orderByDesc(Song::getName);
-                    break;
-                case "createTime":
-                    if (isAsc) wrapper.orderByAsc(Song::getCreateTime);
-                    else wrapper.orderByDesc(Song::getCreateTime);
-                    break;
-                case "playCount":
-                    if (isAsc) wrapper.orderByAsc(Song::getPlayCount);
-                    else wrapper.orderByDesc(Song::getPlayCount);
-                    break;
-                default:
-                    wrapper.orderByDesc(Song::getCreateTime);
-                    break;
-            }
-        } else {
-            wrapper.orderByDesc(Song::getCreateTime);
-        }
-
+        LambdaQueryWrapper<Song> wrapper = buildQueryWrapper(dto);
         IPage<Song> songPage = this.page(page, wrapper);
 
-        List<SongAdminVO> voList = songPage.getRecords().stream()
-                .map(this::toAdminSongVO)
+        if (songPage.getRecords().isEmpty()) {
+            return new PageResult<>(songPage.getCurrent(), songPage.getSize(),
+                    songPage.getTotal(), Collections.emptyList());
+        }
+
+        List<Song> songs = songPage.getRecords();
+        BatchData batchData = loadBatchData(songs);
+
+        List<SongAdminVO> voList = songs.stream()
+                .map(song -> toAdminSongVOWithBatchData(song, batchData))
                 .collect(Collectors.toList());
 
         return new PageResult<>(songPage.getCurrent(), songPage.getSize(),
                 songPage.getTotal(), voList);
     }
 
+    /**
+     * 批量数据容器（用于分页查询）
+     * @param artistsMap 歌曲ID到艺人列表的映射
+     * @param albumNameMap 专辑ID到专辑名称的映射
+     */
+    private record BatchData(
+            Map<Long, List<ArtistSimpleVO>> artistsMap,
+            Map<Long, String> albumNameMap
+    ) {}
+
+    /**
+     * 加载分页数据的批量信息
+     * @param songs 歌曲列表
+     * @return 批量数据容器
+     */
+    private BatchData loadBatchData(List<Song> songs) {
+        List<Long> songIds = songs.stream().map(Song::getId).collect(Collectors.toList());
+        List<Long> albumIds = songs.stream()
+                .map(Song::getAlbumId)
+                .filter(Objects::nonNull)
+                .distinct()
+                .collect(Collectors.toList());
+
+        Map<Long, List<ArtistSimpleVO>> artistsMap = batchGetSongArtistsSimple(songIds);
+        Map<Long, String> albumNameMap = batchGetAlbumNames(albumIds);
+
+        return new BatchData(artistsMap, albumNameMap);
+    }
+
+    /**
+     * 构建查询条件包装器
+     * @param dto 查询条件DTO
+     * @return 查询包装器
+     */
+    private LambdaQueryWrapper<Song> buildQueryWrapper(SongQueryDTO dto) {
+        LambdaQueryWrapper<Song> wrapper = new LambdaQueryWrapper<>();
+        wrapper.like(StringUtils.isNotBlank(dto.getName()), Song::getName, dto.getName())
+                .eq(dto.getAlbumId() != null, Song::getAlbumId, dto.getAlbumId());
+
+        applyOrderBy(wrapper, dto);
+        return wrapper;
+    }
+
+    /**
+     * 应用排序条件
+     * @param wrapper 查询包装器
+     * @param dto 查询条件DTO
+     */
+    private void applyOrderBy(LambdaQueryWrapper<Song> wrapper, SongQueryDTO dto) {
+        if (StringUtils.isBlank(dto.getOrderBy())) {
+            wrapper.orderByDesc(Song::getCreateTime);
+            return;
+        }
+
+        boolean isAsc = "asc".equalsIgnoreCase(dto.getOrderDirection());
+        switch (dto.getOrderBy()) {
+            case "name":
+                if (isAsc) wrapper.orderByAsc(Song::getName);
+                else wrapper.orderByDesc(Song::getName);
+                break;
+            case "createTime":
+                if (isAsc) wrapper.orderByAsc(Song::getCreateTime);
+                else wrapper.orderByDesc(Song::getCreateTime);
+                break;
+            case "playCount":
+                if (isAsc) wrapper.orderByAsc(Song::getPlayCount);
+                else wrapper.orderByDesc(Song::getPlayCount);
+                break;
+            default:
+                wrapper.orderByDesc(Song::getCreateTime);
+        }
+    }
+
+    /**
+     * 获取歌曲详情（管理后台用）
+     * @param id 歌曲ID
+     * @return 歌曲管理VO
+     */
     @Override
     public SongAdminVO getSong(Long id) {
         Song song = this.getById(id);
@@ -216,6 +302,10 @@ public class SongServiceImpl extends ServiceImpl<SongMapper, Song> implements So
         return toAdminSongVO(song);
     }
 
+    /**
+     * 删除歌曲
+     * @param id 歌曲ID
+     */
     @Override
     @Transactional
     public void deleteSong(Long id) {
@@ -235,6 +325,11 @@ public class SongServiceImpl extends ServiceImpl<SongMapper, Song> implements So
         log.info("删除歌曲成功: id={}", id);
     }
 
+    /**
+     * 获取歌曲播放URL
+     * @param id 歌曲ID
+     * @return 预签名的播放URL
+     */
     @Override
     public String getUrl(Long id) {
         String audioKey = songMapper.selectAudioKeyById(id);
@@ -244,6 +339,11 @@ public class SongServiceImpl extends ServiceImpl<SongMapper, Song> implements So
         return s3Util.generatePresignedUrl(audioKey);
     }
 
+    /**
+     * 获取歌曲歌词
+     * @param id 歌曲ID
+     * @return 歌词VO（包含原文和翻译）
+     */
     @Override
     @Cacheable(value = "lyric", key = "#id")
     public SongLyricVO getLyric(Long id) {
@@ -263,8 +363,11 @@ public class SongServiceImpl extends ServiceImpl<SongMapper, Song> implements So
         return new SongLyricVO(original, translated);
     }
 
-    // ==================== 私有辅助方法 ====================
-
+    /**
+     * 转换为管理后台VO
+     * @param song 歌曲实体
+     * @return 歌曲管理VO
+     */
     private SongAdminVO toAdminSongVO(Song song) {
         List<ArtistSimpleVO> artists = getArtistsBySongId(song.getId());
         String albumName = albumMapper.selectAlbumNameById(song.getAlbumId());
@@ -278,7 +381,32 @@ public class SongServiceImpl extends ServiceImpl<SongMapper, Song> implements So
         return vo;
     }
 
-    private List<ArtistSimpleVO> getArtistsBySongId(Long songId) {
+    /**
+     * 使用批量数据转换为管理后台VO
+     * @param song 歌曲实体
+     * @param batchData 批量数据容器
+     * @return 歌曲管理VO
+     */
+    private SongAdminVO toAdminSongVOWithBatchData(Song song, BatchData batchData) {
+        List<ArtistSimpleVO> artists = batchData.artistsMap().getOrDefault(song.getId(), Collections.emptyList());
+        String albumName = batchData.albumNameMap().get(song.getAlbumId());
+        String audioUrl = s3Util.generatePresignedUrl(song.getAudioKey());
+
+        SongAdminVO vo = SongConverter.INSTANCE.toAdminVO(song);
+        vo.setArtists(artists);
+        vo.setAlbumName(albumName);
+        vo.setAudioUrl(audioUrl);
+
+        return vo;
+    }
+
+    /**
+     * 根据歌曲ID获取艺人列表（带缓存）
+     * @param songId 歌曲ID
+     * @return 艺人简单VO列表
+     */
+    @Cacheable(value = "songArtists", key = "#songId")
+    public List<ArtistSimpleVO> getArtistsBySongId(Long songId) {
         LambdaQueryWrapper<SongArtist> wrapper = new LambdaQueryWrapper<>();
         wrapper.eq(SongArtist::getSongId, songId);
         List<SongArtist> songArtists = songArtistMapper.selectList(wrapper);
@@ -293,7 +421,6 @@ public class SongServiceImpl extends ServiceImpl<SongMapper, Song> implements So
 
         List<Artist> artists = artistMapper.selectByIds(artistIds);
 
-        // 手动创建 VO 并生成预签名 URL
         return artists.stream()
                 .map(artist -> new ArtistSimpleVO(
                         artist.getId(),
@@ -301,5 +428,92 @@ public class SongServiceImpl extends ServiceImpl<SongMapper, Song> implements So
                         s3Util.generatePresignedUrl(artist.getAvatarUrl())
                 ))
                 .collect(Collectors.toList());
+    }
+
+    /**
+     * 泛型方法：批量查询歌曲的艺人信息并转换为指定类型
+     * @param songIds 歌曲ID列表
+     * @param mapper 转换函数
+     * @param <T> 目标类型
+     * @return 歌曲ID到目标类型列表的映射
+     */
+    private <T> Map<Long, List<T>> batchGetSongArtistsMap(List<Long> songIds, Function<Artist, T> mapper) {
+        if (songIds == null || songIds.isEmpty()) {
+            return Collections.emptyMap();
+        }
+
+        LambdaQueryWrapper<SongArtist> wrapper = new LambdaQueryWrapper<>();
+        wrapper.in(SongArtist::getSongId, songIds);
+        List<SongArtist> relations = songArtistMapper.selectList(wrapper);
+
+        if (relations.isEmpty()) {
+            return Collections.emptyMap();
+        }
+
+        List<Long> artistIds = relations.stream()
+                .map(SongArtist::getArtistId)
+                .distinct()
+                .collect(Collectors.toList());
+
+        Map<Long, Artist> artistMap = artistMapper.selectByIds(artistIds).stream()
+                .collect(Collectors.toMap(Artist::getId, Function.identity()));
+
+        Map<Long, List<T>> result = new HashMap<>();
+        for (SongArtist relation : relations) {
+            Artist artist = artistMap.get(relation.getArtistId());
+            if (artist != null) {
+                result.computeIfAbsent(relation.getSongId(), k -> new ArrayList<>())
+                        .add(mapper.apply(artist));
+            }
+        }
+        return result;
+    }
+
+    /**
+     * 批量查询歌曲的艺人信息（返回IdNameDTO）
+     * @param songIds 歌曲ID列表
+     * @return 歌曲ID到IdNameDTO列表的映射
+     */
+    private Map<Long, List<IdNameDTO>> batchGetSongArtists(List<Long> songIds) {
+        return batchGetSongArtistsMap(songIds, artist -> new IdNameDTO(artist.getId(), artist.getName()));
+    }
+
+    /**
+     * 批量查询歌曲的艺人信息（返回ArtistSimpleVO，带头像预签名URL）
+     * @param songIds 歌曲ID列表
+     * @return 歌曲ID到ArtistSimpleVO列表的映射
+     */
+    private Map<Long, List<ArtistSimpleVO>> batchGetSongArtistsSimple(List<Long> songIds) {
+        return batchGetSongArtistsMap(songIds, artist -> new ArtistSimpleVO(
+                artist.getId(),
+                artist.getName(),
+                s3Util.generatePresignedUrl(artist.getAvatarUrl())
+        ));
+    }
+
+    /**
+     * 批量查询专辑信息
+     * @param albumIds 专辑ID列表
+     * @return 专辑ID到专辑实体的映射
+     */
+    private Map<Long, Album> batchGetAlbums(List<Long> albumIds) {
+        if (albumIds == null || albumIds.isEmpty()) {
+            return Collections.emptyMap();
+        }
+        return albumMapper.selectByIds(albumIds).stream()
+                .collect(Collectors.toMap(Album::getId, Function.identity()));
+    }
+
+    /**
+     * 批量查询专辑名称
+     * @param albumIds 专辑ID列表
+     * @return 专辑ID到专辑名称的映射
+     */
+    private Map<Long, String> batchGetAlbumNames(List<Long> albumIds) {
+        if (albumIds == null || albumIds.isEmpty()) {
+            return Collections.emptyMap();
+        }
+        return albumMapper.selectByIds(albumIds).stream()
+                .collect(Collectors.toMap(Album::getId, Album::getName));
     }
 }
