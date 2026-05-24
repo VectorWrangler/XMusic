@@ -25,3 +25,4 @@ dist-ssr
 
 # Test data
 test-data
+/.reasonix/
