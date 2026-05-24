@@ -1,5 +1,6 @@
 package com.imly.xmusic.server.filter;
 
+import com.imly.xmusic.server.common.utils.DesensitizationUtil;
 import com.imly.xmusic.server.common.utils.JwtUtil;
 import com.imly.xmusic.server.entity.CustomUser;
 import com.imly.xmusic.server.entity.User;
@@ -36,15 +37,16 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                                     @NonNull FilterChain chain) throws ServletException, IOException {
 
         String token = extractToken(request);
-        log.info("【JWT过滤器】拿到的token：{}", token);
+        log.info("Token：{}", DesensitizationUtil.maskToken(token));
+        log.info("客户端IP: {}",DesensitizationUtil.maskIp(request.getRemoteAddr()));
 
         if (token != null) {
             boolean validate = jwtUtil.validateAccessToken(token);
-            log.info("【JWT过滤器】token校验结果：{}", validate);
+            log.info("Token校验结果：{}", validate);
 
             if (validate) {
                 String username = jwtUtil.getUsernameFromToken(token);
-                log.info("【JWT过滤器】解析出用户名：{}", username);
+                log.info("用户名：{}", DesensitizationUtil.maskUsername(username));
 
                 // 查询数据库业务用户
                 User dbUser = userService.getByIdentifier(username);
