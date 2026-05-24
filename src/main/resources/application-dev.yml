@@ -45,7 +45,7 @@ logging:
     org.springframework.security.authentication: DEBUG
 
 jwt:
-  secret: "stObGIsUwdiRe9l7OUrQORQB9sQEhnGR"
+  secret: ${JWT_SECRET}
   access-token-expiration: 900000      # Access Token 有效期：15分钟（毫秒）
   refresh-token-expiration: 604800000  # Refresh Token 有效期：7天（毫秒）
 
