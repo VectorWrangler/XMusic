@@ -22,6 +22,9 @@ import com.imly.xmusic.server.vo.SongVO;
 import com.imly.xmusic.server.vo.playlist.PlaylistDetailVO;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.cache.annotation.Cacheable;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -43,6 +46,12 @@ public class PlaylistServiceImpl extends ServiceImpl<PlaylistMapper, Playlist> i
     private final S3Util s3Util;
     private final SongService songService;
 
+    @Lazy
+    @Autowired
+    private PlaylistService self;
+
+
+
     @Override
     @Transactional
     public Playlist createPlaylist(CreatePlaylistDTO dto, PlaylistType type, Long userId) {
@@ -56,6 +65,16 @@ public class PlaylistServiceImpl extends ServiceImpl<PlaylistMapper, Playlist> i
         save(playlist);
         log.info("创建歌单成功: userId={}, name={}, type={}", userId, dto.name(), type);
         return playlist;
+    }
+
+    /**
+     * 根据ID获取歌单（带缓存）
+     */
+    @Override
+    @Cacheable(value = "playlist", key = "#id", unless = "#result == null")
+    public Playlist getById(Long id) {
+        log.info(">>> 缓存未命中，从数据库查询歌单: id={}", id);
+        return super.getById(id);
     }
 
     @Override
@@ -95,9 +114,10 @@ public class PlaylistServiceImpl extends ServiceImpl<PlaylistMapper, Playlist> i
     }
 
     @Override
+    @Cacheable(value = "playlistDetail", key = "#playlistId", unless = "#result == null")
     public PlaylistDetailVO getPlaylistDetail(Long playlistId, Long currentUserId) {
         // 1. 查询歌单基本信息
-        Playlist playlist = getById(playlistId);
+        Playlist playlist = self.getById(playlistId);
         if (playlist == null) {
             throw new BusinessException(ErrorCode.PLAYLIST_NOT_FOUND);
         }
@@ -116,7 +136,7 @@ public class PlaylistServiceImpl extends ServiceImpl<PlaylistMapper, Playlist> i
         SimpleUserInfoVO creator = userService.getSimpleUserInfo(playlist.getUserId());
 
         // 2. 查询前3首预览歌曲
-        List<SongVO> previewSongs = getPreviewSongs(playlist.getId());
+        List<SongVO> previewSongs = self.getPreviewSongs(playlist.getId());
 
         // 3. 构建VO
         return new PlaylistDetailVO(
@@ -144,7 +164,9 @@ public class PlaylistServiceImpl extends ServiceImpl<PlaylistMapper, Playlist> i
     /**
      * 获取预览歌曲（前3首歌曲的详细信息）
      */
-    private List<SongVO> getPreviewSongs(Long playlistId) {
+    @Override
+    @Cacheable(value = "playlistPreviewSongs", key = "#playlistId", unless = "#result == null || #result.isEmpty()")
+    public List<SongVO> getPreviewSongs(Long playlistId) {
         // 查询歌单中的前3首歌曲关联
         List<PlaylistSong> playlistSongs = playlistSongMapper.selectList(
                 new LambdaQueryWrapper<PlaylistSong>()
@@ -163,7 +185,7 @@ public class PlaylistServiceImpl extends ServiceImpl<PlaylistMapper, Playlist> i
                 .collect(Collectors.toList());
 
         // 批量查询歌曲详情
-        List<Song> songs = songMapper.selectBatchIds(songIds);
+        List<Song> songs = songMapper.selectByIds(songIds);
 
         // 保持歌单中的顺序
         Map<Long, Song> songMap = songs.stream()

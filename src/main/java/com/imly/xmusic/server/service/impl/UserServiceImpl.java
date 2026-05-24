@@ -24,9 +24,8 @@ import com.imly.xmusic.server.vo.admin.UserVO;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.context.annotation.Lazy;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -37,6 +36,8 @@ import java.util.List;
 @Service
 @RequiredArgsConstructor
 public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements UserService {
+
+    //TODO 后续添加修改用户信息方法时需要处理Cache
 
     @Lazy
     @Autowired
@@ -67,6 +68,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
     }
 
     @Override
+    @Cacheable(value = "userByIdentifier", key = "#identifier", unless = "#result == null")
     public User getByIdentifier(String identifier) {
         if (identifier.contains("@")) {
             return getByEmail(identifier);
@@ -109,6 +111,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
     }
 
     @Override
+    @Cacheable(value = "userRoles", key = "#userId", unless = "#result == null || #result.isEmpty()")
     public List<String> getUserRoleCodes(Long userId) {
         return roleMapper.getRoleCodesByUserId(userId);
     }
@@ -198,6 +201,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
     }
 
     @Override
+    @Cacheable(value = "userInfo", key = "#userId", unless = "#result == null")
     public SimpleUserInfoVO getSimpleUserInfo(Long userId) {
         User user = getById(userId);
         if (user == null) {

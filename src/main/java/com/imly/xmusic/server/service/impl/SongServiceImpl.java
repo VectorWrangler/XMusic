@@ -25,7 +25,11 @@ import com.imly.xmusic.server.vo.admin.SongAdminVO;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
+import org.springframework.cache.annotation.Caching;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -48,6 +52,10 @@ public class SongServiceImpl extends ServiceImpl<SongMapper, Song> implements So
     private final SongMapper songMapper;
     private final AlbumMapper albumMapper;
     private final LyricMapper lyricMapper;
+
+    @Lazy
+    @Autowired
+    private SongService self;
 
     /**
      * 转换并填充歌曲关联数据
@@ -114,7 +122,7 @@ public class SongServiceImpl extends ServiceImpl<SongMapper, Song> implements So
                     .collect(Collectors.toList());
 
             this.albumMap = batchGetAlbums(albumIds);
-            this.songArtistsMap = batchGetSongArtists(songIds);
+            this.songArtistsMap = batchGetSongArtistsWithCache(songIds);
         }
 
         /**
@@ -151,12 +159,63 @@ public class SongServiceImpl extends ServiceImpl<SongMapper, Song> implements So
     }
 
     /**
+     * 批量获取歌曲艺人信息（带缓存）- 新增方法
+     * @param songIds 歌曲ID列表
+     * @return 歌曲ID到IdNameDTO列表的映射
+     */
+    private Map<Long, List<IdNameDTO>> batchGetSongArtistsWithCache(List<Long> songIds) {
+        if (songIds == null || songIds.isEmpty()) {
+            return Collections.emptyMap();
+        }
+
+        Map<Long, List<IdNameDTO>> result = new HashMap<>();
+        List<Long> uncachedIds = new ArrayList<>();
+
+        // 先从缓存获取
+        for (Long songId : songIds) {
+            try {
+                List<ArtistSimpleVO> cachedArtists = self.getArtistsBySongId(songId);
+                if (cachedArtists != null && !cachedArtists.isEmpty()) {
+                    // 转换为 IdNameDTO
+                    List<IdNameDTO> artists = cachedArtists.stream()
+                            .map(artist -> new IdNameDTO(artist.id(), artist.name()))
+                            .collect(Collectors.toList());
+                    result.put(songId, artists);
+                } else {
+                    uncachedIds.add(songId);
+                }
+            } catch (Exception e) {
+                log.warn("从缓存获取艺人失败: songId={}", songId, e);
+                uncachedIds.add(songId);
+            }
+        }
+
+        // 批量查询未命中的（使用原有的批量查询方法）
+        if (!uncachedIds.isEmpty()) {
+            Map<Long, List<IdNameDTO>> batchResult = batchGetSongArtists(uncachedIds);
+            result.putAll(batchResult);
+
+            // 注意：batchGetSongArtists 查询的结果不会自动进入 @Cacheable 缓存
+            // 所以需要手动触发缓存，或者接受这些查询结果不被缓存
+            // 由于是预览歌曲只有前3首，未命中的情况很少，可以接受
+            log.debug("批量查询未缓存的歌曲艺人: uncachedCount={}", uncachedIds.size());
+        }
+
+        return result;
+    }
+
+    /**
      * 创建歌曲
      * @param dto 歌曲创建DTO
      * @return 创建后的歌曲管理VO
      */
     @Override
     @Transactional
+    @Caching(evict = {
+            @CacheEvict(value = "song", key = "#result.id", condition = "#result != null"),
+            @CacheEvict(value = "songArtists", key = "#result.id", condition = "#result != null"),
+            @CacheEvict(value = "album", allEntries = true)
+    })
     public SongAdminVO createSong(SongCreateDTO dto) {
         if (!s3Util.fileExists(dto.audioKey())) {
             throw new BusinessException(ErrorCode.FILE_NOT_FOUND, dto.audioKey() + "未找到");
@@ -308,6 +367,12 @@ public class SongServiceImpl extends ServiceImpl<SongMapper, Song> implements So
      */
     @Override
     @Transactional
+    @Caching(evict = {
+            @CacheEvict(value = "song", key = "#id"),
+            @CacheEvict(value = "songArtists", key = "#id"),
+            @CacheEvict(value = "lyric", key = "#id"),
+            @CacheEvict(value = "album", allEntries = true)
+    })
     public void deleteSong(Long id) {
         LambdaQueryWrapper<SongArtist> songArtistWrapper = new LambdaQueryWrapper<>();
         songArtistWrapper.eq(SongArtist::getSongId, id);
@@ -331,6 +396,7 @@ public class SongServiceImpl extends ServiceImpl<SongMapper, Song> implements So
      * @return 预签名的播放URL
      */
     @Override
+    @Cacheable(value = "songUrl", key = "#id", unless = "#result == null")
     public String getUrl(Long id) {
         String audioKey = songMapper.selectAudioKeyById(id);
         if (StringUtils.isBlank(audioKey)) {
@@ -345,7 +411,7 @@ public class SongServiceImpl extends ServiceImpl<SongMapper, Song> implements So
      * @return 歌词VO（包含原文和翻译）
      */
     @Override
-    @Cacheable(value = "lyric", key = "#id")
+    @Cacheable(value = "lyric", key = "#id", unless = "#result == null")
     public SongLyricVO getLyric(Long id) {
         List<Lyric> lyrics = lyricMapper.selectBySongId(id);
 
@@ -364,12 +430,23 @@ public class SongServiceImpl extends ServiceImpl<SongMapper, Song> implements So
     }
 
     /**
+     * 更新歌曲播放次数
+     */
+    @Transactional
+    @CacheEvict(value = "song", key = "#id")
+    @Override
+    public void incrementPlayCount(Long id) {
+        songMapper.incrementPlayCount(id);
+        log.info("增加歌曲播放次数: id={}", id);
+    }
+
+    /**
      * 转换为管理后台VO
      * @param song 歌曲实体
      * @return 歌曲管理VO
      */
     private SongAdminVO toAdminSongVO(Song song) {
-        List<ArtistSimpleVO> artists = getArtistsBySongId(song.getId());
+        List<ArtistSimpleVO> artists = self.getArtistsBySongId(song.getId());
         String albumName = albumMapper.selectAlbumNameById(song.getAlbumId());
         String audioUrl = s3Util.generatePresignedUrl(song.getAudioKey());
 
@@ -405,13 +482,17 @@ public class SongServiceImpl extends ServiceImpl<SongMapper, Song> implements So
      * @param songId 歌曲ID
      * @return 艺人简单VO列表
      */
-    @Cacheable(value = "songArtists", key = "#songId")
+    @Override
+    @Cacheable(value = "songArtists", key = "#songId", unless = "#result == null || #result.isEmpty()")
     public List<ArtistSimpleVO> getArtistsBySongId(Long songId) {
+        log.info(">>> 缓存未命中，从数据库查询歌曲艺人: songId={}", songId);
+
         LambdaQueryWrapper<SongArtist> wrapper = new LambdaQueryWrapper<>();
         wrapper.eq(SongArtist::getSongId, songId);
         List<SongArtist> songArtists = songArtistMapper.selectList(wrapper);
 
         if (songArtists.isEmpty()) {
+            log.info("歌曲没有关联艺人: songId={}", songId);
             return Collections.emptyList();
         }
 
@@ -421,13 +502,16 @@ public class SongServiceImpl extends ServiceImpl<SongMapper, Song> implements So
 
         List<Artist> artists = artistMapper.selectByIds(artistIds);
 
-        return artists.stream()
+        List<ArtistSimpleVO> result = artists.stream()
                 .map(artist -> new ArtistSimpleVO(
                         artist.getId(),
                         artist.getName(),
                         s3Util.generatePresignedUrl(artist.getAvatarUrl())
                 ))
                 .collect(Collectors.toList());
+
+        log.info("查询到 {} 个艺人: songId={}", result.size(), songId);
+        return result;
     }
 
     /**

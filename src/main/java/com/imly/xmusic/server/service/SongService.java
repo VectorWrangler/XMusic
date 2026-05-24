@@ -7,7 +7,11 @@ import com.imly.xmusic.server.entity.Song;
 import com.imly.xmusic.server.common.result.PageResult;
 import com.imly.xmusic.server.vo.SongLyricVO;
 import com.imly.xmusic.server.vo.SongVO;
+import com.imly.xmusic.server.vo.admin.ArtistSimpleVO;
 import com.imly.xmusic.server.vo.admin.SongAdminVO;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
@@ -15,9 +19,6 @@ import java.util.List;
  * 歌曲服务接口
  */
 public interface SongService extends IService<Song> {
-
-    // ==================== 批量填充方法（供其他服务调用） ====================
-
     /**
      * 批量转换并填充歌曲关联数据
      * <p>
@@ -92,4 +93,17 @@ public interface SongService extends IService<Song> {
      * @return 歌词VO（包含原文和翻译）
      */
     SongLyricVO getLyric(Long id);
+
+    /**
+     * 更新歌曲播放次数
+     */
+    @Transactional
+    void incrementPlayCount(Long id);
+
+    /**
+     * 根据歌曲ID获取艺人列表（带缓存）
+     * @param songId 歌曲ID
+     * @return 艺人简单VO列表
+     */
+    List<ArtistSimpleVO> getArtistsBySongId(Long songId);
 }
