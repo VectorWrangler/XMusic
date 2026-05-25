@@ -53,12 +53,12 @@ public class SongServiceImpl extends ServiceImpl<SongMapper, Song> implements So
     private final SongMapper songMapper;
     private final AlbumMapper albumMapper;
     private final LyricMapper lyricMapper;
+    private final ImageService imageService;
 
     @Lazy
     @Autowired
     private SongService self;
-    @Autowired
-    private ImageService imageService;
+
 
     /**
      * 转换并填充歌曲关联数据

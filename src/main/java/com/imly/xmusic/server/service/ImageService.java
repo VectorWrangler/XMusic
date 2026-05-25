@@ -1,6 +1,7 @@
 package com.imly.xmusic.server.service;
 
 import com.imly.xmusic.server.common.enums.ImageSize;
+import com.imly.xmusic.server.common.enums.Watermark;
 import com.imly.xmusic.server.vo.ImageSizeVO;
 import org.springframework.cache.annotation.CachePut;
 import org.springframework.scheduling.annotation.Async;
@@ -54,7 +55,7 @@ public interface ImageService {
     void generateSize(String originalKey, ImageSize sizeType);
 
     /**
-     * 删除图片的所有尺寸版本（包括原图）
+     * 删除图片的所有尺寸版本
      *
      * @param originalKey 原图S3 Key
      */
@@ -80,4 +81,21 @@ public interface ImageService {
      * 生成尺寸图片并更新缓存
      */
     String generateAndCacheImageUrl(String originalKey, ImageSize sizeType);
+
+    /**
+     * 生成带水印的图片
+     *
+     * @param sourceKey 源图片Key
+     * @param targetKey 目标图片Key
+     * @param watermark 水印类型
+     */
+    void generateWatermarkedImage(String sourceKey, String targetKey, Watermark watermark);
+
+    /**
+     * 复制图片到新位置
+     *
+     * @param sourceKey 源图片Key
+     * @param targetKey 目标图片Key
+     */
+    void copyImage(String sourceKey, String targetKey);
 }

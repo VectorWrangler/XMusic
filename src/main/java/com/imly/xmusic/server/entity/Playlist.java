@@ -42,7 +42,7 @@ public class Playlist implements Serializable {
     private PlaylistType type;
 
     /**
-     * 歌单封面URL
+     * 歌单封面URL(原图)
      */
     private String coverUrl;
 

@@ -45,29 +45,14 @@ public class LikeServiceImpl implements LikeService {
     @Transactional
     public void like(Long userId, Long songId) {
         validateSongExists(songId);
-        Playlist favoritePlaylist = getOrCreateFavoritePlaylist(userId);
+        Playlist favoritePlaylist = playlistService.getOrCreateDefaultPlaylist(PlaylistType.FAVORITE, userId);
 
-        // 检查是否存在
-        Long count = playlistSongMapper.selectCount(
-                new LambdaQueryWrapper<PlaylistSong>()
-                        .eq(PlaylistSong::getPlaylistId, favoritePlaylist.getId())
-                        .eq(PlaylistSong::getSongId, songId)
-        );
+        // 添加歌曲到歌单
+        playlistService.addSongToPlaylist(favoritePlaylist.getId(), songId);
 
-        if (count > 0) {
-            log.warn("歌曲已被添加到喜欢：userId={}, songId={}", userId, songId);
-            return;
-        }
+        // 更新歌单封面为第一首歌曲（最新添加的）
+        playlistService.updateCoverFromFirstSong(favoritePlaylist.getId());
 
-        // 添加到喜欢歌单
-        PlaylistSong playlistSong = new PlaylistSong();
-        playlistSong.setSongId(songId);
-        playlistSong.setPlaylistId(favoritePlaylist.getId());
-
-        playlistSongMapper.insert(playlistSong);
-
-        playlistService.evictAllPlaylistSongsCache(favoritePlaylist.getId());
-        playlistService.evictPlaylistPreviewSongsCache(favoritePlaylist.getId());
         log.info("用户喜欢歌曲: userId={}, songId={}", userId, songId);
     }
 
@@ -77,16 +62,12 @@ public class LikeServiceImpl implements LikeService {
         validateSongExists(songId);
         Playlist favoritePlaylist = getOrCreateFavoritePlaylist(userId);
 
-        // 从喜欢歌单移除
-        playlistSongMapper.delete(
-                new LambdaQueryWrapper<PlaylistSong>()
-                        .eq(PlaylistSong::getPlaylistId, favoritePlaylist.getId())
-                        .eq(PlaylistSong::getSongId, songId)
-        );
+        // 从歌单移除歌曲
+        playlistService.removeSongFromPlaylist(favoritePlaylist.getId(), songId);
 
+        // 更新歌单封面为第一首歌曲
+        playlistService.updateCoverFromFirstSong(favoritePlaylist.getId());
 
-        playlistService.evictAllPlaylistSongsCache(favoritePlaylist.getId());
-        playlistService.evictPlaylistPreviewSongsCache(favoritePlaylist.getId());
         log.info("用户取消喜欢歌曲：userId={}, songId={}", userId, songId);
     }
 

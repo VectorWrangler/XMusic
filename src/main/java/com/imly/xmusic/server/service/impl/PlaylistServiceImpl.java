@@ -3,6 +3,7 @@ package com.imly.xmusic.server.service.impl;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.imly.xmusic.server.common.enums.Watermark;
 import com.imly.xmusic.server.common.exception.BusinessException;
 import com.imly.xmusic.server.common.enums.ErrorCode;
 import com.imly.xmusic.server.common.enums.PlaylistType;
@@ -10,12 +11,15 @@ import com.imly.xmusic.server.common.enums.music.PlaylistPrivacy;
 import com.imly.xmusic.server.common.result.PageResult;
 import com.imly.xmusic.server.dto.PageDTO;
 import com.imly.xmusic.server.dto.playlist.CreatePlaylistDTO;
+import com.imly.xmusic.server.entity.Album;
 import com.imly.xmusic.server.entity.Playlist;
 import com.imly.xmusic.server.entity.PlaylistSong;
 import com.imly.xmusic.server.entity.Song;
+import com.imly.xmusic.server.mapper.AlbumMapper;
 import com.imly.xmusic.server.mapper.PlaylistMapper;
 import com.imly.xmusic.server.mapper.PlaylistSongMapper;
 import com.imly.xmusic.server.mapper.SongMapper;
+import com.imly.xmusic.server.service.ImageService;
 import com.imly.xmusic.server.service.PlaylistService;
 import com.imly.xmusic.server.service.SongService;
 import com.imly.xmusic.server.service.UserService;
@@ -26,6 +30,7 @@ import com.imly.xmusic.server.vo.playlist.PlaylistDetailVO;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
@@ -46,17 +51,18 @@ import java.util.stream.Collectors;
 @Service
 @RequiredArgsConstructor
 public class PlaylistServiceImpl extends ServiceImpl<PlaylistMapper, Playlist> implements PlaylistService {
+
     private final UserService userService;
     private final PlaylistSongMapper playlistSongMapper;
     private final SongMapper songMapper;
     private final S3Util s3Util;
     private final SongService songService;
+    private final ImageService imageService;
+    private final AlbumMapper albumMapper;
 
     @Lazy
     @Autowired
     private PlaylistService self;
-
-
 
     @Override
     @Transactional
@@ -77,9 +83,121 @@ public class PlaylistServiceImpl extends ServiceImpl<PlaylistMapper, Playlist> i
         return playlist;
     }
 
-    /**
-     * 根据ID获取歌单（带缓存）
-     */
+    @Override
+    @Transactional
+    @Caching(evict = {
+            @CacheEvict(value = "playlist", key = "#playlistId"),
+            @CacheEvict(value = "playlistSongs", allEntries = true),
+            @CacheEvict(value = "playlistPreviewSongs", key = "#playlistId"),
+            @CacheEvict(value = "playlistDetail", key = "#playlistId")
+    })
+    public void addSongToPlaylist(Long playlistId, Long songId) {
+        Long count = playlistSongMapper.selectCount(
+                new LambdaQueryWrapper<PlaylistSong>()
+                        .eq(PlaylistSong::getPlaylistId, playlistId)
+                        .eq(PlaylistSong::getSongId, songId)
+        );
+
+        if (count > 0) {
+            log.warn("歌曲已存在于歌单: playlistId={}, songId={}", playlistId, songId);
+            return;
+        }
+
+        PlaylistSong playlistSong = new PlaylistSong();
+        playlistSong.setPlaylistId(playlistId);
+        playlistSong.setSongId(songId);
+        playlistSongMapper.insert(playlistSong);
+
+        log.info("添加歌曲到歌单成功: playlistId={}, songId={}", playlistId, songId);
+    }
+
+    @Override
+    @Transactional
+    @Caching(evict = {
+            @CacheEvict(value = "playlistSongs", allEntries = true),
+            @CacheEvict(value = "playlistPreviewSongs", key = "#playlistId"),
+            @CacheEvict(value = "playlistDetail", key = "#playlistId"),
+            @CacheEvict(value = "playlist", key = "#playlistId")
+    })
+    public void removeSongFromPlaylist(Long playlistId, Long songId) {
+        int deleted = playlistSongMapper.delete(
+                new LambdaQueryWrapper<PlaylistSong>()
+                        .eq(PlaylistSong::getPlaylistId, playlistId)
+                        .eq(PlaylistSong::getSongId, songId)
+        );
+
+        if (deleted == 0) {
+            log.warn("歌曲不存在于歌单: playlistId={}, songId={}", playlistId, songId);
+            return;
+        }
+
+        log.info("从歌单移除歌曲成功: playlistId={}, songId={}", playlistId, songId);
+    }
+
+    @Override
+    @Transactional
+    @Caching(evict = {
+            @CacheEvict(value = "playlist", key = "#playlistId"),
+            @CacheEvict(value = "playlistDetail", key = "#playlistId")
+    })
+    public void updateCoverFromFirstSong(Long playlistId) {
+        Playlist playlist = self.getById(playlistId);
+        if (playlist == null) {
+            log.warn("歌单不存在: playlistId={}", playlistId);
+            return;
+        }
+
+        PlaylistSong firstSong = playlistSongMapper.selectOne(
+                new LambdaQueryWrapper<PlaylistSong>()
+                        .eq(PlaylistSong::getPlaylistId, playlistId)
+                        .orderByDesc(PlaylistSong::getSortOrder)
+                        .last("LIMIT 1")
+        );
+
+        if (firstSong == null) {
+            log.info("歌单暂无歌曲，不更新封面: playlistId={}", playlistId);
+            return;
+        }
+
+        String originalCoverKey = getSongCoverKey(firstSong.getSongId());
+        if (StringUtils.isBlank(originalCoverKey)) {
+            log.info("歌曲无封面，不更新歌单封面: playlistId={}", playlistId);
+            return;
+        }
+
+        // 歌单封面统一放到 covers/playlist/{id}.webp
+        String playlistCoverKey = String.format("covers/playlist/%d.webp", playlistId);
+
+        // 更新数据库中的 coverUrl
+        playlist.setCoverUrl(playlistCoverKey);
+        updateById(playlist);
+
+        // 根据歌单类型决定是否添加水印
+        if (playlist.getType() == PlaylistType.FAVORITE) {
+            // 收藏歌单：生成带水印的封面
+            imageService.generateWatermarkedImage(originalCoverKey, playlistCoverKey, Watermark.HEART);
+        } else {
+            // 普通歌单：直接复制原图
+            imageService.copyImage(originalCoverKey, playlistCoverKey);
+        }
+
+        log.info("更新歌单封面成功: playlistId={}, coverUrl={}, type={}", playlistId, playlistCoverKey, playlist.getType());
+    }
+
+    private String getSongCoverKey(Long songId) {
+        if (songId == null) {
+            return null;
+        }
+
+        Song song = songMapper.selectById(songId);
+        if (song == null || song.getAlbumId() == null) {
+            return null;
+        }
+
+        Album album = albumMapper.selectById(song.getAlbumId());
+        return album != null ? album.getCoverUrl() : null;
+    }
+
     @Override
     @Cacheable(value = "playlist", key = "#id", unless = "#result == null")
     public Playlist getById(Long id) {
@@ -91,15 +209,12 @@ public class PlaylistServiceImpl extends ServiceImpl<PlaylistMapper, Playlist> i
     @Transactional
     @CacheEvict(value = "userPlaylist", key = "#userId + '_' + #type")
     public Playlist getOrCreateDefaultPlaylist(PlaylistType type, Long userId) {
-        // 只支持 FAVORITE 和 RECENT 类型
         if (type != PlaylistType.FAVORITE && type != PlaylistType.RECENT) {
             throw new IllegalArgumentException("只支持 FAVORITE 和 RECENT 类型");
         }
 
-        // 查询是否存在
         Playlist playlist = self.getUserPlaylistByType(type, userId);
 
-        // 不存在则创建
         if (playlist == null) {
             String name = type == PlaylistType.FAVORITE ? "我喜欢" : "最近播放";
 
@@ -130,34 +245,32 @@ public class PlaylistServiceImpl extends ServiceImpl<PlaylistMapper, Playlist> i
     @Override
     @Cacheable(value = "playlistDetail", key = "#playlistId", unless = "#result == null")
     public PlaylistDetailVO getPlaylistDetail(Long playlistId, Long currentUserId) {
-        // 1. 查询歌单基本信息
+        log.info(">>> 缓存未命中，执行数据库查询: playlistId={}", playlistId);
+
         Playlist playlist = self.getById(playlistId);
         if (playlist == null) {
             throw new BusinessException(ErrorCode.PLAYLIST_NOT_FOUND);
         }
 
-        // 2. 权限校验（隐私歌单只能创建者查看）
         if (playlist.getPrivacy() != PlaylistPrivacy.PUBLIC && !playlist.getUserId().equals(currentUserId)) {
             throw new BusinessException(ErrorCode.PERMISSION_ERROR, "无权查看此歌单");
         }
 
-        // 3. 复用构建方法
         return buildPlaylistDetail(playlist);
     }
 
     private PlaylistDetailVO buildPlaylistDetail(Playlist playlist) {
-        // 1. 查询创建者信息
         SimpleUserInfoVO creator = userService.getSimpleUserInfo(playlist.getUserId());
-
-        // 2. 查询前3首预览歌曲
         List<SongVO> previewSongs = self.getPreviewSongs(playlist.getId());
 
-        // 3. 构建VO
+        String coverUrl = s3Util.generatePresignedUrl(playlist.getCoverUrl());
+        com.imly.xmusic.server.vo.ImageSizeVO imageSizes = imageService.getImageSizes(playlist.getCoverUrl());
+
         return new PlaylistDetailVO(
                 playlist.getId(),
                 playlist.getName(),
-                s3Util.generatePresignedUrl(playlist.getCoverUrl()),
-                null,
+                coverUrl,
+                imageSizes,
                 playlist.getDescription(),
                 creator,
                 playlist.getSongCount(),
@@ -175,9 +288,6 @@ public class PlaylistServiceImpl extends ServiceImpl<PlaylistMapper, Playlist> i
         );
     }
 
-    /**
-     * 分页查询歌单中的歌曲（通用方法，带缓存）
-     */
     @Override
     @Cacheable(value = "playlistSongs", key = "#playlistId + '_' + #pageDTO.current + '_' + #pageDTO.size",
             unless = "#result == null || #result.records.isEmpty()")
@@ -185,12 +295,11 @@ public class PlaylistServiceImpl extends ServiceImpl<PlaylistMapper, Playlist> i
         log.info(">>> 缓存未命中，从数据库查询歌单歌曲: playlistId={}, page={}, size={}",
                 playlistId, pageDTO.getCurrent(), pageDTO.getSize());
 
-        // 查询歌单中的歌曲关联
         Page<PlaylistSong> playlistSongPage = playlistSongMapper.selectPage(
                 new Page<>(pageDTO.getCurrent(), pageDTO.getSize()),
                 new LambdaQueryWrapper<PlaylistSong>()
                         .eq(PlaylistSong::getPlaylistId, playlistId)
-                        .orderByAsc(PlaylistSong::getSortOrder)
+                        .orderByDesc(PlaylistSong::getSortOrder)
         );
 
         if (playlistSongPage.getRecords().isEmpty()) {
@@ -201,7 +310,6 @@ public class PlaylistServiceImpl extends ServiceImpl<PlaylistMapper, Playlist> i
                 .map(PlaylistSong::getSongId)
                 .collect(Collectors.toList());
 
-        // 批量查询歌曲并转换为 VO
         List<Song> songs = songMapper.selectByIds(songIds);
         Map<Long, Song> songMap = songs.stream()
                 .collect(Collectors.toMap(Song::getId, Function.identity()));
@@ -220,17 +328,13 @@ public class PlaylistServiceImpl extends ServiceImpl<PlaylistMapper, Playlist> i
                 .map(ps -> songVOMap.get(ps.getSongId()));
     }
 
-    /**
-     * 获取预览歌曲（前3首歌曲的详细信息）
-     */
     @Override
     @Cacheable(value = "playlistPreviewSongs", key = "#playlistId", unless = "#result == null || #result.isEmpty()")
     public List<SongVO> getPreviewSongs(Long playlistId) {
-        // 查询歌单中的前3首歌曲关联
         List<PlaylistSong> playlistSongs = playlistSongMapper.selectList(
                 new LambdaQueryWrapper<PlaylistSong>()
                         .eq(PlaylistSong::getPlaylistId, playlistId)
-                        .orderByAsc(PlaylistSong::getSortOrder)
+                        .orderByDesc(PlaylistSong::getSortOrder)
                         .last("LIMIT 3")
         );
 
@@ -238,15 +342,12 @@ public class PlaylistServiceImpl extends ServiceImpl<PlaylistMapper, Playlist> i
             return Collections.emptyList();
         }
 
-        // 获取歌曲ID列表
         List<Long> songIds = playlistSongs.stream()
                 .map(PlaylistSong::getSongId)
                 .collect(Collectors.toList());
 
-        // 批量查询歌曲详情
         List<Song> songs = songMapper.selectByIds(songIds);
 
-        // 保持歌单中的顺序
         Map<Long, Song> songMap = songs.stream()
                 .collect(Collectors.toMap(Song::getId, Function.identity()));
 
@@ -255,22 +356,15 @@ public class PlaylistServiceImpl extends ServiceImpl<PlaylistMapper, Playlist> i
                 .filter(Objects::nonNull)
                 .collect(Collectors.toList());
 
-        // 转换为 SongVO（包含艺人、专辑等完整信息）
         return songService.convertAndFill(orderedSongs);
     }
 
-    /**
-     * 清除歌单歌曲缓存（当歌单内容变化时调用）
-     */
     @Override
     @CacheEvict(value = "playlistSongs", key = "#playlistId + '_' + #current + '_' + #size")
     public void evictPlaylistSongsCache(Long playlistId, long current, long size) {
         log.info("清除歌单歌曲缓存: playlistId={}, page={}, size={}", playlistId, current, size);
     }
 
-    /**
-     * 清除歌单所有分页缓存
-     */
     @Override
     @CacheEvict(value = "playlistSongs", allEntries = true)
     public void evictAllPlaylistSongsCache(Long playlistId) {
@@ -281,5 +375,11 @@ public class PlaylistServiceImpl extends ServiceImpl<PlaylistMapper, Playlist> i
     @CacheEvict(value = "playlistPreviewSongs", key = "#playlistId")
     public void evictPlaylistPreviewSongsCache(Long playlistId) {
         log.info("清除歌单预览歌曲缓存: playlistId={}", playlistId);
+    }
+
+    @Override
+    @CacheEvict(value = "playlistDetail", key = "#playlistId")
+    public void evictPlaylistDetailCache(Long playlistId) {
+        log.info("清除歌单详情缓存: playlistId={}", playlistId);
     }
 }

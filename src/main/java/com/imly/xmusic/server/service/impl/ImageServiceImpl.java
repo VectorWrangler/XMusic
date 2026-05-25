@@ -1,8 +1,10 @@
 package com.imly.xmusic.server.service.impl;
 
 import com.imly.xmusic.server.common.enums.ImageSize;
+import com.imly.xmusic.server.common.enums.Watermark;
 import com.imly.xmusic.server.common.utils.S3Util;
 import com.imly.xmusic.server.service.ImageService;
+import com.imly.xmusic.server.service.WatermarkService;
 import com.imly.xmusic.server.vo.ImageSizeVO;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -14,6 +16,8 @@ import org.springframework.context.annotation.Lazy;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 
+import javax.imageio.ImageIO;
+import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -35,7 +39,9 @@ public class ImageServiceImpl implements ImageService {
     private ImageService self;
 
     private static final double QUALITY = 0.85;
-    private static final String FORMAT = "jpg";
+    private static final String FORMAT = "webp";
+    @Autowired
+    private WatermarkService watermarkService;
 
     @Override
     public ImageSizeVO getImageSizes(String originalKey) {
@@ -167,6 +173,64 @@ public class ImageServiceImpl implements ImageService {
         }
     }
 
+    @Override
+    @Async("imageAsyncExecutor")
+    public void generateWatermarkedImage(String sourceKey, String targetKey, Watermark watermark) {
+        log.info("开始生成带水印图片: sourceKey={}, targetKey={}, watermark={}", sourceKey, targetKey, watermark);
+
+        try {
+            // 先删除旧的缩略图
+            deleteImageSizes(targetKey);
+
+            byte[] originalBytes = downloadBytes(sourceKey);
+            if (originalBytes == null) {
+                log.error("下载源图片失败: {}", sourceKey);
+                return;
+            }
+
+            BufferedImage originalImage = ImageIO.read(new ByteArrayInputStream(originalBytes));
+            if (originalImage == null) {
+                log.error("读取图片失败: {}", sourceKey);
+                return;
+            }
+
+            int width = originalImage.getWidth();
+            int height = originalImage.getHeight();
+
+            byte[] watermarkedBytes = watermarkService.addWatermark(
+                    originalBytes, width, height, FORMAT, watermark);
+
+            s3Util.uploadBytesToKey(watermarkedBytes, targetKey, "image/" + FORMAT);
+
+            // 触发生成各尺寸缩略图
+            self.warmupImage(targetKey);
+
+            log.info("带水印图片生成完成: targetKey={}", targetKey);
+        } catch (Exception e) {
+            log.error("生成带水印图片失败: sourceKey={}, targetKey={}", sourceKey, targetKey, e);
+        }
+    }
+
+    @Override
+    @Async("imageAsyncExecutor")
+    public void copyImage(String sourceKey, String targetKey) {
+        log.info("开始复制图片: sourceKey={}, targetKey={}", sourceKey, targetKey);
+
+        try {
+            // 先删除旧的缩略图
+            deleteImageSizes(targetKey);
+
+            byte[] originalBytes = downloadBytes(sourceKey);
+            if (originalBytes != null) {
+                s3Util.uploadBytesToKey(originalBytes, targetKey, "image/" + FORMAT);
+                self.warmupImage(targetKey);
+                log.info("图片复制完成: targetKey={}", targetKey);
+            }
+        } catch (Exception e) {
+            log.error("复制图片失败: sourceKey={}, targetKey={}", sourceKey, targetKey, e);
+        }
+    }
+
     /**
      * 下载原图字节数组
      */
@@ -192,11 +256,16 @@ public class ImageServiceImpl implements ImageService {
                 return s3Util.generatePresignedUrl(sizeKey);
             }
 
-            byte[] resizedBytes = resizeImage(originalBytes, sizeType);
+            byte[] finalBytes;
 
-            // 使用现有的 uploadBytes 方法上传
-            String uploadedKey = s3Util.uploadBytesToKey(resizedBytes, sizeKey, "image/" + FORMAT);
+            // 如果是原始尺寸，不需要缩放
+            if (sizeType == ImageSize.ORIGINAL) {
+                finalBytes = originalBytes;
+            } else {
+                finalBytes = resizeImage(originalBytes, sizeType);
+            }
 
+            String uploadedKey = s3Util.uploadBytesToKey(finalBytes, sizeKey, "image/" + FORMAT);
             return s3Util.generatePresignedUrl(uploadedKey);
         } catch (Exception e) {
             log.error("生成并上传图片失败: originalKey={}, size={}", originalKey, sizeType.getCode(), e);
@@ -205,13 +274,23 @@ public class ImageServiceImpl implements ImageService {
     }
 
     /**
-     * 图片缩放
+     * 图片缩放（输出 WebP 格式）
      */
     private byte[] resizeImage(byte[] originalBytes, ImageSize sizeType) throws IOException {
+        // 如果是原始尺寸，直接返回原图
+        if (sizeType == ImageSize.ORIGINAL) {
+            return originalBytes;
+        }
+
+        int targetSize = sizeType.getSize();
+        if (targetSize <= 0) {
+            throw new IllegalArgumentException("Invalid target size: " + targetSize);
+        }
+
         ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
 
         Thumbnails.of(new ByteArrayInputStream(originalBytes))
-                .size(sizeType.getSize(), sizeType.getSize())
+                .size(targetSize, targetSize)
                 .outputFormat(FORMAT)
                 .outputQuality(QUALITY)
                 .keepAspectRatio(true)
@@ -221,27 +300,32 @@ public class ImageServiceImpl implements ImageService {
     }
 
     /**
-     * 生成尺寸图片的S3 Key
-     * 例如: covers/album/123.jpg -> covers/album/s/123.jpg
+     * 生成尺寸图片的S3 Key（扩展名改为 .webp）
+     * 例如: covers/album/123.jpg -> covers/album/s/123.webp
      */
     private String generateSizeKey(String originalKey, ImageSize sizeType) {
         int lastSlash = originalKey.lastIndexOf('/');
         int lastDot = originalKey.lastIndexOf('.');
 
+        // 获取文件名（不含扩展名）
+        String baseName;
+        if (lastDot == -1) {
+            baseName = originalKey;
+        } else {
+            baseName = originalKey.substring(0, lastDot);
+        }
+
         if (lastSlash == -1) {
             // 没有目录，直接放在尺寸目录下
-            String baseName = originalKey.substring(0, lastDot);
-            String extension = originalKey.substring(lastDot);
-            return sizeType.getCode() + "/" + baseName + extension;
+            return sizeType.getCode() + "/" + baseName + "." + FORMAT;
         }
 
         // 有目录结构
         String directory = originalKey.substring(0, lastSlash);
         String fileName = originalKey.substring(lastSlash + 1);
-        String baseName = fileName.substring(0, lastDot - lastSlash - 1);
-        String extension = fileName.substring(lastDot - lastSlash - 1);
+        String nameWithoutExt = fileName.substring(0, fileName.lastIndexOf('.') == -1 ? fileName.length() : fileName.lastIndexOf('.'));
 
-        // 在原目录下创建尺寸子目录
-        return directory + "/" + sizeType.getCode() + "/" + baseName + extension;
+        // 在原目录下创建尺寸子目录，扩展名统一为 .webp
+        return directory + "/" + sizeType.getCode() + "/" + nameWithoutExt + "." + FORMAT;
     }
 }

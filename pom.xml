@@ -169,6 +169,13 @@
             <version>0.4.21</version>
         </dependency>
 
+        <!-- 用于添加webp格式支持 -->
+        <dependency>
+            <groupId>org.sejda.imageio</groupId>
+            <artifactId>webp-imageio</artifactId>
+            <version>0.1.6</version>
+        </dependency>
+
         <!-- Lombok -->
         <dependency>
             <groupId>org.projectlombok</groupId>

@@ -8,8 +8,6 @@ import com.imly.xmusic.server.dto.playlist.CreatePlaylistDTO;
 import com.imly.xmusic.server.entity.Playlist;
 import com.imly.xmusic.server.vo.SongVO;
 import com.imly.xmusic.server.vo.playlist.PlaylistDetailVO;
-import org.springframework.cache.annotation.CacheEvict;
-import org.springframework.cache.annotation.Cacheable;
 
 import java.util.List;
 
@@ -20,6 +18,28 @@ public interface PlaylistService extends IService<Playlist> {
      * 创建歌单
      */
     Playlist createPlaylist(CreatePlaylistDTO createPlaylistDTO, PlaylistType type, Long userId);
+
+    /**
+     * 添加歌曲到歌单（自动更新歌曲数量和封面）
+     *
+     * @param playlistId 歌单ID
+     * @param songId     歌曲ID
+     */
+    void addSongToPlaylist(Long playlistId, Long songId);
+
+    /**
+     * 从歌单移除歌曲（自动更新歌曲数量和封面）
+     *
+     * @param playlistId 歌单ID
+     * @param songId     歌曲ID
+     */
+    void removeSongFromPlaylist(Long playlistId, Long songId);
+
+    /**
+     * 更新歌单封面为第一首歌曲的封面
+     * @param playlistId 歌单ID
+     */
+    void updateCoverFromFirstSong(Long playlistId);
 
     /**
      * 根据ID获取歌单（带缓存）
@@ -69,4 +89,9 @@ public interface PlaylistService extends IService<Playlist> {
      * 清除歌单预览歌曲缓存
      */
     void evictPlaylistPreviewSongsCache(Long playlistId);
+
+    /**
+     * 清除歌单详情缓存
+     */
+    void evictPlaylistDetailCache(Long playlistId);
 }
