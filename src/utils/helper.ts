@@ -6,18 +6,6 @@ interface IconOption {
   size?: number
   style?: AnyObject
 }
-/**
- * 渲染图标
- * @param iconName 图标名称
- * @param option 图标选项（大小和样式）
- * @returns 图标组件
- */
-export const renderIcon = (iconName: string, option: IconOption = {}) => {
-  const { size, style } = option
-  return () => {
-    return h(SvgIcon, { name: iconName, size, style })
-  }
-}
 
 /**
  * 将 32 位 ARGB 颜色值转换为 24 位 RGB 颜色值

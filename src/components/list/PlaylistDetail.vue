@@ -172,7 +172,7 @@ const handleTabChange = (value: 'songs' | 'comments') => {
               {{ detailData.description }}
             </n-text>
             <!--信息-->
-            <n-flex>
+            <n-flex class="meta">
               <!--艺术家/创建者-->
               <div v-if="config.showArtist || config.showCreator" class="item">
                 <SvgIcon name="Person" :depth="3" />

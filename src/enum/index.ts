@@ -20,3 +20,13 @@ export enum LoopModeIcon {
   ListLoop = 'Repeat',
   SingleLoop = 'RepeatSong',
 }
+
+// 歌单隐私枚举（与后端保持一致）
+export enum PlaylistPrivacy {
+  /** 公开 */
+  PUBLIC = 0,
+  /** 仅自己可见 */
+  PRIVATE = 1,
+  /** 仅粉丝可见 */
+  FOLLOWER_ONLY = 2,
+}

@@ -1,6 +1,6 @@
-import { NScrollbar } from 'naive-ui'
-import { showMessage } from '@/utils/appEvents'
-import { SongType } from '@/typings/main'
+import {NScrollbar} from 'naive-ui'
+import {showMessage} from '@/utils/appEvents'
+import {SongType} from '@/typings/main'
 
 const openedModals = new Set<string>()
 
@@ -39,26 +39,30 @@ const reloadApp = () => {
 
 /** 打开用户登录模态框 */
 export const openLogin = async (showTip: boolean) => {
+  if (isModalOpen('login')) return
+  setModalOpen('login')
   if (showTip) showMessage('warning', '请先登录您的账号')
   const Login = (await import('../components/modal/Login.vue')).default
-  let modalInstance = window.$modal.create({
+  let modal = window.$modal.create({
     preset: 'card',
     transformOrigin: 'mouse',
     autoFocus: false,
     maskClosable: false,
     closable: true,
-    style: { width: '500px' },
+    style: {width: '500px'},
     content: () => (
       <Login
         onLogin-success={() => {
-          modalInstance?.destroy()
+          modal?.destroy()
           reloadApp()
         }}
       />
     ),
+    onAfterLeave: () => setModalClosed('login'),
   })
 }
 
+/** 打开本地音乐目录管理弹窗 */
 export const openLocalMusicDirectoryModal = async () => {
   const LocalMusicDirectory = (await import('@/components/modal/LocalMusicDirectory.vue'))
     .default
@@ -68,22 +72,22 @@ export const openLocalMusicDirectoryModal = async () => {
     autoFocus: false,
     maskClosable: false,
     closable: false,
-    style: { width: '600px' },
+    style: {width: '600px'},
     title: '目录管理',
-    content: () => <LocalMusicDirectory />,
+    content: () => <LocalMusicDirectory/>,
   })
 }
 
 /** 打开播放速度弹窗 */
 export const openChangeRate = async () => {
-  const { default: ChangeRate } = await import('@/components/modal/ChangeRate.vue')
+  const ChangeRate = (await import('@/components/modal/ChangeRate.vue')).default
   window.$modal.create({
     preset: 'card',
     transformOrigin: 'mouse',
     autoFocus: false,
-    style: { width: '600px' },
+    style: {width: '600px'},
     title: '播放速度',
-    content: () => <ChangeRate />,
+    content: () => <ChangeRate/>,
   })
 }
 
@@ -97,11 +101,11 @@ export const openDescModal = (content: string, title: string = '歌单简介') =
     preset: 'card',
     transformOrigin: 'center',
     autoFocus: false,
-    style: { width: '600px' },
+    style: {width: '600px'},
     title,
     content: () => (
-      <NScrollbar style={{ maxHeight: '400px' }}>
-        <div style={{ whiteSpace: 'pre-wrap' }}>{content}</div>
+      <NScrollbar style={{maxHeight: '400px'}}>
+        <div style={{whiteSpace: 'pre-wrap'}}>{content}</div>
       </NScrollbar>
     ),
   })
@@ -115,4 +119,17 @@ export const openDescModal = (content: string, title: string = '歌单简介') =
  */
 export const openJumpArtist = async (data: SongType['artists'], id?: number) => {
   showMessage('warning', '开发中')
+}
+
+/** 新建歌单 */
+export const openCreatePlaylist = async () => {
+  const {default: CreatePlaylist} = await import('@/components/modal/CreatePlaylist.vue')
+  const modal = window.$modal.create({
+    preset: 'card',
+    style: {width: '600px'},
+    title: '新建歌单',
+    content: () => <CreatePlaylist
+      onClose={() => modal.destroy()}
+    />
+  })
 }
