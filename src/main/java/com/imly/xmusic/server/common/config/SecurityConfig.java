@@ -1,6 +1,6 @@
 package com.imly.xmusic.server.common.config;
 
-import com.imly.xmusic.server.filter.JwtAuthenticationFilter;
+import com.imly.xmusic.server.common.filter.JwtAuthenticationFilter;
 import com.imly.xmusic.server.service.impl.CustomUserDetailsService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;

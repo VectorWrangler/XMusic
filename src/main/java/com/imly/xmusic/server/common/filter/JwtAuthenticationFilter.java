@@ -1,4 +1,4 @@
-package com.imly.xmusic.server.filter;
+package com.imly.xmusic.server.common.filter;
 
 import com.imly.xmusic.server.common.utils.DesensitizationUtil;
 import com.imly.xmusic.server.common.utils.JwtUtil;
