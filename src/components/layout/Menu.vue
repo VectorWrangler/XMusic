@@ -1,14 +1,15 @@
 <script setup lang="tsx">
 import router from '@/router'
-import {type MenuGroupOption, type MenuInst, type MenuOption, NMenu} from 'naive-ui'
+import {type MenuGroupOption, type MenuInst, type MenuOption, NMenu, NAvatar} from 'naive-ui'
 import {RouterLink} from 'vue-router'
-import {useSettingStore, useUIStore} from '@/stores'
+import {useSettingStore, useUIStore, useDataStore} from '@/stores'
 import {inTauri} from '@/utils/env'
 import SvgIcon from "@/components/global/SvgIcon.vue";
 import {openCreatePlaylist} from "@/utils/modal";
 
 const settingStore = useSettingStore()
 const uiStore = useUIStore()
+const dataStore = useDataStore()
 
 // 菜单数据
 const menuRef = ref<MenuInst | null>(null)
@@ -71,7 +72,15 @@ const menuOptions = computed<MenuOption[] | MenuGroupOption[]>(() => {
             />
           </div>
       ),
-      children: []
+      children: dataStore.userCreatedPlaylists.map((pl) => ({
+        key: `playlist-${pl.id}`,
+        label: () => (
+          <div class="pl-cover">
+            <NAvatar size={34} src={pl.cover} />
+            <NText>{pl.name}</NText>
+          </div>
+        ),
+      })),
     },
     {
       key: 'liked-playlists',
@@ -81,7 +90,15 @@ const menuOptions = computed<MenuOption[] | MenuGroupOption[]>(() => {
             <NText depth="3">收藏的歌单</NText>
           </div>
       ),
-      children: []
+      children: dataStore.userLikeData.playlists.map((pl) => ({
+        key: `liked-pl-${pl.id}`,
+        label: () => (
+          <div class="pl-cover">
+            <NAvatar size={34} src={pl.cover} />
+            <NText>{pl.name}</NText>
+          </div>
+        ),
+      })),
     }
   ]
 })

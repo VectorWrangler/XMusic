@@ -21,6 +21,9 @@ export const useAuthStore = defineStore(
 
     async function resetStore() {
       await clearAuthStorage()
+      // 清除数据 store 中的用户数据
+      const { useDataStore } = await import('@/stores/data')
+      await useDataStore().clearUserData()
       // 手动重置状态
       accessToken.value = ''
       Object.assign(userInfo, {
@@ -70,6 +73,14 @@ export const useAuthStore = defineStore(
 
         if (pass) {
           accessToken.value = loginToken.accessToken
+
+          // 登录成功后加载用户数据到 dataStore
+          const { useDataStore } = await import('@/stores/data')
+          const dataStore = useDataStore()
+          dataStore.loadLikeSongsData().catch((err) => {
+            console.error('加载用户喜欢数据失败:', err)
+          })
+
           return true
         }
         return false
@@ -106,7 +117,14 @@ export const useAuthStore = defineStore(
           accessToken.value = maybeToken
           const pass = await getUserInfo()
 
-          if (!pass) {
+          if (pass) {
+            // 恢复登录后加载用户喜欢数据
+            const { useDataStore } = await import('@/stores/data')
+            const dataStore = useDataStore()
+            dataStore.loadLikeSongsData().catch((err) => {
+              console.error('加载用户喜欢数据失败:', err)
+            })
+          } else {
             await resetStore()
           }
         }

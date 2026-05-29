@@ -5,6 +5,7 @@ import { SetupStoreId } from '@/enum'
 import type { CoverType, SongType, UserLikeDataType } from '@/typings/main'
 import { cloneDeep } from 'lodash-es'
 import { useAuthStore } from '@/stores/auth'
+import { fetchUserLikeDetail, fetchUserLikeSongIds, fetchUserLikeSongs } from '@/service/api/like'
 
 const musicDB = localforage.createInstance({
   name: 'music-data',
@@ -75,10 +76,16 @@ export const useDataStore = defineStore(
       data: [],
     })
 
+    // 用户创建的歌单（菜单用）
+    const userCreatedPlaylists = ref<CoverType[]>([])
+
     // getters
     const personalFMSong = computed(() => {
       return personalFM.value.list?.[personalFM.value.playIndex] || defaultMusicData
     })
+
+    // 喜欢数据加载状态（防止 liked 页面在加载中时重复请求）
+    const likeDataLoading = ref(false)
 
     const isLikeSong = (id: number) => {
       return computed(() => userLikeData.value.songs.includes(id)).value
@@ -127,6 +134,164 @@ export const useDataStore = defineStore(
       dailySongsData.value.timestamp = timestamp ?? Date.now()
     }
 
+    /**
+     * 登录后加载"我喜欢的音乐"数据到 store
+     * 拉取 detail + song IDs + 第一页歌曲
+     */
+    async function loadLikeSongsData() {
+      if (!authStore.isLogin || likeDataLoading.value) return
+      likeDataLoading.value = true
+
+      try {
+        const [detailRes, idsRes] = await Promise.all([
+          fetchUserLikeDetail(),
+          fetchUserLikeSongIds(),
+        ])
+
+        if (detailRes.error || idsRes.error) {
+          console.warn('加载喜欢数据失败:', detailRes.error || idsRes.error)
+          return
+        }
+
+        const detail = detailRes.data!
+        const serverIds: number[] = idsRes.data || []
+
+        // 更新 userLikeData.songs 为服务器 ID 列表
+        userLikeData.value.songs = serverIds
+
+        // 加载第一页歌曲数据
+        const songsRes = await fetchUserLikeSongs({ current: 1, size: 50 })
+        if (!songsRes.error && songsRes.data?.records) {
+          setLikeSongsList(detail, songsRes.data.records)
+        } else {
+          // 至少更新 detail
+          likeSongsList.value.detail = { ...detail }
+          await musicDB.setItem('likeSongsList', cloneDeep(toRaw(likeSongsList.value)))
+        }
+
+        console.log(`✅ 已加载喜欢数据: ${serverIds.length} 首歌曲`)
+      } catch (error) {
+        console.error('loadLikeSongsData 失败:', error)
+      } finally {
+        likeDataLoading.value = false
+      }
+    }
+
+    /**
+     * 差异同步喜欢歌曲：比较本地 vs 服务器 ID，增量增删
+     * 用于 liked 页面打开时快速同步
+     */
+    async function syncLikeSongs(): Promise<{ added: number; removed: number }> {
+      if (!authStore.isLogin) return { added: 0, removed: 0 }
+
+      const localIds = new Set(likeSongsList.value.data.map((s) => s.id))
+
+      try {
+        const idsRes = await fetchUserLikeSongIds()
+        if (idsRes.error) throw idsRes.error
+
+        const serverIds: number[] = idsRes.data || []
+        const serverIdSet = new Set(serverIds)
+
+        // 更新 userLikeData.songs
+        userLikeData.value.songs = serverIds
+
+        // 找出新增的 ID（服务器有、本地没有）
+        const addedIds = serverIds.filter((id) => !localIds.has(id))
+        // 找出移除的 ID（本地有、服务器没有）
+        const removedIds = [...localIds].filter((id) => !serverIdSet.has(id))
+
+        // 移除已取消喜欢的歌曲
+        if (removedIds.length > 0) {
+          const removedSet = new Set(removedIds)
+          likeSongsList.value.data = likeSongsList.value.data.filter(
+            (s) => !removedSet.has(s.id),
+          )
+        }
+
+        // 分页遍历拉取新增歌曲（一次遍历所有页，筛选出 addedIds 中的）
+        if (addedIds.length > 0) {
+          const addedIdSet = new Set(addedIds)
+          const fetchedSongs: SongType[] = []
+          const pageSize = 100
+          let current = 1
+
+          while (current <= 50) {
+            const res = await fetchUserLikeSongs({ current, size: pageSize })
+            if (res.error || !res.data?.records) break
+
+            for (const song of res.data.records) {
+              if (addedIdSet.has(song.id)) {
+                fetchedSongs.push(song)
+              }
+            }
+
+            if (current >= res.data.pages) break
+            current++
+          }
+
+          if (fetchedSongs.length > 0) {
+            likeSongsList.value.data = [...fetchedSongs, ...likeSongsList.value.data]
+          }
+        }
+
+        // 更新 detail 中的 count
+        if (likeSongsList.value.detail.count !== serverIds.length) {
+          likeSongsList.value.detail = {
+            ...likeSongsList.value.detail,
+            count: serverIds.length,
+          }
+        }
+
+        // 持久化
+        await musicDB.setItem('likeSongsList', cloneDeep(toRaw(likeSongsList.value)))
+
+        console.log(
+          `🔄 同步喜欢歌曲: +${addedIds.length} 新增, -${removedIds.length} 移除`,
+        )
+        return { added: addedIds.length, removed: removedIds.length }
+      } catch (error) {
+        console.error('syncLikeSongs 失败:', error)
+        return { added: 0, removed: 0 }
+      }
+    }
+
+    /** 添加用户创建的歌单（创建成功后调用） */
+    function addCreatedPlaylist(playlist: CoverType) {
+      const exists = userCreatedPlaylists.value.find((p) => p.id === playlist.id)
+      if (!exists) {
+        userCreatedPlaylists.value.unshift(playlist)
+      }
+    }
+
+    /** 移除用户创建的歌单 */
+    function removeCreatedPlaylist(playlistId: number | string) {
+      userCreatedPlaylists.value = userCreatedPlaylists.value.filter(
+        (p) => p.id !== playlistId,
+      )
+    }
+
+    /** 清除所有用户数据（退出登录时调用） */
+    async function clearUserData() {
+      likeSongsList.value = {
+        detail: {
+          id: 0,
+          name: '我喜欢的音乐',
+          cover: '/img/album.jpg?asset',
+        },
+        data: [],
+      }
+      userLikeData.value = { songs: [], playlists: [], artists: [], albums: [], mvs: [] }
+      userCreatedPlaylists.value = []
+      personalFM.value = { playIndex: 0, list: [] }
+      dailySongsData.value = { timestamp: null, list: [] }
+
+      await Promise.all([
+        musicDB.removeItem('likeSongsList'),
+        backgroundDB.removeItem('image'),
+      ])
+    }
+
     async function setLikeSongsList(detail: CoverType, data: SongType[]) {
       const listData = {
         detail: { ...detail },
@@ -152,6 +317,8 @@ export const useDataStore = defineStore(
       dailySongsData,
       userLikeData,
       likeSongsList,
+      userCreatedPlaylists,
+      likeDataLoading,
       // getters
       personalFMSong,
       isLikeSong,
@@ -161,6 +328,11 @@ export const useDataStore = defineStore(
       clearBackgroundImage,
       setLikeSongsList,
       getUserLikePlaylist,
+      loadLikeSongsData,
+      syncLikeSongs,
+      addCreatedPlaylist,
+      removeCreatedPlaylist,
+      clearUserData,
 
       setPersonalFMList,
       setDailySongsList,

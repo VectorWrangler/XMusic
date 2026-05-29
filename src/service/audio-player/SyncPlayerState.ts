@@ -15,22 +15,6 @@ export const useSyncPlayerState = () => {
     return invoke
   }
 
-  const watchLyricAndPush = () => {
-    if (unwatchLyric) unwatchLyric()
-
-    unwatchLyric = watch(
-      () => lyricStore.currentLyric,
-      (lyric) => {
-        const lines = lyricStore.hasYrc ? lyric.yrcData : lyric.lrcData
-        if (lines.length > 0) {
-          pushFull()
-        }
-      },
-      { deep: true }
-    )
-  }
-
-
   const pushFull = async (): Promise<void> => {
   if (!inTauri) return
   try {
@@ -103,7 +87,6 @@ export const useSyncPlayerState = () => {
     console.log('[SyncPlayerState] start')
     syncFrameCounter = 0
     rafId = requestAnimationFrame(loop)
-    watchLyricAndPush()
   }
 
   const stop = (): void => {

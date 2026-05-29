@@ -6,6 +6,10 @@ import { useListActions } from '@/composables/list/useListActions'
 import { fetchUserLikeDetail, fetchUserLikeSongs } from '@/service/api/like'
 import { SongType } from '@/typings/main'
 import { showMessage, showLoadingBar } from '@/utils/appEvents'
+import { useDataStore, useAuthStore } from '@/stores'
+
+const dataStore = useDataStore()
+const authStore = useAuthStore()
 
 const {
   detailData,
@@ -282,8 +286,71 @@ const playAllSongsHandler = useDebounceFn(async () => {
   }
 }, 300)
 
+/**
+ * 用 dataStore 缓存初始化本地展示，然后差异同步
+ */
+const initFromStoreAndSync = async () => {
+  setListData(
+    dataStore.likeSongsList.data,
+    dataStore.likeSongsList.detail.count || 0,
+    false,
+  )
+  setDetailData(dataStore.likeSongsList.detail)
+
+  const result = await dataStore.syncLikeSongs()
+  if (result.added > 0 || result.removed > 0) {
+    setListData(
+      dataStore.likeSongsList.data,
+      dataStore.likeSongsList.detail.count || 0,
+      false,
+    )
+    if (result.removed > 0) {
+      showMessage('info', `已移除 ${result.removed} 首取消喜欢的歌曲`)
+    }
+    if (result.added > 0) {
+      showMessage('success', `新增 ${result.added} 首喜欢的歌曲`)
+    }
+  }
+}
+
 onMounted(async () => {
-  await Promise.all([loadDetail(), loadSongs(1, false)])
+  // 如果 dataStore 正在加载喜欢数据，等待其完成
+  if (dataStore.likeDataLoading) {
+    setLoading(true)
+    await new Promise<void>((resolve) => {
+      const unwatch = watch(
+        () => dataStore.likeDataLoading,
+        (loading) => {
+          if (!loading) {
+            unwatch()
+            resolve()
+          }
+        },
+      )
+    })
+    setLoading(false)
+  }
+
+  if (dataStore.likeSongsList.data.length > 0) {
+    // 已有缓存 → 差异同步
+    await initFromStoreAndSync()
+  } else if (authStore.isLogin) {
+    // 已登录但 store 无缓存 → 加载到 dataStore
+    await dataStore.loadLikeSongsData()
+    if (dataStore.likeSongsList.data.length > 0) {
+      await initFromStoreAndSync()
+    }
+  } else {
+    // 未登录，无缓存，正常加载
+    await Promise.all([loadDetail(), loadSongs(1, false)])
+  }
+})
+
+// KeepAlive 重新激活时：用服务器 ID 做差异对比
+onActivated(async () => {
+  if (authStore.isLogin && dataStore.likeSongsList.data.length > 0) {
+    await initFromStoreAndSync()
+  }
 })
 </script>
 

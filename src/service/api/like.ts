@@ -10,6 +10,13 @@ export function fetchUserLikeSongs(params: PaginatingCommonParams) {
   })
 }
 
+export function fetchUserLikeSongIds() {
+  return request<number[]>({
+    url: '/like/songs/ids',
+    method: 'GET',
+  })
+}
+
 export function fetchUserLikeDetail() {
   return request<CoverType>({
     url: '/like/detail',

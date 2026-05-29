@@ -12,8 +12,9 @@ const openMenu = () => {
   openLogin(false)
 }
 
-const handleLogout = () => {
-  authStore.resetStore()
+const handleLogout = async () => {
+  await authStore.resetStore()
+  window.location.replace('/')
 }
 </script>
 
