@@ -12,6 +12,8 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/like")
@@ -54,5 +56,11 @@ public class LikeController extends BaseController {
     @Operation(summary = "获取用户喜欢的歌曲列表")
     public Result<PageResult<SongVO>> getLikedSongs(@Valid PageDTO pageDTO) {
         return Result.success(likeService.getLikedSong(getRequiredUserId(), pageDTO));
+    }
+
+    @GetMapping("/songs/ids")
+    @Operation(summary = "获取用户喜欢的歌曲ID列表")
+    public Result<List<Long>> getSongIds() {
+        return Result.success(likeService.getIds(getRequiredUserId()));
     }
 }

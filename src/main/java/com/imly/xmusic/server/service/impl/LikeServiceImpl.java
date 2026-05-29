@@ -92,6 +92,13 @@ public class LikeServiceImpl implements LikeService {
     }
 
     @Override
+    public List<Long> getIds(Long userId) {
+        Playlist playlist = playlistService.getUserPlaylistByType(PlaylistType.FAVORITE, userId);
+
+        return playlistService.getIds(playlist.getId());
+    }
+
+    @Override
     public PageResult<SongVO> getLikedSong(Long userId, @NonNull PageDTO pageDTO) {
         Playlist favoritePlaylist = playlistService.getUserPlaylistByType(PlaylistType.FAVORITE, userId);
         if (favoritePlaylist == null) {

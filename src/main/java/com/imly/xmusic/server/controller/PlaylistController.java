@@ -10,6 +10,8 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/playlist")
@@ -20,16 +22,14 @@ public class PlaylistController extends BaseController {
 
     @PostMapping("/add")
     @Operation(summary = "创建歌单")
-    public Result<PlaylistDetailVO> createPlaylist(@RequestBody CreatePlaylistDTO createPlaylistDTO) {
-        var playListId = playlistService.createPlaylist(
+    public Result<Void> createPlaylist(@RequestBody CreatePlaylistDTO createPlaylistDTO) {
+        playlistService.createPlaylist(
                 createPlaylistDTO,
                 PlaylistType.NORMAL,
                 getRequiredUserId()
-        ).getId();
-
-        return Result.success(
-                playlistService.getPlaylistDetail(playListId, getRequiredUserId())
         );
+
+        return Result.success();
     }
 
     @GetMapping
@@ -38,6 +38,12 @@ public class PlaylistController extends BaseController {
         return Result.success(
                 playlistService.getPlaylistDetail(id, getRequiredUserId())
         );
+    }
+
+    @GetMapping("/songs/ids")
+    @Operation(summary = "获取歌曲ID列表")
+    public Result<List<Long>> getSongIds() {
+        return Result.success(playlistService.getIds(getRequiredUserId()));
     }
 
 }

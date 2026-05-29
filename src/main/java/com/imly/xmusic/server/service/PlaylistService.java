@@ -76,6 +76,11 @@ public interface PlaylistService extends IService<Playlist> {
     List<SongVO> getPreviewSongs(Long playlistId);
 
     /**
+     * 获取歌单ID列表
+     */
+    List<Long> getIds(Long playlistId);
+
+    /**
      * 清除歌单歌曲缓存（当歌单内容变化时调用）
      */
     void evictPlaylistSongsCache(Long playlistId, long current, long size);

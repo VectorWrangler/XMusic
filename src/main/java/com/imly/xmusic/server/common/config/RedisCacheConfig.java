@@ -129,6 +129,9 @@ public class RedisCacheConfig {
         // 歌单基本信息 - 2小时（变化少）
         configs.put("playlist", buildConfig(Duration.ofHours(2)));
 
+        // 歌单ID列表- 10分钟
+        configs.put("playlistSongIds", buildConfig(Duration.ofMinutes(10)));
+
         // 歌单详情 - 30分钟（包含预览歌曲和创建者信息）
         configs.put("playlistDetail", buildConfig(Duration.ofMinutes(30)));
 

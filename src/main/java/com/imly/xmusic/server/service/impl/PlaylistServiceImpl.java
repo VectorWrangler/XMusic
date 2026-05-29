@@ -89,7 +89,8 @@ public class PlaylistServiceImpl extends ServiceImpl<PlaylistMapper, Playlist> i
             @CacheEvict(value = "playlist", key = "#playlistId"),
             @CacheEvict(value = "playlistSongs", allEntries = true),
             @CacheEvict(value = "playlistPreviewSongs", key = "#playlistId"),
-            @CacheEvict(value = "playlistDetail", key = "#playlistId")
+            @CacheEvict(value = "playlistDetail", key = "#playlistId"),
+            @CacheEvict(value = "playlistSongIds", key = "#playlistId")
     })
     public void addSongToPlaylist(Long playlistId, Long songId) {
         Long count = playlistSongMapper.selectCount(
@@ -357,6 +358,22 @@ public class PlaylistServiceImpl extends ServiceImpl<PlaylistMapper, Playlist> i
                 .collect(Collectors.toList());
 
         return songService.convertAndFill(orderedSongs);
+    }
+
+    @Override
+    @Cacheable(value = "playlistSongIds", key = "#playlistId", unless = "#result == null || #result.isEmpty()")
+    public List<Long> getIds(Long playlistId) {
+        log.info(">>> 缓存未命中，从数据库查询歌单歌曲ID列表: playlistId={}", playlistId);
+
+        List<PlaylistSong> playlistSongs = playlistSongMapper.selectList(
+                new LambdaQueryWrapper<PlaylistSong>()
+                        .select(PlaylistSong::getSongId)
+                        .eq(PlaylistSong::getPlaylistId, playlistId)
+                        .orderByDesc(PlaylistSong::getSortOrder)
+        );
+        return playlistSongs.stream()
+                .map(PlaylistSong::getSongId)
+                .collect(Collectors.toList());
     }
 
     @Override
