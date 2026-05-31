@@ -280,7 +280,7 @@ CREATE TABLE IF NOT EXISTS "playlist"
     CONSTRAINT "fk_playlist_user_id" FOREIGN KEY ("user_id") REFERENCES "user" ("id") ON DELETE CASCADE,
 
     -- 检查约束
-    CONSTRAINT "ck_playlist_type" CHECK ("type" IN ('NORMAL', 'FAVORITE', 'RECENT')),
+    CONSTRAINT "ck_playlist_type" CHECK ("type" IN ('NORMAL', 'FAVORITE')),
     CONSTRAINT "ck_playlist_privacy" CHECK ("privacy" IN (0, 1, 2))
 );
 
@@ -317,11 +317,6 @@ CREATE INDEX "idx_playlist_type_privacy" ON "playlist" ("type", "privacy");
 CREATE UNIQUE INDEX "uk_user_favorite_playlist"
     ON "playlist" ("user_id")
     WHERE "type" = 'FAVORITE';
-
--- 唯一约束：每个用户只能有一个 RECENT 歌单
-CREATE UNIQUE INDEX "uk_user_recent_playlist"
-    ON "playlist" ("user_id")
-    WHERE "type" = 'RECENT';
 
 
 -- 8. 歌单歌曲关联表
@@ -546,3 +541,94 @@ BEGIN
       AND playlist_song.song_id = new_order.song_id;
 END;
 $$ LANGUAGE plpgsql;
+
+-- ==================== 最近播放相关 ====================
+
+-- 1. 最近播放表（用户维度聚合）
+CREATE TABLE IF NOT EXISTS "user_recent_play"
+(
+    "id"             BIGSERIAL PRIMARY KEY,
+    "user_id"        BIGINT       NOT NULL,
+    "song_id"        BIGINT       NOT NULL,
+    "play_time"      TIMESTAMP(3) NOT NULL,
+    "play_count"     INTEGER      NOT NULL DEFAULT 1,
+    "source"         VARCHAR(50)  NULL,
+    "create_time"    TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "update_time"    TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "fk_recent_play_user_id" FOREIGN KEY ("user_id") REFERENCES "user" ("id") ON DELETE CASCADE,
+    CONSTRAINT "fk_recent_play_song_id" FOREIGN KEY ("song_id") REFERENCES "song" ("id") ON DELETE CASCADE,
+    CONSTRAINT "uk_user_song_recent" UNIQUE ("user_id", "song_id")
+);
+
+COMMENT ON TABLE "user_recent_play" IS '最近播放表（用户维度聚合）';
+COMMENT ON COLUMN "user_recent_play"."id" IS '主键ID';
+COMMENT ON COLUMN "user_recent_play"."user_id" IS '用户ID';
+COMMENT ON COLUMN "user_recent_play"."song_id" IS '歌曲ID';
+COMMENT ON COLUMN "user_recent_play"."play_time" IS '最近一次播放时间';
+COMMENT ON COLUMN "user_recent_play"."play_count" IS '累计播放次数';
+COMMENT ON COLUMN "user_recent_play"."source" IS '播放来源';
+COMMENT ON COLUMN "user_recent_play"."create_time" IS '创建时间';
+COMMENT ON COLUMN "user_recent_play"."update_time" IS '更新时间';
+
+CREATE INDEX "idx_recent_play_user_time" ON "user_recent_play" ("user_id", "play_time" DESC);
+
+-- 2. 播放历史明细表
+CREATE TABLE IF NOT EXISTS "playback_history"
+(
+    "id"            BIGSERIAL PRIMARY KEY,
+    "user_id"       BIGINT       NOT NULL,
+    "history_id"    VARCHAR(32)  NOT NULL UNIQUE,
+    "song_id"       BIGINT       NOT NULL,
+    "play_duration" INTEGER      NOT NULL DEFAULT 0,
+    "source"        VARCHAR(50)  NULL,
+    "play_time"     TIMESTAMP(3) NOT NULL,
+    "create_time"   TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "fk_history_user_id" FOREIGN KEY ("user_id") REFERENCES "user" ("id") ON DELETE CASCADE,
+    CONSTRAINT "fk_history_song_id" FOREIGN KEY ("song_id") REFERENCES "song" ("id") ON DELETE CASCADE
+);
+
+COMMENT ON TABLE "playback_history" IS '播放历史明细表';
+COMMENT ON COLUMN "playback_history"."id" IS '主键ID';
+COMMENT ON COLUMN "playback_history"."user_id" IS '用户ID';
+COMMENT ON COLUMN "playback_history"."history_id" IS '幂等ID';
+COMMENT ON COLUMN "playback_history"."song_id" IS '歌曲ID';
+COMMENT ON COLUMN "playback_history"."play_duration" IS '实际播放时长（毫秒）';
+COMMENT ON COLUMN "playback_history"."source" IS '播放来源';
+COMMENT ON COLUMN "playback_history"."play_time" IS '播放时间';
+COMMENT ON COLUMN "playback_history"."create_time" IS '创建时间';
+
+CREATE INDEX "idx_history_user_time" ON "playback_history" ("user_id", "play_time" DESC);
+CREATE INDEX "idx_history_history_id" ON "playback_history" ("history_id");
+
+-- 3. 触发器：自动维护最近播放表
+CREATE OR REPLACE FUNCTION update_user_recent_play()
+    RETURNS TRIGGER AS
+$$
+BEGIN
+    INSERT INTO user_recent_play (user_id, song_id, play_time, play_count, source)
+    VALUES (NEW.user_id, NEW.song_id, NEW.play_time, 1, NEW.source)
+    ON CONFLICT (user_id, song_id) DO UPDATE
+        SET play_time     = EXCLUDED.play_time,
+            play_count    = user_recent_play.play_count + 1,
+            source        = EXCLUDED.source,
+            update_time   = CURRENT_TIMESTAMP;
+
+    -- 限制每个用户最多 500 条
+    DELETE FROM user_recent_play
+    WHERE id IN (
+        SELECT id FROM user_recent_play
+        WHERE user_id = NEW.user_id
+        ORDER BY play_time DESC
+        OFFSET 500
+    );
+
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER trigger_update_user_recent_play
+    AFTER INSERT ON playback_history
+    FOR EACH ROW
+    EXECUTE FUNCTION update_user_recent_play();

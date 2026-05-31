@@ -60,7 +60,13 @@ public enum ErrorCode {
 
     // ==================== 评论模块预留 ====================
     COMMENT_NOT_FOUND(5001, "评论不存在", HttpStatus.NOT_FOUND),
-    COMMENT_DELETE_DENIED(5002, "无权删除此评论", HttpStatus.FORBIDDEN);
+    COMMENT_DELETE_DENIED(5002, "无权删除此评论", HttpStatus.FORBIDDEN),
+
+    // ==================== 最近播放模块 ====================
+    RECENT_PLAY_NOT_FOUND(6001, "最近播放记录不存在", HttpStatus.NOT_FOUND),
+    RECENT_PLAY_SONG_NOT_FOUND(6002, "歌曲不存在于最近播放列表", HttpStatus.NOT_FOUND),
+    RECENT_PLAY_RATE_LIMITED(6003, "请求过于频繁，请稍后再试", HttpStatus.TOO_MANY_REQUESTS),
+    RECENT_PLAY_CLEAR_FAILED(6004, "清空最近播放失败", HttpStatus.INTERNAL_SERVER_ERROR);
 
     /**
      * 响应状态码

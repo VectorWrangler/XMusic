@@ -107,4 +107,30 @@ public class RedisKeys {
     public static String getDailyCountKey(String email) {
         return DAILY_COUNT + email + ":" + LocalDate.now();
     }
+
+    // ==================== 最近播放限流键 ====================
+
+    /**
+     * 最近播放-上报记录限流键
+     * 格式：recent:rate:record:{userId}
+     */
+    public static final String RECENT_RATE_RECORD = "recent:rate:record:";
+
+    /**
+     * 最近播放-列表查询限流键
+     * 格式：recent:rate:list:{userId}
+     */
+    public static final String RECENT_RATE_LIST = "recent:rate:list:";
+
+    /**
+     * 最近播放-清空记录限流键
+     * 格式：recent:rate:clear:{userId}
+     */
+    public static final String RECENT_RATE_CLEAR = "recent:rate:clear:";
+
+    /**
+     * 最近播放-播放进度 Hash
+     * 格式：recent:progress:{userId}  field=songId  value=progress（毫秒）
+     */
+    public static final String RECENT_PROGRESS = "recent:progress:";
 }
