@@ -25,6 +25,9 @@ public class SongAdminVO {
         @Schema(description = "艺人列表")
         private List<ArtistSimpleVO> artists;
 
+        @Schema(description = "音频文件Key")
+        private String audioKey;
+
         @Schema(description = "音频文件URL")
         private String audioUrl;
 

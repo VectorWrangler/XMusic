@@ -3,6 +3,7 @@ package com.imly.xmusic.server.service;
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.imly.xmusic.server.dto.admin.SongCreateDTO;
 import com.imly.xmusic.server.dto.admin.SongQueryDTO;
+import com.imly.xmusic.server.dto.admin.SongUpdateDTO;
 import com.imly.xmusic.server.entity.Song;
 import com.imly.xmusic.server.common.result.PageResult;
 import com.imly.xmusic.server.vo.SongLyricVO;
@@ -52,6 +53,15 @@ public interface SongService extends IService<Song> {
      * @return 创建后的歌曲管理VO
      */
     SongAdminVO createSong(SongCreateDTO dto);
+
+    /**
+     * 更新歌曲
+     *
+     * @param id  歌曲ID
+     * @param dto 歌曲更新DTO
+     * @return 更新后的歌曲管理VO
+     */
+    SongAdminVO updateSong(Long id, SongUpdateDTO dto);
 
     /**
      * 分页查询歌曲（后台管理用）

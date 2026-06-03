@@ -12,6 +12,7 @@ import com.imly.xmusic.server.converter.SongVOConverter;
 import com.imly.xmusic.server.dto.IdNameDTO;
 import com.imly.xmusic.server.dto.admin.SongCreateDTO;
 import com.imly.xmusic.server.dto.admin.SongQueryDTO;
+import com.imly.xmusic.server.dto.admin.SongUpdateDTO;
 import com.imly.xmusic.server.entity.*;
 import com.imly.xmusic.server.mapper.*;
 import com.imly.xmusic.server.service.ImageService;
@@ -206,6 +207,54 @@ public class SongServiceImpl extends ServiceImpl<SongMapper, Song> implements So
         }
 
         return result;
+    }
+
+    /**
+     * 更新歌曲
+     * @param id  歌曲ID
+     * @param dto 歌曲更新DTO
+     * @return 更新后的歌曲管理VO
+     */
+    @Override
+    @Transactional
+    @Caching(evict = {
+            @CacheEvict(value = "song", key = "#id"),
+            @CacheEvict(value = "songArtists", key = "#id"),
+            @CacheEvict(value = "album", allEntries = true)
+    })
+    public SongAdminVO updateSong(Long id, SongUpdateDTO dto) {
+        Song song = this.getById(id);
+        if (song == null) {
+            throw new BusinessException(ErrorCode.SONG_NOT_FOUND);
+        }
+
+        if (dto.audioKey() != null && !dto.audioKey().equals(song.getAudioKey())) {
+            if (!s3Util.fileExists(dto.audioKey())) {
+                throw new BusinessException(ErrorCode.FILE_NOT_FOUND, dto.audioKey() + "未找到");
+            }
+            song.setAudioKey(dto.audioKey());
+        }
+
+        if (dto.name() != null) song.setName(dto.name());
+        if (dto.albumId() != null) song.setAlbumId(dto.albumId());
+        if (dto.fileSize() != null) song.setFileSize(dto.fileSize());
+        if (dto.duration() != null) song.setDuration(dto.duration());
+        if (dto.mv() != null) song.setMv(dto.mv());
+
+        this.updateById(song);
+
+        if (dto.artistIds() != null) {
+            LambdaQueryWrapper<SongArtist> wrapper = new LambdaQueryWrapper<>();
+            wrapper.eq(SongArtist::getSongId, id);
+            songArtistMapper.delete(wrapper);
+
+            if (!dto.artistIds().isEmpty()) {
+                batchInsertSongArtists(id, dto.artistIds());
+            }
+        }
+
+        log.info("更新歌曲成功: id={}, name={}", song.getId(), song.getName());
+        return toAdminSongVO(song);
     }
 
     /**
