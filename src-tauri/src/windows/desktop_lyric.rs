@@ -21,7 +21,6 @@ fn config() -> WindowConfig {
         transparent: Some(true),
         shadow: Some(false),
         disable_snap: true,
-        maximizable: false,
         skip_taskbar: true,
         closable: false,
         always_on_top: true,

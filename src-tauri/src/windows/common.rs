@@ -51,7 +51,7 @@ impl Default for WindowConfig {
             maximizable: false,
             closable: false,
             resizable: true,
-            always_on_top: true,
+            always_on_top: false,
             focused: false,
             skip_taskbar: false,
         }
@@ -92,21 +92,49 @@ pub async fn load_state(app: &AppHandle, config: &WindowConfig) -> (f64, f64, f6
         Ok(s) => s,
         Err(e) => {
             error!(target: config.label, "读取 Store 失败: {}", e);
-            return (config.default_x, config.default_y, config.default_width, config.default_height);
+            return (
+                config.default_x,
+                config.default_y,
+                config.default_width,
+                config.default_height,
+            );
         }
     };
 
     let s = store.get(config.label);
-    let x = s.as_ref().and_then(|v| v.get("x")).and_then(|v| v.as_f64()).unwrap_or(config.default_x);
-    let y = s.as_ref().and_then(|v| v.get("y")).and_then(|v| v.as_f64()).unwrap_or(config.default_y);
-    let w = s.as_ref().and_then(|v| v.get("width")).and_then(|v| v.as_f64()).unwrap_or(config.default_width);
-    let h = s.as_ref().and_then(|v| v.get("height")).and_then(|v| v.as_f64()).unwrap_or(config.default_height);
+    let x = s
+        .as_ref()
+        .and_then(|v| v.get("x"))
+        .and_then(|v| v.as_f64())
+        .unwrap_or(config.default_x);
+    let y = s
+        .as_ref()
+        .and_then(|v| v.get("y"))
+        .and_then(|v| v.as_f64())
+        .unwrap_or(config.default_y);
+    let w = s
+        .as_ref()
+        .and_then(|v| v.get("width"))
+        .and_then(|v| v.as_f64())
+        .unwrap_or(config.default_width);
+    let h = s
+        .as_ref()
+        .and_then(|v| v.get("height"))
+        .and_then(|v| v.as_f64())
+        .unwrap_or(config.default_height);
 
     info!(target: config.label, "读取完成 → 位置({x},{y}) 尺寸({w}×{h})");
     (x, y, w, h)
 }
 
-pub async fn save_state(app: &AppHandle, config: &WindowConfig, x: f64, y: f64, width: f64, height: f64) {
+pub async fn save_state(
+    app: &AppHandle,
+    config: &WindowConfig,
+    x: f64,
+    y: f64,
+    width: f64,
+    height: f64,
+) {
     info!(target: config.label, "保存窗口状态: 位置({:.0}, {:.0})  尺寸({:.0} × {:.0})", x, y, width, height);
 
     let store = match app.store(WINDOW_STATE_FILE) {
@@ -117,7 +145,10 @@ pub async fn save_state(app: &AppHandle, config: &WindowConfig, x: f64, y: f64, 
         }
     };
 
-    store.set(config.label, serde_json::json!({ "x": x, "y": y, "width": width, "height": height }));
+    store.set(
+        config.label,
+        serde_json::json!({ "x": x, "y": y, "width": width, "height": height }),
+    );
 
     if let Err(e) = store.save() {
         error!(target: config.label, "保存失败: {}", e);
@@ -140,7 +171,14 @@ pub fn close(app: &AppHandle, config: &WindowConfig) -> Result<(), String> {
     Ok(())
 }
 
-fn create_window(app: &AppHandle, config: &WindowConfig, x: f64, y: f64, w: f64, h: f64) -> Result<WebviewWindow, String> {
+fn create_window(
+    app: &AppHandle,
+    config: &WindowConfig,
+    x: f64,
+    y: f64,
+    w: f64,
+    h: f64,
+) -> Result<WebviewWindow, String> {
     let mut builder = WebviewWindowBuilder::new(app, config.label, config.url.clone())
         .visible(false)
         .position(x, y)
@@ -164,7 +202,13 @@ fn create_window(app: &AppHandle, config: &WindowConfig, x: f64, y: f64, w: f64,
         builder = builder.shadow(shadow);
     }
 
-    builder.build().map_err(|e| format!("创建窗口失败: {e}"))
+    let window = builder.build().map_err(|e| format!("创建窗口失败: {e}"))?; // 注意：这里已经是 WebviewWindow 了
+
+    if !config.maximizable {
+        let _ = window.set_maximizable(false);
+    }
+
+    Ok(window) // 返回 window
 }
 
 fn on_close_save(app: &AppHandle, window: &WebviewWindow, config: WindowConfig) {

@@ -88,7 +88,7 @@ onBeforeUnmount(() => {
     </div>
     <div ref="lyricContainerRef" class="lyric-container">
       <div v-if="lyricLines.length === 0" class="placeholder">
-        {{ trackName === '等待播放...' ? '等待播放...' : '纯音乐，请欣赏' }}
+        {{ trackName === '等待播放...' ? '等待播放...' : '暂无歌词' }}
       </div>
       <div
         v-for="(line, index) in lyricLines"

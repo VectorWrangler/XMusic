@@ -42,8 +42,8 @@ const artistsText = computed<string>(() => getArtistsText(track.value))
 const displayItems = computed<DisplayItem[]>(() => {
   const lines = lyric.value
   const cur = track.value
-  if (!cur) return placeholder('ph-idle', 'XMusic Desktop Lyric')
-  if (lines.length === 0) return placeholder('ph-inst', '纯音乐，请欣赏')
+  if (!cur) return placeholder('ph-idle', 'XMusic，听你想听')
+  if (lines.length === 0) return placeholder('ph-inst', '暂无歌词')
   const primary = primaryIndex.value
   if (primary < 0) {
     return placeholder(`ph-title-${cur.id ?? cur.name}`, cur.name)
@@ -175,10 +175,10 @@ const onLockBtnLeave = (): void => {
 <template>
   <div
       class="root"
-      data-tauri-drag-region
       :class="{ hovered: isHovered, locked: config.locked }"
       :style="rootStyle"
       @contextmenu.prevent
+      @dblclick.prevent
   >
     <div
         v-if="track && config.alwaysShowSongInfo"
@@ -275,7 +275,7 @@ const onLockBtnLeave = (): void => {
   box-sizing: border-box;
   border-radius: 12px;
   background: transparent;
-  cursor: move;
+  -webkit-app-region: drag;
   transition: background-color 0.2s ease;
 
   &.locked {
@@ -296,6 +296,10 @@ const onLockBtnLeave = (): void => {
     padding: 0 12px;
     box-sizing: border-box;
     color: #fff;
+
+    .header-btn{
+      -webkit-app-region: no-drag;
+    }
 
     .header-btn,
     .song-info {
