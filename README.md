@@ -26,6 +26,7 @@
 ## 功能特性
 
 ### 🎶 音乐播放
+
 - 基于 **Web Audio API** 的自研音频引擎 (`AudioEngine`)，支持加载、播放、暂停、进度拖拽
 - 倍速播放（0.5x–2x）、音量调节、静音切换
 - 多种循环模式：列表循环、单曲循环、随机播放
@@ -33,11 +34,13 @@
 - 可恢复播放状态（持久化到本地存储）
 
 ### 📃 Apple Music 风格歌词
+
 - 使用 [`@applemusic-like-lyrics`](https://github.com/applemusic-like-lyrics) 全家桶
 - 独立桌面歌词悬浮窗，支持字体、颜色、对齐方式自定义
 - 歌词滚动同步、逐行动画
 
 ### 🎨 主题系统
+
 - **明暗模式**：亮色 / 暗色 / 跟随系统
 - **MD3 色彩方案**：基于 Material Color Utilities，自动生成 tonal palette，支持 `primary / secondary / tertiary / neutral / neutralVariant / error` 变体
 - **自定义强调色**：自由选择主色
@@ -45,22 +48,26 @@
 - **封面跟随**：自动从封面图提取主题色并应用到界面
 
 ### 🔐 用户系统
+
 - 注册 / 登录（密码或验证码）
 - 邮箱验证
 - Token 持久化（LocalForage 存取 refreshToken / accessToken）
 - 收藏/喜欢歌曲
 
 ### 💾 本地音乐
+
 - 扫描并管理本地音乐文件夹
 - 支持多种音频格式（通过 Web Audio API 解码）
 - 统计歌曲数量、总大小
 
 ### 📋 播放列表 & 收藏
+
 - 播放队列管理与拖拽排序
 - 收藏/取消收藏歌曲
 - 播放历史记录
 
 ### 🔧 技术架构
+
 - **壳层**：Tauri v2 + Rust（系统托盘、多窗口管理、HTTP 插件、Store 插件）
 - **前端**：Vue 3 Script Setup + Composition API
 - **状态管理**：Pinia（持久化插件 `pinia-plugin-persistedstate`）
@@ -75,11 +82,11 @@
 
 XMusic 使用 Tauri v2 的多窗口能力，在一个进程内管理多个独立窗口：
 
-| 窗口 | 标签 | 用途 |
-|------|------|------|
-| 🖥 **主窗口** | `main` | 完整播放器界面，1200×800 默认尺寸，无边框窗口设计 |
-| 🎤 **桌面歌词** | `desktop_lyric` | 独立悬浮歌词窗，可置顶、调整样式 |
-| 🧪 **同步测试** | `sync_player_state_test` | 播放状态同步测试窗口（开发用） |
+| 窗口            | 标签                     | 用途                                              |
+| --------------- | ------------------------ | ------------------------------------------------- |
+| 🖥 **主窗口**   | `main`                   | 完整播放器界面，1200×800 默认尺寸，无边框窗口设计 |
+| 🎤 **桌面歌词** | `desktop_lyric`          | 独立悬浮歌词窗，可置顶、调整样式                  |
+| 🧪 **同步测试** | `sync_player_state_test` | 播放状态同步测试窗口（开发用）                    |
 
 窗口间通过 Tauri IPC + Rust 命令进行播放状态同步（`update_now_playing`、`sync_now_playing_position`）。
 
@@ -121,15 +128,15 @@ pnpm build:debug
 
 ### 脚本说明
 
-| 命令 | 用途 |
-|------|------|
-| `pnpm dev` | Tauri 桌面开发模式 |
-| `pnpm dev:web` | 纯 Web 开发（浏览器） |
-| `pnpm build` | 构建生产桌面应用 |
-| `pnpm build:debug` | 构建调试桌面应用 |
-| `pnpm build:web` | 构建 Web 版本 |
-| `pnpm format` | 格式化代码 |
-| `pnpm check` | 代码检查 |
+| 命令               | 用途                  |
+| ------------------ | --------------------- |
+| `pnpm dev`         | Tauri 桌面开发模式    |
+| `pnpm dev:web`     | 纯 Web 开发（浏览器） |
+| `pnpm build`       | 构建生产桌面应用      |
+| `pnpm build:debug` | 构建调试桌面应用      |
+| `pnpm build:web`   | 构建 Web 版本         |
+| `pnpm format`      | 格式化代码            |
+| `pnpm check`       | 代码检查              |
 
 ---
 
@@ -200,30 +207,32 @@ xmusic/
 ## 技术栈
 
 ### 前端
-| 技术 | 用途 |
-|------|------|
-| **Vue 3** (Composition API + `<script setup>`) | UI 框架 |
-| **TypeScript 6** | 类型安全 |
-| **Vite 6** (vite-plus) | 构建工具 |
-| **Pinia** | 状态管理 |
-| **Vue Router** | 路由 |
-| **Naive UI** | 组件库 |
-| **VueUse** | Composition API 工具集 |
-| **Axios** | HTTP 请求 |
-| **Day.js** | 时间处理 |
-| **Fuse.js** | 模糊搜索 |
-| **LocalForage** | 离线存储 |
-| **Sass** | CSS 预处理 |
-| **AMLL** | Apple Music 风格歌词 |
+
+| 技术                                           | 用途                   |
+| ---------------------------------------------- | ---------------------- |
+| **Vue 3** (Composition API + `<script setup>`) | UI 框架                |
+| **TypeScript 6**                               | 类型安全               |
+| **Vite 6** (vite-plus)                         | 构建工具               |
+| **Pinia**                                      | 状态管理               |
+| **Vue Router**                                 | 路由                   |
+| **Naive UI**                                   | 组件库                 |
+| **VueUse**                                     | Composition API 工具集 |
+| **Axios**                                      | HTTP 请求              |
+| **Day.js**                                     | 时间处理               |
+| **Fuse.js**                                    | 模糊搜索               |
+| **LocalForage**                                | 离线存储               |
+| **Sass**                                       | CSS 预处理             |
+| **AMLL**                                       | Apple Music 风格歌词   |
 
 ### 后端 / 壳层
-| 技术 | 用途 |
-|------|------|
-| **Tauri v2** | 桌面壳层 |
-| **Rust** (2021 edition) | 后端逻辑 |
-| **tauri-plugin-http** | HTTP 请求桥接 |
-| **tauri-plugin-opener** | 系统打开 |
-| **tauri-plugin-store** | 持久化存储 |
+
+| 技术                    | 用途                 |
+| ----------------------- | -------------------- |
+| **Tauri v2**            | 桌面壳层             |
+| **Rust** (2021 edition) | 后端逻辑             |
+| **tauri-plugin-http**   | HTTP 请求桥接        |
+| **tauri-plugin-opener** | 系统打开             |
+| **tauri-plugin-store**  | 持久化存储           |
 | **Windows API** (Win32) | Windows 平台特殊支持 |
 
 ---

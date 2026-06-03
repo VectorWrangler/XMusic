@@ -117,6 +117,7 @@ export default defineConfig({
     ignorePatterns: [
       'dist',
       'pnpm-lock.yaml',
+      'pnpm-workspace.yaml',
       'auto-imports.d.ts',
       'components.d.ts',
       '**/src-tauri/**',

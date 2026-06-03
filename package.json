@@ -1,7 +1,6 @@
 {
   "name": "xmusic",
   "version": "0.1.0",
-  "packageManager": "pnpm@10.28.1",
   "private": true,
   "type": "module",
   "scripts": {
@@ -65,5 +64,6 @@
   "overrides": {
     "vite": "npm:@voidzero-dev/vite-plus-core@latest",
     "vitest": "npm:@voidzero-dev/vite-plus-test@latest"
-  }
+  },
+  "packageManager": "pnpm@10.28.1"
 }
