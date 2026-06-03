@@ -47,7 +47,10 @@ const loopModeIcon = computed(() => {
       class="hidden"
     >
       <div class="menu-icon hidden" @click.stop="statusStore.toggleDesktopLyricWindow()">
-        <SvgIcon name="DesktopLyric" :depth="statusStore.showDesktopLyricWindow ? 1 : 3" />
+        <SvgIcon
+          name="DesktopLyric"
+          :depth="statusStore.showDesktopLyricWindow ? 1 : 3"
+        />
       </div>
     </n-badge>
     <!-- 音量 -->

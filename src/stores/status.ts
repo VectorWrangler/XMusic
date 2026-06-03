@@ -1,7 +1,7 @@
-import {defineStore} from 'pinia'
-import {SetupStoreId} from '@/enum'
-import {SortField, SortOrder} from '@/typings/main'
-import {inTauri} from "@/utils/env";
+import { defineStore } from 'pinia'
+import { SetupStoreId } from '@/enum'
+import { SortField, SortOrder } from '@/typings/main'
+import { inTauri } from '@/utils/env'
 
 export const useStatusStore = defineStore(SetupStoreId.Status, () => {
   // state
@@ -15,7 +15,6 @@ export const useStatusStore = defineStore(SetupStoreId.Status, () => {
   const showLyricSyncTestWindow = ref<boolean>(false)
   /** 是否显示桌面歌词 */
   const showDesktopLyricWindow = ref<boolean>(false)
-
 
   // getters
 
@@ -32,9 +31,10 @@ export const useStatusStore = defineStore(SetupStoreId.Status, () => {
 
   if (inTauri) {
     watch(
-      showLyricSyncTestWindow, async (show) => {
+      showLyricSyncTestWindow,
+      async (show) => {
         try {
-          const {invoke} = await import('@tauri-apps/api/core')
+          const { invoke } = await import('@tauri-apps/api/core')
           if (show) {
             await invoke('open_lyrics_sync_test_window')
           } else {
@@ -44,11 +44,13 @@ export const useStatusStore = defineStore(SetupStoreId.Status, () => {
           console.error('桌面歌词操作失败', e)
         }
       },
-      {immediate: true, flush: 'post'},
+      { immediate: true, flush: 'post' },
     )
-    watch(showDesktopLyricWindow, async (show) => {
-      try {
-          const {invoke} = await import('@tauri-apps/api/core')
+    watch(
+      showDesktopLyricWindow,
+      async (show) => {
+        try {
+          const { invoke } = await import('@tauri-apps/api/core')
           if (show) {
             await invoke('open_desktop_lyric_window')
           } else {
@@ -58,7 +60,7 @@ export const useStatusStore = defineStore(SetupStoreId.Status, () => {
           console.error('桌面歌词操作失败', e)
         }
       },
-      {immediate: true, flush: 'post'},
+      { immediate: true, flush: 'post' },
     )
   }
 

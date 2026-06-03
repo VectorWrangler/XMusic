@@ -129,17 +129,17 @@ watch(
 </script>
 <template>
   <n-menu
-      ref="menuRef"
-      v-model:value="menuActiveKey"
-      v-model:expanded-keys="settingStore.menuExpandedKeys"
-      :class="{ cover: settingStore.menuShowCover }"
-      :indent="0"
-      :root-indent="26"
-      :collapsed="uiStore.menuCollapsed"
-      :collapsed-width="64"
-      :collapsed-icon-size="22"
-      :options="menuOptions"
-      :render-label="renderMenuLabel"
+    ref="menuRef"
+    v-model:value="menuActiveKey"
+    v-model:expanded-keys="settingStore.menuExpandedKeys"
+    :class="{ cover: settingStore.menuShowCover }"
+    :indent="0"
+    :root-indent="26"
+    :collapsed="uiStore.menuCollapsed"
+    :collapsed-width="64"
+    :collapsed-icon-size="22"
+    :options="menuOptions"
+    :render-label="renderMenuLabel"
   />
 </template>
 <style lang="scss" scoped>
@@ -150,8 +150,9 @@ watch(
     .n-menu-item-content {
       &::before {
         border-left: 4px solid transparent;
-        transition: border 0.3s var(--n-bezier),
-        background-color 0.3s var(--n-bezier);
+        transition:
+          border 0.3s var(--n-bezier),
+          background-color 0.3s var(--n-bezier);
       }
 
       &.n-menu-item-content--selected {

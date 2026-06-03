@@ -1,7 +1,9 @@
-import {defineStore} from 'pinia'
-import {SetupStoreId} from '@/enum'
+import { defineStore } from 'pinia'
+import { SetupStoreId } from '@/enum'
 
-export const useUIStore = defineStore(SetupStoreId.UI, () => {
+export const useUIStore = defineStore(
+  SetupStoreId.UI,
+  () => {
     // state
     /** 菜单折叠状态 */
     const menuCollapsed = ref<boolean>(false)
@@ -40,10 +42,7 @@ export const useUIStore = defineStore(SetupStoreId.UI, () => {
   {
     persist: {
       storage: localStorage,
-      pick: [
-        'menuCollapsed',
-        'pureLyricMode'
-      ],
+      pick: ['menuCollapsed', 'pureLyricMode'],
     },
   },
 )

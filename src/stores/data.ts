@@ -5,7 +5,11 @@ import { SetupStoreId } from '@/enum'
 import type { CoverType, SongType, UserLikeDataType } from '@/typings/main'
 import { cloneDeep } from 'lodash-es'
 import { useAuthStore } from '@/stores/auth'
-import { fetchUserLikeDetail, fetchUserLikeSongIds, fetchUserLikeSongs } from '@/service/api/like'
+import {
+  fetchUserLikeDetail,
+  fetchUserLikeSongIds,
+  fetchUserLikeSongs,
+} from '@/service/api/like'
 
 const musicDB = localforage.createInstance({
   name: 'music-data',

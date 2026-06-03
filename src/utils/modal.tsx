@@ -1,6 +1,6 @@
-import {NScrollbar} from 'naive-ui'
-import {showMessage} from '@/utils/appEvents'
-import {SongType} from '@/typings/main'
+import { NScrollbar } from 'naive-ui'
+import { showMessage } from '@/utils/appEvents'
+import { SongType } from '@/typings/main'
 
 const openedModals = new Set<string>()
 
@@ -49,7 +49,7 @@ export const openLogin = async (showTip: boolean) => {
     autoFocus: false,
     maskClosable: false,
     closable: true,
-    style: {width: '500px'},
+    style: { width: '500px' },
     content: () => (
       <Login
         onLogin-success={() => {
@@ -72,9 +72,9 @@ export const openLocalMusicDirectoryModal = async () => {
     autoFocus: false,
     maskClosable: false,
     closable: false,
-    style: {width: '600px'},
+    style: { width: '600px' },
     title: '目录管理',
-    content: () => <LocalMusicDirectory/>,
+    content: () => <LocalMusicDirectory />,
   })
 }
 
@@ -85,9 +85,9 @@ export const openChangeRate = async () => {
     preset: 'card',
     transformOrigin: 'mouse',
     autoFocus: false,
-    style: {width: '600px'},
+    style: { width: '600px' },
     title: '播放速度',
-    content: () => <ChangeRate/>,
+    content: () => <ChangeRate />,
   })
 }
 
@@ -101,11 +101,11 @@ export const openDescModal = (content: string, title: string = '歌单简介') =
     preset: 'card',
     transformOrigin: 'center',
     autoFocus: false,
-    style: {width: '600px'},
+    style: { width: '600px' },
     title,
     content: () => (
-      <NScrollbar style={{maxHeight: '400px'}}>
-        <div style={{whiteSpace: 'pre-wrap'}}>{content}</div>
+      <NScrollbar style={{ maxHeight: '400px' }}>
+        <div style={{ whiteSpace: 'pre-wrap' }}>{content}</div>
       </NScrollbar>
     ),
   })
@@ -123,13 +123,12 @@ export const openJumpArtist = async (data: SongType['artists'], id?: number) => 
 
 /** 新建歌单 */
 export const openCreatePlaylist = async () => {
-  const {default: CreatePlaylist} = await import('@/components/modal/CreatePlaylist.vue')
+  const { default: CreatePlaylist } =
+    await import('@/components/modal/CreatePlaylist.vue')
   const modal = window.$modal.create({
     preset: 'card',
-    style: {width: '600px'},
+    style: { width: '600px' },
     title: '新建歌单',
-    content: () => <CreatePlaylist
-      onClose={() => modal.destroy()}
-    />
+    content: () => <CreatePlaylist onClose={() => modal.destroy()} />,
   })
 }
