@@ -1,8 +1,5 @@
 declare namespace Api {
-
-
   namespace Playlist {
-
     enum PlaylistPrivacy {
       /** 公开 */
       PUBLIC = 0,
@@ -14,9 +11,9 @@ declare namespace Api {
 
     // 歌单创建参数
     interface CreatePlaylistParams {
-      name: string;
-      description?: string;
-      privacy: Api.Playlist.PlaylistPrivacy;
+      name: string
+      description?: string
+      privacy: Api.Playlist.PlaylistPrivacy
     }
   }
 }
