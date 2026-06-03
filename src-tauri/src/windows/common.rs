@@ -23,6 +23,12 @@ pub struct WindowConfig {
     pub transparent: Option<bool>,
     pub shadow: Option<bool>,
     pub disable_snap: bool,
+    pub maximizable: bool,
+    pub closable: bool,
+    pub resizable: bool,
+    pub always_on_top: bool,
+    pub focused: bool,
+    pub skip_taskbar: bool,
 }
 
 impl Default for WindowConfig {
@@ -42,6 +48,12 @@ impl Default for WindowConfig {
             transparent: Some(false),
             shadow: Some(true),
             disable_snap: false,
+            maximizable: false,
+            closable: false,
+            resizable: true,
+            always_on_top: true,
+            focused: false,
+            skip_taskbar: false,
         }
     }
 }
@@ -135,11 +147,12 @@ fn create_window(app: &AppHandle, config: &WindowConfig, x: f64, y: f64, w: f64,
         .inner_size(w, h)
         .min_inner_size(config.min_width, config.min_height)
         .max_inner_size(config.max_width, config.max_height)
-        .maximizable(false)
-        .closable(false)
-        .resizable(true)
-        .always_on_top(true)
-        .focused(false);
+        .maximizable(config.maximizable)
+        .closable(config.closable)
+        .resizable(config.resizable)
+        .always_on_top(config.always_on_top)
+        .focused(config.focused)
+        .skip_taskbar(config.skip_taskbar);
 
     if let Some(decorations) = config.decorations {
         builder = builder.decorations(decorations);
@@ -176,4 +189,3 @@ fn on_close_save(app: &AppHandle, window: &WebviewWindow, config: WindowConfig) 
         }
     });
 }
-

@@ -5,7 +5,8 @@ use crate::commands::windows::{
     open_lyrics_sync_test_window,
     close_lyrics_sync_test_window,
     open_desktop_lyric_window,
-    close_desktop_lyric_window
+    close_desktop_lyric_window,
+    set_desktop_lyric_mouse_ignore,
 };
 use crate::commands::player_state::{
     update_now_playing,
@@ -52,6 +53,7 @@ pub fn run() {
             close_lyrics_sync_test_window,
             open_desktop_lyric_window,
             close_desktop_lyric_window,
+            set_desktop_lyric_mouse_ignore,
             // sync_play_state
             update_now_playing,
             sync_now_playing_position,

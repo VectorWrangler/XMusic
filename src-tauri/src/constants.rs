@@ -8,6 +8,10 @@ pub mod window_labels {
     pub const SYNC_PLAYER_STATE_TEST: &str = "sync_player_state_test";
 }
 
+pub mod events {
+    pub const DESKTOP_LYRIC_HOVER: &str = "desktop_lyric_hover";
+}
+
 /// Store 文件名常量
 pub mod store_files {
     /// 窗口状态持久化文件
