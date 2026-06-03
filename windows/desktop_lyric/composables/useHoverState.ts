@@ -1,36 +1,68 @@
+import { ref, onMounted, onBeforeUnmount, type Ref } from 'vue'
+import { listen } from '@tauri-apps/api/event'
 import { getCurrentWindow } from '@tauri-apps/api/window'
 
-export const useHoverState = (): { isHovered: Ref<boolean> } => {
+interface UseHoverStateReturn {
+  isHovered: Ref<boolean>
+  setMouseIgnore: (ignore: boolean) => Promise<void>
+  enableAutoIgnore: () => Promise<void>
+  disableAutoIgnore: () => void
+}
+
+export const useHoverState = (): UseHoverStateReturn => {
   const isHovered = ref(false)
-  let unlistenEnter: (() => void) | null = null
-  let unlistenLeave: (() => void) | null = null
+  let unlisten: (() => void) | null = null
+  let autoIgnoreEnabled = true
+  const window = getCurrentWindow()
 
-  onMounted(async () => {
-    const currentWindow = getCurrentWindow()
+  // 手动设置鼠标穿透
+  const setMouseIgnore = async (ignore: boolean) => {
+    try {
+      await window.setIgnoreCursorEvents(ignore)
+    } catch (error) {
+      console.error('Failed to set mouse ignore:', error)
+    }
+  }
 
-    // 监听鼠标进入窗口事件
-    currentWindow
-      .listen('tauri://cursor-entered', () => {
-        isHovered.value = true
-      })
-      .then((unlisten) => {
-        unlistenEnter = unlisten
-      })
+  // 启用自动控制（根据悬停状态自动切换鼠标穿透）
+  const enableAutoIgnore = async () => {
+    if (unlisten) return
 
-    // 监听鼠标离开窗口事件
-    currentWindow
-      .listen('tauri://cursor-left', () => {
-        isHovered.value = false
+    try {
+      unlisten = await listen<boolean>('desktop_lyric_hover', async (event) => {
+        const hovered = event.payload
+        isHovered.value = hovered
+
+        if (autoIgnoreEnabled) {
+          // 悬停时不穿透，非悬停时穿透
+          await setMouseIgnore(!hovered)
+        }
       })
-      .then((unlisten) => {
-        unlistenLeave = unlisten
-      })
+    } catch (error) {
+      console.error('Failed to enable auto ignore:', error)
+    }
+  }
+
+  // 禁用自动控制
+  const disableAutoIgnore = () => {
+    autoIgnoreEnabled = false
+  }
+
+  onMounted(() => {
+    enableAutoIgnore()
   })
 
   onBeforeUnmount(() => {
-    unlistenEnter?.()
-    unlistenLeave?.()
+    if (unlisten) {
+      unlisten()
+      unlisten = null
+    }
   })
 
-  return { isHovered }
+  return {
+    isHovered,
+    setMouseIgnore,
+    enableAutoIgnore,
+    disableAutoIgnore,
+  }
 }

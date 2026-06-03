@@ -4,11 +4,13 @@ import { useElementSize } from '@vueuse/core'
 import { useDataStore, useSettingStore, useThemeStore, useUIStore } from '@/stores'
 import Provider from '@/components/global/Provider.vue'
 import { useBlobURLManager } from '@/service/resource/BlobURLManager'
+import {useDesktopLyricEvents} from "@/composables/useDesktopLyricEvents";
 
 const uiStore = useUIStore()
 const dataStore = useDataStore()
 const themeStore = useThemeStore()
 const settingStore = useSettingStore()
+const {initDesktopLyricEvents} = useDesktopLyricEvents()
 
 const blobURLManager = useBlobURLManager()
 
@@ -42,6 +44,7 @@ watchEffect(() => {
 
 onMounted(() => {
   loadBackgroundImage()
+  initDesktopLyricEvents()
 })
 </script>
 
