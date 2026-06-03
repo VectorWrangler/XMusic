@@ -16,4 +16,10 @@ declare global {
   }
 }
 
+declare module 'vue' {
+  export interface CSSProperties {
+    '-webkit-app-region'?: 'drag' | 'no-drag'
+  }
+}
+
 export {}

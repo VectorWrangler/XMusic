@@ -176,7 +176,10 @@ const onLockBtnLeave = (): void => {
   <div
       class="root"
       :class="{ hovered: isHovered, locked: config.locked }"
-      :style="rootStyle"
+      :style="{
+        ...rootStyle,
+        '-webkit-app-region': config.locked ? 'no-drag' : 'drag'
+      }"
       @contextmenu.prevent
       @dblclick.prevent
   >
@@ -275,7 +278,6 @@ const onLockBtnLeave = (): void => {
   box-sizing: border-box;
   border-radius: 12px;
   background: transparent;
-  -webkit-app-region: drag;
   transition: background-color 0.2s ease;
 
   &.locked {
@@ -409,6 +411,7 @@ const onLockBtnLeave = (): void => {
     cursor: pointer;
     transition: opacity 0.2s ease,
     background-color 0.15s;
+    -webkit-app-region: no-drag;
 
     :deep(svg),
     :deep(.svg-icon), {
