@@ -96,9 +96,6 @@ importers:
       naive-ui:
         specifier: ^2.44.1
         version: 2.44.1(vue@3.5.34(typescript@6.0.3))
-      prettier:
-        specifier: ^3.8.3
-        version: 3.8.3
       sass:
         specifier: ^1.99.0
         version: 1.99.0
@@ -114,9 +111,6 @@ importers:
       unplugin-vue-components:
         specifier: ^32.1.0
         version: 32.1.0(vue@3.5.34(typescript@6.0.3))
-      vite:
-        specifier: ^8.0.14
-        version: 8.0.14(@types/node@25.9.1)(sass@1.99.0)(terser@5.47.1)(yaml@2.9.0)
       vite-plugin-compression:
         specifier: ^0.5.1
         version: 0.5.1(vite@8.0.14(@types/node@25.9.1)(sass@1.99.0)(terser@5.47.1)(yaml@2.9.0))
@@ -1981,11 +1975,6 @@ packages:
   postcss@8.5.15:
     resolution: {integrity: sha512-FfR8sjd4em2T6fb3I2MwAJU7HWVMr9zba+enmQeeWFfCbm+UOC/0X4DS8XtpUTMwWMGbjKYP7xjfNekzyGmB3A==}
     engines: {node: ^10 || ^12 || >=14}
-
-  prettier@3.8.3:
-    resolution: {integrity: sha512-7igPTM53cGHMW8xWuVTydi2KO233VFiTNyF5hLJqpilHfmn8C8gPf+PS7dUT64YcXFbiMGZxS9pCSxL/Dxm/Jw==}
-    engines: {node: '>=14'}
-    hasBin: true
 
   proxy-from-env@2.1.0:
     resolution: {integrity: sha512-cJ+oHTW1VAEa8cJslgmUZrc+sjRKgAKl3Zyse6+PV38hZe/V6Z14TbCuXcan9F9ghlz4QrFr2c92TNF82UkYHA==}
@@ -4020,8 +4009,6 @@ snapshots:
       nanoid: 3.3.12
       picocolors: 1.1.1
       source-map-js: 1.2.1
-
-  prettier@3.8.3: {}
 
   proxy-from-env@2.1.0: {}
 
