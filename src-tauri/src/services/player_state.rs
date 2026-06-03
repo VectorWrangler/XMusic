@@ -99,7 +99,7 @@ pub async fn sync_position(app: &AppHandle, position: f64, playing: bool) -> Res
         "now-playing-position-sync",
         &sync,
     );
-    log_info!("当前播放位置已缓存并广播");
+    // log_info!("当前播放位置已缓存并广播");
 
     Ok(())
 }
