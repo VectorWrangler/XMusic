@@ -159,7 +159,7 @@ public class SongServiceImpl extends ServiceImpl<SongMapper, Song> implements So
             vo.setPlayCount(vo.getPlayCount() == null ? 0L : vo.getPlayCount());
             vo.setSize(vo.getSize() == null ? 0L : vo.getSize());
             vo.setMv(vo.getMv() == null ? 0L : vo.getMv());
-            vo.setIsCloud(song.getAudioKey() != null && song.getAudioKey().startsWith("cloud:"));
+            vo.setCloud(song.getAudioKey() != null && song.getAudioKey().startsWith("cloud:"));
         }
     }
 
@@ -183,7 +183,7 @@ public class SongServiceImpl extends ServiceImpl<SongMapper, Song> implements So
                 if (cachedArtists != null && !cachedArtists.isEmpty()) {
                     // 转换为 IdNameDTO
                     List<IdNameDTO> artists = cachedArtists.stream()
-                            .map(artist -> new IdNameDTO(artist.id(), artist.name()))
+                            .map(artist -> new IdNameDTO(artist.getId(), artist.getName()))
                             .collect(Collectors.toList());
                     result.put(songId, artists);
                 } else {
@@ -228,28 +228,28 @@ public class SongServiceImpl extends ServiceImpl<SongMapper, Song> implements So
             throw new BusinessException(ErrorCode.SONG_NOT_FOUND);
         }
 
-        if (dto.audioKey() != null && !dto.audioKey().equals(song.getAudioKey())) {
-            if (!s3Util.fileExists(dto.audioKey())) {
-                throw new BusinessException(ErrorCode.FILE_NOT_FOUND, dto.audioKey() + "未找到");
+        if (dto.getAudioKey() != null && !dto.getAudioKey().equals(song.getAudioKey())) {
+            if (!s3Util.fileExists(dto.getAudioKey())) {
+                throw new BusinessException(ErrorCode.FILE_NOT_FOUND, dto.getAudioKey() + "未找到");
             }
-            song.setAudioKey(dto.audioKey());
+            song.setAudioKey(dto.getAudioKey());
         }
 
-        if (dto.name() != null) song.setName(dto.name());
-        if (dto.albumId() != null) song.setAlbumId(dto.albumId());
-        if (dto.fileSize() != null) song.setFileSize(dto.fileSize());
-        if (dto.duration() != null) song.setDuration(dto.duration());
-        if (dto.mv() != null) song.setMv(dto.mv());
+        if (dto.getName() != null) song.setName(dto.getName());
+        if (dto.getAlbumId() != null) song.setAlbumId(dto.getAlbumId());
+        if (dto.getFileSize() != null) song.setFileSize(dto.getFileSize());
+        if (dto.getDuration() != null) song.setDuration(dto.getDuration());
+        if (dto.getMv() != null) song.setMv(dto.getMv());
 
         this.updateById(song);
 
-        if (dto.artistIds() != null) {
+        if (dto.getArtistIds() != null) {
             LambdaQueryWrapper<SongArtist> wrapper = new LambdaQueryWrapper<>();
             wrapper.eq(SongArtist::getSongId, id);
             songArtistMapper.delete(wrapper);
 
-            if (!dto.artistIds().isEmpty()) {
-                batchInsertSongArtists(id, dto.artistIds());
+            if (!dto.getArtistIds().isEmpty()) {
+                batchInsertSongArtists(id, dto.getArtistIds());
             }
         }
 
@@ -270,15 +270,15 @@ public class SongServiceImpl extends ServiceImpl<SongMapper, Song> implements So
             @CacheEvict(value = "album", allEntries = true)
     })
     public SongAdminVO createSong(SongCreateDTO dto) {
-        if (!s3Util.fileExists(dto.audioKey())) {
-            throw new BusinessException(ErrorCode.FILE_NOT_FOUND, dto.audioKey() + "未找到");
+        if (!s3Util.fileExists(dto.getAudioKey())) {
+            throw new BusinessException(ErrorCode.FILE_NOT_FOUND, dto.getAudioKey() + "未找到");
         }
 
         Song song = SongConverter.INSTANCE.toEntity(dto);
         this.save(song);
 
-        if (dto.artistIds() != null && !dto.artistIds().isEmpty()) {
-            batchInsertSongArtists(song.getId(), dto.artistIds());
+        if (dto.getArtistIds() != null && !dto.getArtistIds().isEmpty()) {
+            batchInsertSongArtists(song.getId(), dto.getArtistIds());
         }
 
         log.info("创建歌曲成功: id={}, name={}", song.getId(), song.getName());

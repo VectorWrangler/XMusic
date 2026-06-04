@@ -54,4 +54,14 @@ public class User  implements Serializable {
     // 非数据库字段 - 用户角色代码列表
     @TableField(exist = false)
     private List<String> roleCodes;
+
+    // 显式声明 getter，供 Kotlin 编译器可见（Lombok @Data 生成的 getter Kotlin 无法识别）
+    public Long getId() { return id; }
+    public String getUsername() { return username; }
+    public String getNickname() { return nickname; }
+    public String getAvatarUrl() { return avatarUrl; }
+    public UserStatus getStatus() { return status; }
+    public String getEmail() { return email; }
+    public LocalDateTime getRegisterTime() { return registerTime; }
+    public LocalDateTime getLastLoginTime() { return lastLoginTime; }
 }

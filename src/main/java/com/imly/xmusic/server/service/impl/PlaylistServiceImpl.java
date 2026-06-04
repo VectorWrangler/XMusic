@@ -73,13 +73,13 @@ public class PlaylistServiceImpl extends ServiceImpl<PlaylistMapper, Playlist> i
     public Playlist createPlaylist(CreatePlaylistDTO dto, PlaylistType type, Long userId) {
         Playlist playlist = new Playlist();
         playlist.setUserId(userId);
-        playlist.setName(dto.name());
-        playlist.setDescription(dto.description());
-        playlist.setPrivacy(dto.privacy());
+        playlist.setName(dto.getName());
+        playlist.setDescription(dto.getDescription());
+        playlist.setPrivacy(dto.getPrivacy());
         playlist.setType(type);
 
         save(playlist);
-        log.info("创建歌单成功: userId={}, name={}, type={}", userId, dto.name(), type);
+        log.info("创建歌单成功: userId={}, name={}, type={}", userId, dto.getName(), type);
         return playlist;
     }
 

@@ -28,4 +28,8 @@ public class Album implements Serializable {
     @TableField(fill = FieldFill.INSERT)
     private LocalDateTime createTime;
 
+    // 显式声明 getter，供 Kotlin 编译器可见（Lombok @Data 生成的 getter Kotlin 无法识别）
+    public Long getId() { return id; }
+    public String getName() { return name; }
+    public String getCoverUrl() { return coverUrl; }
 }

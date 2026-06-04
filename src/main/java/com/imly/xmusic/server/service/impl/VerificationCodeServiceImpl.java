@@ -48,13 +48,13 @@ public class VerificationCodeServiceImpl implements VerificationCodeService {
 
     @Override
     public void sendCode(@NonNull AuthCodeDTO codeReqDTO) throws BusinessException {
-        String email = codeReqDTO.email();
-        String type = codeReqDTO.type().name();
+        String email = codeReqDTO.getEmail();
+        String type = codeReqDTO.getType().name();
 
         log.info("发送验证码：{} - {}", email, type);
 
         // 检查发送频率
-        String lockKey = RedisKeys.getSendLockKey(email, codeReqDTO.type());
+        String lockKey = RedisKeys.getSendLockKey(email, codeReqDTO.getType());
         Boolean hasLock = redisTemplate.hasKey(lockKey);
         if (Boolean.TRUE.equals(hasLock)) {
             long ttl = redisTemplate.getExpire(lockKey, TimeUnit.SECONDS);
@@ -73,7 +73,7 @@ public class VerificationCodeServiceImpl implements VerificationCodeService {
         String code = generateCode();
 
         // 存储到Redis
-        String codeKey = RedisKeys.getVerifyCodeKey(email, codeReqDTO.type());
+        String codeKey = RedisKeys.getVerifyCodeKey(email, codeReqDTO.getType());
         redisTemplate.opsForValue().set(codeKey, code, CODE_EXPIRE, TimeUnit.SECONDS);
         log.info("验证码已发送并存储到redis：{} = {}", codeKey, code);
 
@@ -90,17 +90,17 @@ public class VerificationCodeServiceImpl implements VerificationCodeService {
         if (!activeProfile.equals("dev")) {
             // 发送邮件
             Map<String, Object> templateVariables = new HashMap<>();
-            templateVariables.put("typeTitle", codeReqDTO.type().getMailTitle());
+            templateVariables.put("typeTitle", codeReqDTO.getType().getMailTitle());
             templateVariables.put("code", code);
-            mailService.sendHtmlMail(email, codeReqDTO.type().getDescription(), "verification-code", templateVariables);
+            mailService.sendHtmlMail(email, codeReqDTO.getType().getDescription(), "verification-code", templateVariables);
         }
     }
 
 
     @Override
     public boolean verifyCode(VerifyCodeDTO verifyCodeDTO, VerifyCodeTypeEnum codeTypeEnum) throws BusinessException {
-        String email = verifyCodeDTO.email();
-        String code = verifyCodeDTO.code();
+        String email = verifyCodeDTO.getEmail();
+        String code = verifyCodeDTO.getCode();
         String key = RedisKeys.getVerifyCodeKey(email, codeTypeEnum);
         String storedCode = redisTemplate.opsForValue().get(key);
 

@@ -64,23 +64,23 @@ public class AuthServiceImpl implements AuthService {
      */
     @Override
     public void registerByMail(RegisterByMailDTO registerDTO) {
-        log.info("邮箱注册：{}", registerDTO.email());
+        log.info("邮箱注册：{}", registerDTO.getEmail());
 
-        if (userService.isEmailExists(registerDTO.email())) {
+        if (userService.isEmailExists(registerDTO.getEmail())) {
             throw new BusinessException(ErrorCode.MAIL_ALREADY_EXIST);
         }
 
-        VerifyCodeDTO codeDTO = new VerifyCodeDTO(registerDTO.email(), registerDTO.code());
+        VerifyCodeDTO codeDTO = new VerifyCodeDTO(registerDTO.getEmail(), registerDTO.getCode());
         boolean valid = codeService.verifyCode(codeDTO, VerifyCodeTypeEnum.REGISTER);
         if (!valid) {
             throw new BusinessException(ErrorCode.USER_CODE_ERROR);
         }
 
         User user = new User();
-        user.setEmail(registerDTO.email());
+        user.setEmail(registerDTO.getEmail());
         user.setUsername(usernameGenerator.generate());
         user.setNickname(nicknameGenerator.generate());
-        user.setPassword(passwordEncoder.encode(registerDTO.password()));
+        user.setPassword(passwordEncoder.encode(registerDTO.getPassword()));
 
         userService.saveWithDefaultRole(user);
 
@@ -89,9 +89,9 @@ public class AuthServiceImpl implements AuthService {
 
     @Override
     public LoginVO login(LoginDTO loginDTO) {
-        String identifier = loginDTO.identifier();
-        String password = loginDTO.password();
-        String code = loginDTO.code();
+        String identifier = loginDTO.getIdentifier();
+        String password = loginDTO.getPassword();
+        String code = loginDTO.getCode();
 
         // 检查登录失败次数
         checkLoginFail(identifier);
@@ -152,8 +152,8 @@ public class AuthServiceImpl implements AuthService {
 
     @Override
     public LoginVO adminLoginWithPWD(AdminPWDLoginDTO loginDTO) {
-        String username = loginDTO.userName();
-        String password = loginDTO.password();
+        String username = loginDTO.getUserName();
+        String password = loginDTO.getPassword();
 
         checkLoginFail(username);
 
@@ -207,7 +207,7 @@ public class AuthServiceImpl implements AuthService {
 
     @Override
     public RefreshTokenVO refreshToken(RefreshTokenDTO refreshTokenDTO) {
-        String refreshToken = refreshTokenDTO.refreshToken();
+        String refreshToken = refreshTokenDTO.getRefreshToken();
 
         // 1. 验证 Refresh Token
         Long userId = jwtUtil.validateRefreshToken(refreshToken);

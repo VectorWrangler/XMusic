@@ -1,0 +1,16 @@
+package com.imly.xmusic.server.dto
+
+import com.imly.xmusic.server.common.enums.VerifyCodeTypeEnum
+import io.swagger.v3.oas.annotations.media.Schema
+import jakarta.validation.constraints.Email
+import jakarta.validation.constraints.NotBlank
+
+data class AuthCodeDTO(
+    @field:Schema(description = "请求验证码的邮箱", example = "user@example.com")
+    @field:Email(message = "邮箱格式不正确")
+    @field:NotBlank(message = "邮箱不能为空")
+    val email: String,
+
+    @field:Schema(description = "验证码类型：REGISTER/RESET_PASSWORD/LOGIN")
+    val type: VerifyCodeTypeEnum
+)

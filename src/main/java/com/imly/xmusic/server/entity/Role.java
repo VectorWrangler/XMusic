@@ -25,4 +25,9 @@ public class Role implements Serializable {
     private LocalDateTime createTime;
     @TableField(fill = FieldFill.INSERT_UPDATE)
     private LocalDateTime updateTime;
+
+    // 显式声明 getter，供 Kotlin 编译器可见（Lombok @Data 生成的 getter Kotlin 无法识别）
+    public Long getId() { return id; }
+    public String getName() { return name; }
+    public RoleCode getCode() { return code; }
 }

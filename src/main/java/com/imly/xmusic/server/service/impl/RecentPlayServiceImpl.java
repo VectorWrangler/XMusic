@@ -7,10 +7,7 @@ import com.imly.xmusic.server.common.constants.RedisKeys;
 import com.imly.xmusic.server.common.enums.ErrorCode;
 import com.imly.xmusic.server.common.exception.BusinessException;
 import com.imly.xmusic.server.common.result.PageResult;
-import com.imly.xmusic.server.dto.BatchRemoveDTO;
-import com.imly.xmusic.server.dto.PageDTO;
-import com.imly.xmusic.server.dto.RecordPlayDTO;
-import com.imly.xmusic.server.dto.SyncProgressDTO;
+import com.imly.xmusic.server.dto.*;
 import com.imly.xmusic.server.entity.PlaybackHistory;
 import com.imly.xmusic.server.entity.Song;
 import com.imly.xmusic.server.entity.UserRecentPlay;
@@ -54,30 +51,30 @@ public class RecentPlayServiceImpl extends ServiceImpl<UserRecentPlayMapper, Use
     @Override
     @Transactional
     public String recordPlay(Long userId, RecordPlayDTO dto) {
-        Song song = songMapper.selectById(dto.songId());
+        Song song = songMapper.selectById(dto.getSongId());
         if (song == null) {
             throw new BusinessException(ErrorCode.SONG_NOT_FOUND);
         }
 
-        int playDuration = dto.playDuration();
+        int playDuration = dto.getPlayDuration();
         // 允许超过总时长 1s 内的误差，超过则按播放完毕记录
         if (song.getDuration() != null && playDuration > song.getDuration() + DURATION_OVERFLOW_TOLERANCE_MS) {
             playDuration = song.getDuration();
         }
 
         String historyId = String.format("hist_%d_%d_%d",
-                userId, dto.songId(), System.currentTimeMillis());
+                userId, dto.getSongId(), System.currentTimeMillis());
 
         PlaybackHistory history = new PlaybackHistory();
         history.setUserId(userId);
         history.setHistoryId(historyId);
-        history.setSongId(dto.songId());
+        history.setSongId(dto.getSongId());
         history.setPlayDuration(playDuration);
-        history.setSource(dto.source());
+        history.setSource(dto.getSource());
         history.setPlayTime(LocalDateTime.now());
         playbackHistoryMapper.insert(history);
 
-        log.info("上报播放记录: userId={}, songId={}, playDuration={}", userId, dto.songId(), playDuration);
+        log.info("上报播放记录: userId={}, songId={}, playDuration={}", userId, dto.getSongId(), playDuration);
         return historyId;
     }
 
@@ -127,11 +124,11 @@ public class RecentPlayServiceImpl extends ServiceImpl<UserRecentPlayMapper, Use
         int deleted = userRecentPlayMapper.delete(
                 new LambdaQueryWrapper<UserRecentPlay>()
                         .eq(UserRecentPlay::getUserId, userId)
-                        .in(UserRecentPlay::getSongId, dto.songIds())
+                        .in(UserRecentPlay::getSongId, dto.getSongIds())
         );
         // 同步清除 Redis 中的进度
         String key = RedisKeys.RECENT_PROGRESS + userId;
-        Object[] fields = dto.songIds().stream().map(String::valueOf).toArray();
+        Object[] fields = dto.getSongIds().stream().map(String::valueOf).toArray();
         stringRedisTemplate.opsForHash().delete(key, fields);
 
         log.info("批量移除最近播放记录: userId={}, count={}", userId, deleted);
@@ -158,7 +155,7 @@ public class RecentPlayServiceImpl extends ServiceImpl<UserRecentPlayMapper, Use
         Long count = userRecentPlayMapper.selectCount(
                 new LambdaQueryWrapper<UserRecentPlay>()
                         .eq(UserRecentPlay::getUserId, userId)
-                        .eq(UserRecentPlay::getSongId, dto.songId()));
+                        .eq(UserRecentPlay::getSongId, dto.getSongId()));
         if (count == null || count == 0) {
             throw new BusinessException(ErrorCode.RECENT_PLAY_SONG_NOT_FOUND);
         }
@@ -166,10 +163,10 @@ public class RecentPlayServiceImpl extends ServiceImpl<UserRecentPlayMapper, Use
         // 写入 Redis Hash: field=songId, value=progress
         stringRedisTemplate.opsForHash().put(
                 RedisKeys.RECENT_PROGRESS + userId,
-                String.valueOf(dto.songId()),
-                String.valueOf(dto.progress()));
+                String.valueOf(dto.getSongId()),
+                String.valueOf(dto.getProgress()));
 
-        log.info("同步播放进度: userId={}, songId={}, progress={}", userId, dto.songId(), dto.progress());
+        log.info("同步播放进度: userId={}, songId={}, progress={}", userId, dto.getSongId(), dto.getProgress());
     }
 
     @Override
@@ -252,9 +249,9 @@ public class RecentPlayServiceImpl extends ServiceImpl<UserRecentPlayMapper, Use
 
     private RecentPlayItemVO toRecentPlayItem(UserRecentPlay r, SongVO song, Integer progress) {
         List<String> artists = song != null
-                ? song.getArtists().stream().map(a -> a.name()).collect(Collectors.toList())
+                ? Objects.requireNonNull(song.getArtists()).stream().map(IdNameDTO::getName).collect(Collectors.toList())
                 : Collections.emptyList();
-        String albumName = song != null && song.getAlbum() != null ? song.getAlbum().name() : null;
+        String albumName = song != null && song.getAlbum() != null ? song.getAlbum().getName() : null;
 
         return new RecentPlayItemVO(
                 r.getSongId(),
@@ -271,7 +268,7 @@ public class RecentPlayServiceImpl extends ServiceImpl<UserRecentPlayMapper, Use
 
     private ProgressItemVO toProgressItem(UserRecentPlay r, SongVO song, Integer progress) {
         List<String> artists = song != null
-                ? song.getArtists().stream().map(a -> a.name()).collect(Collectors.toList())
+                ? Objects.requireNonNull(song.getArtists()).stream().map(IdNameDTO::getName).collect(Collectors.toList())
                 : Collections.emptyList();
 
         return new ProgressItemVO(
