@@ -89,7 +89,8 @@ const floatToolShow = ref<boolean>(true)
 // const songListMenuRef = ref<InstanceType<typeof SongListMenu> | null>(null)
 
 const handleShowMenu = (e: MouseEvent, song: SongType, index: number) => {
-  showMessage('warning', '开发中')
+  e.preventDefault()
+  showMessage('warning', `开发中：点击歌曲为 ${song.name}，第 ${index + 1} 首`)
 }
 
 // 列表元素
@@ -425,7 +426,7 @@ onBeforeUnmount(() => {
                   :hiddenAlbum="hiddenAlbum"
                   :hiddenSize="hiddenSize"
                   @dblclick.stop="handleSongPlay(item.data)"
-                  @contextmenu.stop="handleShowMenu($event, item.data, index)"
+                  @contextmenu="handleShowMenu($event, item.data, index)"
                   @show-menu="handleShowMenu($event, item.data, index)"
                 />
               </div>
