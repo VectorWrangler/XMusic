@@ -183,10 +183,7 @@ export type CoverType = {
   /** 更新提示 */
   updateTip?: string
   /** 预览歌曲列表（仅显示前几首） */
-  tracks?: {
-    first: string
-    second: string
-  }[]
+  tracks?: SongType[]
 }
 
 // Artist
