@@ -29,7 +29,7 @@
       "@windows/*": ["./windows/*"],
       "@shared/*": ["./src/typings/shared/*"]
     },
-    "types": ["vite/client", "node", "./auto-imports.d.ts", "./components.d.ts"]
+    "types": ["node", "./auto-imports.d.ts", "./components.d.ts"]
   },
   "include": [
     "src/**/*.ts",
