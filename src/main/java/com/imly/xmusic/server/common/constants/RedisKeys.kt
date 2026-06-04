@@ -1,14 +1,13 @@
-package com.imly.xmusic.server.common.constants;
+package com.imly.xmusic.server.common.constants
 
-import com.imly.xmusic.server.common.enums.VerifyCodeTypeEnum;
-
-import java.time.LocalDate;
+import com.imly.xmusic.server.common.enums.VerifyCodeTypeEnum
+import java.time.LocalDate
 
 /**
  * Redis 缓存键定义
  * 所有 Redis 键集中管理，便于维护和避免冲突
  */
-public class RedisKeys {
+object RedisKeys {
 
     /**
      * 验证码存储键前缀
@@ -18,7 +17,7 @@ public class RedisKeys {
      *
      * 示例：verify:code:user@example.com:REGISTER
      */
-    public static final String VERIFY_CODE = "verify:code:";
+    const val VERIFY_CODE = "verify:code:"
 
     /**
      * 验证码发送频率锁前缀
@@ -28,7 +27,7 @@ public class RedisKeys {
      *
      * 示例：verify:lock:user@example.com:REGISTER
      */
-    public static final String SEND_LOCK = "verify:lock:";
+    const val SEND_LOCK = "verify:lock:"
 
     /**
      * 每日发送次数计数前缀
@@ -39,7 +38,7 @@ public class RedisKeys {
      *
      * 示例：verify:count:user@example.com:2024-01-15
      */
-    public static final String DAILY_COUNT = "verify:count:";
+    const val DAILY_COUNT = "verify:count:"
 
     /**
      * 登录失败次数键前缀
@@ -51,7 +50,7 @@ public class RedisKeys {
      * 示例：login:fail:user@example.com
      *      login:fail:admin
      */
-    public static final String LOGIN_FAIL = "login:fail:";
+    const val LOGIN_FAIL = "login:fail:"
 
     /**
      * Refresh Token 存储键前缀
@@ -62,9 +61,10 @@ public class RedisKeys {
      *
      * 示例：refresh:token:1001
      */
-    public static final String REFRESH_TOKEN = "refresh:token:";
+    const val REFRESH_TOKEN = "refresh:token:"
 
-    public static final String REFRESH_LOCK = "refresh:lock:";
+    const val REFRESH_LOCK = "refresh:lock:"
+
     /**
      * 用户临时令牌前缀
      * 完整格式：temp:token:{token}
@@ -74,7 +74,7 @@ public class RedisKeys {
      *
      * 示例：temp:token:eyJhbGciOiJIUzI1NiJ9.xxx
      */
-    public static final String TEMP_TOKEN = "temp:token:";
+    const val TEMP_TOKEN = "temp:token:"
 
     /**
      * 获取验证码的完整 Redis Key
@@ -83,8 +83,9 @@ public class RedisKeys {
      * @param type  验证码类型（注册、登录、找回密码等）
      * @return 完整的 Redis Key
      */
-    public static String getVerifyCodeKey(String email, VerifyCodeTypeEnum type) {
-        return String.format("%s:%s:%s", VERIFY_CODE, email, type.name());
+    @JvmStatic
+    fun getVerifyCodeKey(email: String, type: VerifyCodeTypeEnum): String {
+        return String.format("%s:%s:%s", VERIFY_CODE, email, type.name)
     }
 
     /**
@@ -94,8 +95,9 @@ public class RedisKeys {
      * @param type  验证码类型
      * @return 完整的 Redis Key
      */
-    public static String getSendLockKey(String email, VerifyCodeTypeEnum type) {
-        return SEND_LOCK + email + ":" + type.name();
+    @JvmStatic
+    fun getSendLockKey(email: String, type: VerifyCodeTypeEnum): String {
+        return SEND_LOCK + email + ":" + type.name
     }
 
     /**
@@ -104,8 +106,9 @@ public class RedisKeys {
      * @param email 邮箱地址
      * @return 完整的 Redis Key（自动包含当天日期）
      */
-    public static String getDailyCountKey(String email) {
-        return DAILY_COUNT + email + ":" + LocalDate.now();
+    @JvmStatic
+    fun getDailyCountKey(email: String): String {
+        return DAILY_COUNT + email + ":" + LocalDate.now()
     }
 
     // ==================== 最近播放限流键 ====================
@@ -114,23 +117,23 @@ public class RedisKeys {
      * 最近播放-上报记录限流键
      * 格式：recent:rate:record:{userId}
      */
-    public static final String RECENT_RATE_RECORD = "recent:rate:record:";
+    const val RECENT_RATE_RECORD = "recent:rate:record:"
 
     /**
      * 最近播放-列表查询限流键
      * 格式：recent:rate:list:{userId}
      */
-    public static final String RECENT_RATE_LIST = "recent:rate:list:";
+    const val RECENT_RATE_LIST = "recent:rate:list:"
 
     /**
      * 最近播放-清空记录限流键
      * 格式：recent:rate:clear:{userId}
      */
-    public static final String RECENT_RATE_CLEAR = "recent:rate:clear:";
+    const val RECENT_RATE_CLEAR = "recent:rate:clear:"
 
     /**
      * 最近播放-播放进度 Hash
      * 格式：recent:progress:{userId}  field=songId  value=progress（毫秒）
      */
-    public static final String RECENT_PROGRESS = "recent:progress:";
+    const val RECENT_PROGRESS = "recent:progress:"
 }
