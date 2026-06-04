@@ -20,20 +20,20 @@ public interface PlaylistService extends IService<Playlist> {
     Playlist createPlaylist(CreatePlaylistDTO createPlaylistDTO, PlaylistType type, Long userId);
 
     /**
-     * 添加歌曲到歌单（自动更新歌曲数量和封面）
+     * 批量添加歌曲到歌单
      *
      * @param playlistId 歌单ID
-     * @param songId     歌曲ID
+     * @param songIds    歌曲ID列表
      */
-    void addSongToPlaylist(Long playlistId, Long songId);
+    void addSongsToPlaylist(Long playlistId, List<Long> songIds);
 
     /**
-     * 从歌单移除歌曲（自动更新歌曲数量和封面）
+     * 批量从歌单移除歌曲
      *
      * @param playlistId 歌单ID
-     * @param songId     歌曲ID
+     * @param songIds    歌曲ID列表
      */
-    void removeSongFromPlaylist(Long playlistId, Long songId);
+    void removeSongsFromPlaylist(Long playlistId, List<Long> songIds);
 
     /**
      * 更新歌单封面为第一首歌曲的封面

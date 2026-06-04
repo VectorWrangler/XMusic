@@ -48,7 +48,7 @@ public class LikeServiceImpl implements LikeService {
         Playlist favoritePlaylist = playlistService.getOrCreateDefaultPlaylist(PlaylistType.FAVORITE, userId);
 
         // 添加歌曲到歌单
-        playlistService.addSongToPlaylist(favoritePlaylist.getId(), songId);
+        playlistService.addSongsToPlaylist(favoritePlaylist.getId(), List.of(songId));
 
         // 更新歌单封面为第一首歌曲（最新添加的）
         playlistService.updateCoverFromFirstSong(favoritePlaylist.getId());
@@ -63,7 +63,7 @@ public class LikeServiceImpl implements LikeService {
         Playlist favoritePlaylist = getOrCreateFavoritePlaylist(userId);
 
         // 从歌单移除歌曲
-        playlistService.removeSongFromPlaylist(favoritePlaylist.getId(), songId);
+        playlistService.removeSongsFromPlaylist(favoritePlaylist.getId(), List.of(songId));
 
         // 更新歌单封面为第一首歌曲
         playlistService.updateCoverFromFirstSong(favoritePlaylist.getId());

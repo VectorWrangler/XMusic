@@ -92,24 +92,26 @@ public class PlaylistServiceImpl extends ServiceImpl<PlaylistMapper, Playlist> i
             @CacheEvict(value = "playlistDetail", key = "#playlistId"),
             @CacheEvict(value = "playlistSongIds", key = "#playlistId")
     })
-    public void addSongToPlaylist(Long playlistId, Long songId) {
-        Long count = playlistSongMapper.selectCount(
-                new LambdaQueryWrapper<PlaylistSong>()
-                        .eq(PlaylistSong::getPlaylistId, playlistId)
-                        .eq(PlaylistSong::getSongId, songId)
-        );
+    public void addSongsToPlaylist(Long playlistId, List<Long> songIds) {
+        for (Long songId : songIds) {
+            Long count = playlistSongMapper.selectCount(
+                    new LambdaQueryWrapper<PlaylistSong>()
+                            .eq(PlaylistSong::getPlaylistId, playlistId)
+                            .eq(PlaylistSong::getSongId, songId)
+            );
 
-        if (count > 0) {
-            log.warn("歌曲已存在于歌单: playlistId={}, songId={}", playlistId, songId);
-            return;
+            if (count > 0) {
+                log.warn("歌曲已存在于歌单: playlistId={}, songId={}", playlistId, songId);
+                continue;
+            }
+
+            PlaylistSong playlistSong = new PlaylistSong();
+            playlistSong.setPlaylistId(playlistId);
+            playlistSong.setSongId(songId);
+            playlistSongMapper.insert(playlistSong);
+
+            log.info("添加歌曲到歌单成功: playlistId={}, songId={}", playlistId, songId);
         }
-
-        PlaylistSong playlistSong = new PlaylistSong();
-        playlistSong.setPlaylistId(playlistId);
-        playlistSong.setSongId(songId);
-        playlistSongMapper.insert(playlistSong);
-
-        log.info("添加歌曲到歌单成功: playlistId={}, songId={}", playlistId, songId);
     }
 
     @Override
@@ -120,19 +122,20 @@ public class PlaylistServiceImpl extends ServiceImpl<PlaylistMapper, Playlist> i
             @CacheEvict(value = "playlistDetail", key = "#playlistId"),
             @CacheEvict(value = "playlist", key = "#playlistId")
     })
-    public void removeSongFromPlaylist(Long playlistId, Long songId) {
-        int deleted = playlistSongMapper.delete(
-                new LambdaQueryWrapper<PlaylistSong>()
-                        .eq(PlaylistSong::getPlaylistId, playlistId)
-                        .eq(PlaylistSong::getSongId, songId)
-        );
+    public void removeSongsFromPlaylist(Long playlistId, List<Long> songIds) {
+        for (Long songId : songIds) {
+            int deleted = playlistSongMapper.delete(
+                    new LambdaQueryWrapper<PlaylistSong>()
+                            .eq(PlaylistSong::getPlaylistId, playlistId)
+                            .eq(PlaylistSong::getSongId, songId)
+            );
 
-        if (deleted == 0) {
-            log.warn("歌曲不存在于歌单: playlistId={}, songId={}", playlistId, songId);
-            return;
+            if (deleted == 0) {
+                log.warn("歌曲不存在于歌单: playlistId={}, songId={}", playlistId, songId);
+            } else {
+                log.info("从歌单移除歌曲成功: playlistId={}, songId={}", playlistId, songId);
+            }
         }
-
-        log.info("从歌单移除歌曲成功: playlistId={}, songId={}", playlistId, songId);
     }
 
     @Override
