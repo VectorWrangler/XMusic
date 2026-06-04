@@ -58,6 +58,22 @@ public interface PlaylistService extends IService<Playlist> {
     Playlist getUserPlaylistByType(PlaylistType type, Long userId);
 
     /**
+     * 获取用户创建的普通歌单列表
+     *
+     * @param userId 用户ID
+     * @return 歌单列表
+     */
+    List<Playlist> getUserPlaylists(Long userId);
+
+    /**
+     * 获取用户创建的普通歌单详情列表
+     *
+     * @param userId 用户ID
+     * @return 歌单详情列表
+     */
+    List<PlaylistDetailVO> getUserPlaylistDetails(Long userId);
+
+    /**
      * 获取歌单详情（需要传入当前用户ID，用于权限校验）
      */
     PlaylistDetailVO getPlaylistDetail(Long playlistId, Long currentUserId);

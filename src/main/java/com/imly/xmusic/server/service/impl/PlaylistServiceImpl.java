@@ -244,6 +244,24 @@ public class PlaylistServiceImpl extends ServiceImpl<PlaylistMapper, Playlist> i
     }
 
     @Override
+    public List<Playlist> getUserPlaylists(Long userId) {
+        return list(
+                new LambdaQueryWrapper<Playlist>()
+                        .eq(Playlist::getUserId, userId)
+                        .eq(Playlist::getType, PlaylistType.NORMAL)
+                        .orderByDesc(Playlist::getCreateTime)
+        );
+    }
+
+    @Override
+    public List<PlaylistDetailVO> getUserPlaylistDetails(Long userId) {
+        List<Playlist> playlists = getUserPlaylists(userId);
+        return playlists.stream()
+                .map(this::buildPlaylistDetail)
+                .collect(Collectors.toList());
+    }
+
+    @Override
     @Cacheable(value = "playlistDetail", key = "#playlistId", unless = "#result == null")
     public PlaylistDetailVO getPlaylistDetail(Long playlistId, Long currentUserId) {
         log.info(">>> 缓存未命中，执行数据库查询: playlistId={}", playlistId);
