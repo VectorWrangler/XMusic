@@ -1,8 +1,8 @@
 // stores/auth/index.ts
-import { defineStore } from 'pinia'
-import { LocalforageKeys, SetupStoreId } from '@/enum'
-import { fetchGetUserInfo, fetchLogin } from '@/service/api/auth'
-import { clearAuthStorage } from '@/stores/auth/shared'
+import {defineStore} from 'pinia'
+import {LocalforageKeys, SetupStoreId} from '@/enum'
+import {fetchGetUserInfo, fetchLogin} from '@/service/api/auth'
+import {clearAuthStorage} from '@/stores/auth/shared'
 import localforage from 'localforage'
 
 export const useAuthStore = defineStore(
@@ -22,7 +22,7 @@ export const useAuthStore = defineStore(
     async function resetStore() {
       await clearAuthStorage()
       // 清除数据 store 中的用户数据
-      const { useDataStore } = await import('@/stores/data')
+      const {useDataStore} = await import('@/stores/data')
       await useDataStore().clearUserData()
       // 手动重置状态
       accessToken.value = ''
@@ -38,7 +38,7 @@ export const useAuthStore = defineStore(
       window.$loadingBar?.start()
 
       try {
-        const { data: loginToken, error } = await fetchLogin(identifier, password, code)
+        const {data: loginToken, error} = await fetchLogin(identifier, password, code)
         console.log('Login response:', loginToken)
 
         if (!error && loginToken) {
@@ -60,30 +60,38 @@ export const useAuthStore = defineStore(
 
     async function loginByToken(loginToken: Api.Auth.LoginToken) {
       try {
-        // 存储 token - 使用 localforage
-        await localforage.setItem(LocalforageKeys.AccessToken, loginToken.accessToken)
-        await localforage.setItem(LocalforageKeys.RefreshToken, loginToken.refreshToken)
-
-        // 验证存储是否成功
-        const stored = await localforage.getItem(LocalforageKeys.AccessToken)
-        console.log('Token stored successfully:', !!stored)
+        // 并行存储 token
+        await Promise.all([
+          localforage.setItem(LocalforageKeys.AccessToken, loginToken.accessToken),
+          localforage.setItem(LocalforageKeys.RefreshToken, loginToken.refreshToken)
+        ])
 
         // 获取用户信息
-        const pass = await getUserInfo()
+        const userInfo = await getUserInfo()
+        if (!userInfo) return false
 
-        if (pass) {
-          accessToken.value = loginToken.accessToken
+        // 设置响应式 token
+        accessToken.value = loginToken.accessToken
 
-          // 登录成功后加载用户数据到 dataStore
-          const { useDataStore } = await import('@/stores/data')
-          const dataStore = useDataStore()
-          dataStore.loadLikeSongsData().catch((err) => {
-            console.error('加载用户喜欢数据失败:', err)
+        // 异步加载用户数据
+        const {useDataStore} = await import('@/stores/data')
+        const dataStore = useDataStore()
+
+        Promise.allSettled([
+          dataStore.loadLikeSongsData(),
+          dataStore.loadUserCreatedPlaylists()
+        ]).then(results => {
+          results.forEach((result, index) => {
+            if (result.status === 'rejected') {
+              console.error(
+                index === 0 ? '加载用户喜欢数据失败:' : '加载用户歌单失败:',
+                result.reason
+              )
+            }
           })
+        })
 
-          return true
-        }
-        return false
+        return true
       } catch (error) {
         console.error('loginByToken error:', error)
         return false
@@ -92,7 +100,7 @@ export const useAuthStore = defineStore(
 
     async function getUserInfo() {
       try {
-        const { data: info, error } = await fetchGetUserInfo()
+        const {data: info, error} = await fetchGetUserInfo()
 
         if (!error && info) {
           Object.assign(userInfo, info)
@@ -119,10 +127,13 @@ export const useAuthStore = defineStore(
 
           if (pass) {
             // 恢复登录后加载用户喜欢数据
-            const { useDataStore } = await import('@/stores/data')
+            const {useDataStore} = await import('@/stores/data')
             const dataStore = useDataStore()
             dataStore.loadLikeSongsData().catch((err) => {
               console.error('加载用户喜欢数据失败:', err)
+            })
+            dataStore.loadUserCreatedPlaylists().catch((err) => {
+              console.error('加载用户歌单失败:', err)
             })
           } else {
             await resetStore()

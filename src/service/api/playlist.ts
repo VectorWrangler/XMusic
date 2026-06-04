@@ -25,3 +25,11 @@ export function fetchPlaylistSongs(params: PaginatingCommonParams) {
     params,
   })
 }
+
+/** 获取当前用户创建的歌单列表 */
+export function fetchUserPlaylists() {
+  return request<CoverType[]>({
+    url: '/user/playlist',
+    method: 'GET',
+  })
+}

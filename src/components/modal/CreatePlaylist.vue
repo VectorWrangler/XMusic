@@ -4,6 +4,7 @@ import type { FormInst, FormRules } from 'naive-ui'
 import { useDebounceFn } from '@vueuse/core'
 import { fetchCreatePlaylist } from '@/service/api/playlist'
 import { showMessage } from '@/utils/appEvents'
+import { useDataStore } from '@/stores'
 
 enum PlaylistPrivacy {
   PUBLIC = 0,
@@ -48,6 +49,8 @@ const toCreatePlaylist = useDebounceFn(async (e: MouseEvent) => {
     const result = await fetchCreatePlaylist(formData.value)
     if (!result.error) {
       showMessage('success', '歌单新建成功')
+      // 刷新菜单中的用户歌单列表
+      useDataStore().loadUserCreatedPlaylists()
       emit('close') // 关闭窗口
     }
   } catch (error) {

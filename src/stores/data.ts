@@ -10,6 +10,7 @@ import {
   fetchUserLikeSongIds,
   fetchUserLikeSongs,
 } from '@/service/api/like'
+import { fetchUserPlaylists } from '@/service/api/playlist'
 
 const musicDB = localforage.createInstance({
   name: 'music-data',
@@ -260,6 +261,31 @@ export const useDataStore = defineStore(
       }
     }
 
+    /**
+     * 登录后加载用户创建的歌单列表
+     */
+    async function loadUserCreatedPlaylists() {
+      if (!authStore.isLogin) return
+
+      try {
+        const { data, error } = await fetchUserPlaylists()
+        if (error || !data) {
+          console.warn('加载用户歌单失败:', error)
+          return
+        }
+
+        // API 返回 PlaylistDetailVO[]，字段已匹配 CoverType
+        userCreatedPlaylists.value = data.map((item: any) => ({
+          ...item,
+          cover: item.cover || '/img/song.jpg?asset',
+        })) as CoverType[]
+
+        console.log(`✅ 已加载用户歌单: ${userCreatedPlaylists.value.length} 个`)
+      } catch (err) {
+        console.error('loadUserCreatedPlaylists 失败:', err)
+      }
+    }
+
     /** 添加用户创建的歌单（创建成功后调用） */
     function addCreatedPlaylist(playlist: CoverType) {
       const exists = userCreatedPlaylists.value.find((p) => p.id === playlist.id)
@@ -334,6 +360,7 @@ export const useDataStore = defineStore(
       getUserLikePlaylist,
       loadLikeSongsData,
       syncLikeSongs,
+      loadUserCreatedPlaylists,
       addCreatedPlaylist,
       removeCreatedPlaylist,
       clearUserData,

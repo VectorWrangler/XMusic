@@ -1,11 +1,12 @@
 <script setup lang="ts">
 // 主内容
 import { useElementSize } from '@vueuse/core'
-import { useDataStore, useSettingStore, useThemeStore, useUIStore } from '@/stores'
+import { useAuthStore, useDataStore, useSettingStore, useThemeStore, useUIStore } from '@/stores'
 import Provider from '@/components/global/Provider.vue'
 import { useBlobURLManager } from '@/service/resource/BlobURLManager'
 import {useDesktopLyricEvents} from "@/composables/useDesktopLyricEvents";
 
+const authStore = useAuthStore()
 const uiStore = useUIStore()
 const dataStore = useDataStore()
 const themeStore = useThemeStore()
@@ -45,6 +46,8 @@ watchEffect(() => {
 onMounted(() => {
   loadBackgroundImage()
   initDesktopLyricEvents()
+  // 恢复登录态并加载用户数据
+  authStore.initUserInfo()
 })
 </script>
 
