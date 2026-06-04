@@ -6,6 +6,10 @@ import SvgIcon from '../global/SvgIcon.vue'
 import SearchInp from '../search/SearchInp.vue'
 import User from './User.vue'
 import { inTauri } from '@/utils/env'
+import { useSettingStore } from '@/stores'
+import { openCloseAppConfirm } from '@/utils/modal'
+
+const settingStore = useSettingStore()
 
 let appWindow: Window | null = null
 
@@ -42,41 +46,34 @@ const toggleWindowMaximize = async () => {
   isMax.value = await appWindow.isMaximized()
 }
 
+/** 执行关闭/隐藏动作 */
+const hideOrCloseAction = async (method: 'exit' | 'hide') => {
+  if (!inTauri || !appWindow) return
+  if (method === 'hide') {
+    await appWindow.hide()
+  } else {
+    await appWindow.close()
+  }
+}
+
 const close = () => {
   if (!inTauri || !appWindow) return
-  appWindow.close()
+  // 如果设置了不再提示，直接按偏好执行
+  if (!settingStore.showCloseAppTip) {
+    hideOrCloseAction(settingStore.closeAppMethod)
+    return
+  }
+  // 弹出确认弹窗
+  openCloseAppConfirm(
+    () => hideOrCloseAction('exit'),
+    () => hideOrCloseAction('hide'),
+  )
 }
 
 onMounted(() => {
   if (!inTauri || !appWindow) return
   // 先获取一次初始状态
   updateMaxState()
-
-  // 监听resize事件
-  let unlistenFn: any
-
-  appWindow.onResized(() => {
-    updateMaxState()
-    console.log('大小变化')
-  })
-
-  appWindow
-    .listen('tauri://resize', () => {
-      updateMaxState()
-      console.log('系统窗口变化')
-    })
-    .then((unlisten) => {
-      unlistenFn = unlisten
-    })
-  appWindow.listen('tauri://focus', () => {
-    console.log('窗口聚焦')
-  })
-  onUnmounted(() => {
-    if (!inTauri || !appWindow) return
-    if (unlistenFn) {
-      unlistenFn()
-    }
-  })
 })
 </script>
 
@@ -182,6 +179,7 @@ onMounted(() => {
         </n-button>
       </n-flex>
     </div>
+
   </n-layout-header>
 </template>
 
