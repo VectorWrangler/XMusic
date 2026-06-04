@@ -121,6 +121,38 @@ export const openJumpArtist = async (data: SongType['artists'], id?: number) => 
   showMessage('warning', '开发中')
 }
 
+/** 打开应用关闭确认弹窗 */
+export const openCloseAppConfirm = async (
+  onClose: () => void,
+  onHide: () => void,
+) => {
+  if (isModalOpen('closeAppConfirm')) return
+  setModalOpen('closeAppConfirm')
+
+  const { default: CloseAppConfirm } =
+    await import('@/components/modal/CloseAppConfirm.vue')
+  const modal = window.$modal.create({
+    preset: 'card',
+    transformOrigin: 'center',
+    autoFocus: false,
+    style: { width: '600px' },
+    title: '关闭软件',
+    content: () => (
+      <CloseAppConfirm
+        onClose={() => {
+          modal.destroy()
+          onClose()
+        }}
+        onHide={() => {
+          modal.destroy()
+          onHide()
+        }}
+      />
+    ),
+    onAfterLeave: () => setModalClosed('closeAppConfirm'),
+  })
+}
+
 /** 新建歌单 */
 export const openCreatePlaylist = async () => {
   const { default: CreatePlaylist } =

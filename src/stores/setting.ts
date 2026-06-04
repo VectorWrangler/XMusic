@@ -80,6 +80,10 @@ export const useSettingStore = defineStore(
     const showTran = ref<boolean>(true)
     /** 显示歌词音译 */
     const showRoma = ref<boolean>(true)
+    /** 是否显示应用关闭提示 */
+    const showCloseAppTip = ref<boolean>(true)
+    /** 关闭应用方式 */
+    const closeAppMethod = ref<'exit' | 'hide'>('hide')
     /** 路由动画 */
     const routeAnimation = ref<
       'none' | 'fade' | 'zoom' | 'slide' | 'up' | 'flow' | 'mask-left' | 'mask-top'
@@ -119,6 +123,8 @@ export const useSettingStore = defineStore(
       barLyricShow,
       showTran,
       showRoma,
+      showCloseAppTip,
+      closeAppMethod,
       routeAnimation,
       playerExpandAnimation,
       useKeepAlive,
