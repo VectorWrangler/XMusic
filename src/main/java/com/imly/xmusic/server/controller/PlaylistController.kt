@@ -1,13 +1,20 @@
 package com.imly.xmusic.server.controller
 
+import com.imly.xmusic.server.common.enums.ErrorCode
 import com.imly.xmusic.server.common.enums.PlaylistType
+import com.imly.xmusic.server.common.exception.BusinessException
+import com.imly.xmusic.server.dto.playlist.AddSongsToPlaylistDTO
 import com.imly.xmusic.server.dto.playlist.CreatePlaylistDTO
 import com.imly.xmusic.server.service.PlaylistService
 import com.imly.xmusic.server.vo.playlist.PlaylistDetailVO
 import io.swagger.v3.oas.annotations.Operation
+import io.swagger.v3.oas.annotations.Parameter
 import io.swagger.v3.oas.annotations.tags.Tag
+import jakarta.validation.Valid
 
+import org.springframework.web.bind.annotation.DeleteMapping
 import org.springframework.web.bind.annotation.GetMapping
+import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
@@ -41,9 +48,41 @@ class PlaylistController(
         )
     }
 
-    @GetMapping("/songs/ids")
-    @Operation(summary = "获取歌曲ID列表")
-    fun getSongIds(): Result<List<Long>> {
-        return Result.success(playlistService.getIds(requiredUserId))
+    @PostMapping("/{id}/songs")
+    @Operation(summary = "添加歌曲到歌单")
+    fun addSongsToPlaylist(
+        @PathVariable @Parameter(description = "歌单ID") id: Long,
+        @RequestBody @Valid dto: AddSongsToPlaylistDTO
+    ): Result<Unit> {
+        checkPlaylistOwnership(id)
+        playlistService.addSongsToPlaylist(id, dto.songIds)
+        return Result.success(Unit)
+    }
+
+    @DeleteMapping("/{id}/songs")
+    @Operation(summary = "从歌单移除歌曲")
+    fun removeSongsFromPlaylist(
+        @PathVariable @Parameter(description = "歌单ID") id: Long,
+        @RequestBody @Valid dto: AddSongsToPlaylistDTO
+    ): Result<Unit> {
+        checkPlaylistOwnership(id)
+        playlistService.removeSongsFromPlaylist(id, dto.songIds)
+        return Result.success(Unit)
+    }
+
+    /**
+     * 校验当前用户是歌单所有者或管理员，否则抛出权限异常
+     */
+    private fun checkPlaylistOwnership(playlistId: Long) {
+        val playlist = playlistService.getById(playlistId)
+            ?: throw BusinessException(ErrorCode.PLAYLIST_NOT_FOUND)
+
+        val currentUser = requiredUser
+        val isOwner = playlist.userId == currentUser.id
+        val isAdmin = currentUser.authorities.any { it.authority == "ROLE_ADMIN" }
+
+        if (!isOwner && !isAdmin) {
+            throw BusinessException(ErrorCode.PERMISSION_ERROR, "无权操作此歌单")
+        }
     }
 }
