@@ -19,6 +19,6 @@ class UserController(
     @GetMapping("/playlist")
     @Operation(summary = "获取用户创建的歌单", description = "登录后获取当前用户创建的普通歌单列表")
     fun getUserPlaylists(): Result<List<PlaylistDetailVO>> {
-        return Result.success(playlistService.getUserPlaylistDetails(getRequiredUserId()))
+        return Result.success(playlistService.getUserPlaylistDetails(requiredUserId))
     }
 }

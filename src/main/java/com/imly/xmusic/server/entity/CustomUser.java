@@ -32,6 +32,11 @@ public class CustomUser implements UserDetails {
     private LocalDateTime lastLoginTime;
     private UserStatus status;
 
+    // 显式声明 getId()，供 Kotlin 编译器可见（Lombok @Data 生成的 getter Kotlin 无法识别）
+    public Long getId() {
+        return id;
+    }
+
     @NonNull
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
