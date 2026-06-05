@@ -51,6 +51,9 @@ export const useDataStore = defineStore(
   () => {
     const authStore = useAuthStore()
 
+    // 搜索历史
+    const searchHistory = ref<string[]>([])
+
     // 私人FM数据
     const personalFM = ref<{ playIndex: number; list: SongType[] }>({
       playIndex: 0,
@@ -343,6 +346,7 @@ export const useDataStore = defineStore(
 
     return {
       // state
+      searchHistory,
       personalFM,
       dailySongsData,
       userLikeData,
@@ -372,7 +376,7 @@ export const useDataStore = defineStore(
   {
     persist: {
       storage: localStorage,
-      pick: ['userLikeData', 'likeSongsList'],
+      pick: ['searchHistory','userLikeData', 'likeSongsList'],
     },
   },
 )

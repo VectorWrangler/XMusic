@@ -1,6 +1,6 @@
-import { createRouter, createWebHistory } from 'vue-router'
-import { showLoadingBar } from '@/utils/appEvents'
-import { inTauri } from '@/utils/env'
+import {createRouter, createWebHistory} from 'vue-router'
+import {showLoadingBar} from '@/utils/appEvents'
+import {inTauri} from '@/utils/env'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -29,6 +29,23 @@ const router = createRouter({
       path: '/theme',
       name: 'theme',
       component: () => import('@/views/theme.vue'),
+    },
+    {
+      path: '/search',
+      name: 'search',
+      component: () => import('@/views/search/layout.vue'),
+      beforeEnter: (to, _, next) => {
+        if (!to.query.keyword) next({path: '/403'})
+        else next()
+      },
+      redirect: '/search/songs',
+      children: [
+        {
+          path: "songs",
+          name: "search-songs",
+          component: () => import("@/views/search/songs.vue"),
+        }
+      ]
     },
     {
       path: '/403',
