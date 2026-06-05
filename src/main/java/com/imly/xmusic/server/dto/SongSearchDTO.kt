@@ -7,5 +7,5 @@ import jakarta.validation.constraints.NotBlank
 class SongSearchDTO(
     @field:NotBlank(message = "搜索关键词不能为空")
     @field:Schema(description = "搜索关键词", example = "周杰伦")
-    var keyword: String
+    var keyword: String = ""
 ) : PageDTO()

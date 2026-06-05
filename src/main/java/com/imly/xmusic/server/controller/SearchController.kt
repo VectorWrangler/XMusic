@@ -9,6 +9,7 @@ import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.tags.Tag
 import jakarta.validation.Valid
 import org.springframework.web.bind.annotation.GetMapping
+import org.springframework.web.bind.annotation.ModelAttribute
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RestController
@@ -22,8 +23,8 @@ class SearchController(
 
     @GetMapping("/songs")
     @Operation(summary = "搜索歌曲")
-    fun searchSongs(@Valid @RequestBody searchDTO: SongSearchDTO): Result<PageResult<SongVO>> {
+    fun searchSongs(@Valid @ModelAttribute searchDTO: SongSearchDTO): Result<PageResult<SongVO>> {
         val result = searchService.searchByKeyword(searchDTO)
-        return Result.success("搜索成功", result)
+        return Result.success("操作成功", result)
     }
 }

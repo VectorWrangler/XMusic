@@ -22,5 +22,5 @@ open class PageDTO(
     var orderBy: String? = null,
 
     @field:Schema(description = "排序方式", example = "desc")
-    var orderDirection: String = "desc"
+    var orderDirection: String? = "desc"
 )
