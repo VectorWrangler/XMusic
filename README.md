@@ -348,7 +348,7 @@ java -jar target/XMusicServer-0.0.1-SNAPSHOT.jar
 
 ## 相关链接
 
-- [XMusic 前端](https://github.com/your-org/xmusic) — Tauri v2 + Vue 3 桌面客户端
+- [XMusic 前端](https://github.com/VectorWrangler/XMusic) — Tauri v2 + Vue 3 桌面客户端
 - [Spring Boot 4 文档](https://docs.spring.io/spring-boot/)
 - [MyBatis-Plus 文档](https://baomidou.com/)
 - [MinIO](https://min.io/) — S3 兼容对象存储
