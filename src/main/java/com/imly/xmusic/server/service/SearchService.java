@@ -10,5 +10,5 @@ public interface SearchService {
      * @param searchDTO 搜索参数（包含关键词和分页信息）
      * @return 分页结果
      */
-    PageResult<SongVO> searchByKeyword(SongSearchDTO searchDTO);
+    PageResult<SongVO> searchSongsByKeywords(SongSearchDTO searchDTO);
 }

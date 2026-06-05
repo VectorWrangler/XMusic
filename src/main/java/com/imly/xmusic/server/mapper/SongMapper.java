@@ -19,4 +19,9 @@ public interface SongMapper extends BaseMapper<Song> {
 
     @Update("UPDATE song SET play_count = play_count + 1 WHERE id = #{id}")
     void incrementPlayCount(Long id);
+
+    /**
+     * 多维搜索：按曲名、歌手名、专辑名模糊匹配
+     */
+    IPage<Song> searchByKeyword(Page<Song> page, @Param("keyword") String keyword);
 }

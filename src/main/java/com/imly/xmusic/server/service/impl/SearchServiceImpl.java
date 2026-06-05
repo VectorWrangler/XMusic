@@ -1,6 +1,5 @@
 package com.imly.xmusic.server.service.impl;
 
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.imly.xmusic.server.dto.SongSearchDTO;
@@ -24,13 +23,11 @@ public class SearchServiceImpl implements SearchService {
     private final SongService songService;
 
     @Override
-    public PageResult<SongVO> searchByKeyword(SongSearchDTO searchDTO) {
+    public PageResult<SongVO> searchSongsByKeywords(SongSearchDTO searchDTO) {
 
-        // 分页查询歌曲
+        // 多维搜索：按曲名、歌手名、专辑名模糊匹配
         Page<Song> page = new Page<>(searchDTO.getCurrent(), searchDTO.getSize());
-        LambdaQueryWrapper<Song> wrapper = new LambdaQueryWrapper<>();
-        wrapper.like(Song::getName, searchDTO.getKeyword());
-        IPage<Song> songPage = songMapper.selectPage(page, wrapper);
+        IPage<Song> songPage = songMapper.searchByKeyword(page, searchDTO.getKeyword());
 
         if (songPage.getRecords() == null || songPage.getRecords().isEmpty()) {
             return PageResult.empty();
