@@ -2,7 +2,7 @@ spring:
   config:
     import: file:.env[.properties]
   datasource:
-    url: jdbc:postgresql://localhost:5432/xmusic
+    url: jdbc:postgresql://localhost:5532/xmusic
     username: xmusic_user
     password: xmusic123
   mail:

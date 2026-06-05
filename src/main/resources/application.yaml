@@ -3,6 +3,44 @@ spring:
     name: XMusicServer
   profiles:
     active: dev
+
+  # ========== 数据源（开发环境，详见 application-dev.yml）==========
+  # datasource:
+  #   url: jdbc:postgresql://<host>:<port>/<database>
+  #   username: <your-db-username>
+  #   password: <your-db-password>
+
+  # ========== 邮件（开发环境，详见 application-dev.yml）==========
+  # mail:
+  #   host: <smtp-host>
+  #   port: <smtp-port>
+  #   username: <your-email>
+  #   password: ${MAIL_PASSWORD}
+  #   from: <from-email>
+  #   from-name: <from-name>
+  #   default-encoding: UTF-8
+  #   protocol: smtp
+  #   properties:
+  #     mail.smtp.auth:
+  #     mail.smtp.starttls.enable:
+  #     mail.smtp.ssl.enable:
+  #     mail.smtp.socketFactory.class:
+  #     mail.smtp.connectiontimeout:
+  #     mail.smtp.timeout:
+  #     mail.smtp.writetimeout:
+
+  # ========== Redis（开发环境，详见 application-dev.yml）==========
+  # data:
+  #   redis:
+  #     host: <redis-host>
+  #     port: <redis-port>
+  #     timeout: <redis-timeout>
+  #     lettuce:
+  #       pool:
+  #         max-active: <pool-max-active>
+  #         max-idle: <pool-max-idle>
+  #         min-idle: <pool-min-idle>
+
 app:
   username-prefix: Xid_
   init-username-length: 10
@@ -10,6 +48,7 @@ app:
     adjectives: "节奏,旋律,音符,摇滚,爵士,古典,流行,民谣"
     nouns: "歌者,乐手,听众,粉丝,制作人,吉他手,鼓手,音乐家"
     emojis: "🎵,🎶,🎸,🎹,🥁,🎤,🎧,❤️"
+
 mybatis-plus:
   configuration:
     map-underscore-to-camel-case: true
@@ -18,3 +57,50 @@ mybatis-plus:
   global-config:
     db-config:
       id-type: auto
+
+# ========== 日志级别（开发环境，详见 application-dev.yml）==========
+# logging:
+#   level:
+#     org.springframework.security: DEBUG
+#     org.springframework.security.authentication: DEBUG
+
+# ========== JWT（开发环境，详见 application-dev.yml）==========
+# jwt:
+#   secret: ${JWT_SECRET}
+#   access-token-expiration: <expiration-ms>
+#   refresh-token-expiration: <expiration-ms>
+
+# ========== AWS S3 / MinIO（开发环境，详见 application-dev.yml）==========
+# aws:
+#   s3:
+#     endpoint: <s3-endpoint>
+#     region: <s3-region>
+#     access-key: <your-access-key>
+#     secret-key: ${AWS_S3_SECRET_KEY}
+#     bucket: <bucket-name>
+#     public-dirs:
+#       - "covers/"
+
+# ========== CORS（开发环境，详见 application-dev.yml）==========
+# cors:
+#   allowed-origin-patterns:
+#     - "*"
+#   allowed-methods:
+#     - GET
+#     - POST
+#     - PUT
+#     - DELETE
+#     - PATCH
+#     - OPTIONS
+#   allowed-headers:
+#     - "*"
+#   allow-credentials: true
+#   max-age: 3600
+
+# ========== SpringDoc / Swagger（开发环境，详见 application-dev.yml）==========
+# springdoc:
+#   api-docs:
+#     enabled: true
+#   swagger-ui:
+#     enabled: true
+#     path: /swagger-ui
