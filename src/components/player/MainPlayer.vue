@@ -13,6 +13,7 @@ import { useTimeFormat } from '@/composables/useTimeFormat'
 import { useLyricSync } from '@/composables/useLyricSync'
 import { inTauri } from '@/utils/env'
 import { useSyncPlayerState } from '@/service/audio-player/SyncPlayerState'
+import { useExternalMediaSync } from '@/composables/useExternalMediaSync'
 
 const uiStore = useUIStore()
 const dataStore = useDataStore()
@@ -27,6 +28,9 @@ const { timeDisplay, toggleTimeFormat } = useTimeFormat()
 const { currentLine, hasLrc, lyricIndex } = useLyricSync()
 
 const sync = inTauri ? useSyncPlayerState() : null
+
+// 系统媒体控制集成（Windows SMTC / macOS NowPlaying / Linux MPRIS）
+useExternalMediaSync()
 
 // 歌词显示
 const instantLyrics = computed(() => {
@@ -69,6 +73,17 @@ if (inTauri) {
     () => playStore.playSong.id,
     (newId, oldId) => {
       if (newId !== 0 && newId !== oldId) {
+        sync!.pushFull()
+      }
+    },
+    { immediate: true },
+  )
+
+  // 桌面歌词窗口打开时，推送全量数据确保窗口拿到最新状态
+  watch(
+    () => statusStore.showDesktopLyricWindow,
+    (show) => {
+      if (show && playStore.playSong.id !== 0) {
         sync!.pushFull()
       }
     },

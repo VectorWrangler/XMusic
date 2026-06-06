@@ -13,6 +13,18 @@ use crate::commands::player_state::{
     sync_now_playing_position,
     request_now_playing_snapshot,
 };
+use crate::commands::external_media::{
+    external_media_init,
+    external_media_shutdown,
+    external_media_enable,
+    external_media_disable,
+    external_media_update_metadata,
+    external_media_update_play_state,
+    external_media_update_playback_rate,
+    external_media_update_volume,
+    external_media_update_timeline,
+    external_media_update_play_mode,
+};
 use crate::constants::window_labels;
 use crate::tray::create_tray;
 
@@ -58,6 +70,17 @@ pub fn run() {
             update_now_playing,
             sync_now_playing_position,
             request_now_playing_snapshot,
+            // external_media
+            external_media_init,
+            external_media_shutdown,
+            external_media_enable,
+            external_media_disable,
+            external_media_update_metadata,
+            external_media_update_play_state,
+            external_media_update_playback_rate,
+            external_media_update_volume,
+            external_media_update_timeline,
+            external_media_update_play_mode,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

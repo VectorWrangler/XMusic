@@ -1,9 +1,16 @@
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::LazyLock;
+use std::thread;
+use std::time::Duration;
+
+use tauri::{AppHandle, Manager, WebviewUrl, Window};
+
 use crate::constants::{events, window_labels};
 use crate::utils::broadcast;
 use crate::windows::common::{self, WindowConfig};
-use std::thread;
-use std::time::Duration;
-use tauri::{AppHandle, Manager, WebviewUrl, Window};
+
+/// 悬停监控线程的运行标志 — close 时设为 false 让线程自行退出
+static HOVER_MONITOR_RUNNING: LazyLock<AtomicBool> = LazyLock::new(|| AtomicBool::new(false));
 
 fn config() -> WindowConfig {
     WindowConfig {
@@ -31,8 +38,12 @@ fn config() -> WindowConfig {
 pub async fn open(app: &AppHandle) -> Result<(), String> {
     let result = common::open(app, config()).await;
 
-    // 窗口打开后启动悬停监控
+    // 窗口打开后启动悬停监控（确保旧线程已退出，再启动新线程）
     if result.is_ok() {
+        HOVER_MONITOR_RUNNING.store(false, Ordering::SeqCst);
+        // 给旧线程一个机会退出
+        thread::sleep(Duration::from_millis(60));
+        HOVER_MONITOR_RUNNING.store(true, Ordering::SeqCst);
         start_hover_monitoring(app);
     }
 
@@ -40,6 +51,8 @@ pub async fn open(app: &AppHandle) -> Result<(), String> {
 }
 
 pub fn close(app: &AppHandle) -> Result<(), String> {
+    // 先停监控线程，再关窗口 — 避免线程访问已销毁的窗口
+    HOVER_MONITOR_RUNNING.store(false, Ordering::SeqCst);
     common::close(app, &config())
 }
 
@@ -52,7 +65,7 @@ pub fn set_mouse_ignore(window: &Window, ignore: bool) -> Result<(), String> {
     }
 }
 
-// 启动鼠标悬停监控
+// 启动鼠标悬停监控（受 HOVER_MONITOR_RUNNING 控制，close 时线程自行退出）
 fn start_hover_monitoring(app: &AppHandle) {
     let app_handle = app.clone();
 
@@ -60,8 +73,8 @@ fn start_hover_monitoring(app: &AppHandle) {
         let mut prev_inside = false;
         let label = window_labels::DESKTOP_LYRIC;
 
-        loop {
-            thread::sleep(Duration::from_millis(50)); // 24fps
+        while HOVER_MONITOR_RUNNING.load(Ordering::SeqCst) {
+            thread::sleep(Duration::from_millis(50)); // ~20fps
 
             if let Some(window) = app_handle.get_webview_window(label) {
                 // 获取鼠标位置
