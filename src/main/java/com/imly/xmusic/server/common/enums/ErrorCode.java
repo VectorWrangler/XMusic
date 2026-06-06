@@ -54,6 +54,14 @@ public enum ErrorCode {
     SONG_NOT_FOUND(3001, "歌曲不存在", HttpStatus.NOT_FOUND),
     SONG_ALREADY_EXIST(3002, "歌曲已存在", HttpStatus.CONFLICT),
 
+    // ==================== 专辑模块 ====================
+    ALBUM_NOT_FOUND(3501, "专辑不存在", HttpStatus.NOT_FOUND),
+    ALBUM_ALREADY_EXIST(3502, "专辑已存在", HttpStatus.CONFLICT),
+
+    // ==================== 艺人模块 ====================
+    ARTIST_NOT_FOUND(3601, "艺人不存在", HttpStatus.NOT_FOUND),
+    ARTIST_ALREADY_EXIST(3602, "艺人已存在", HttpStatus.CONFLICT),
+
     // ==================== 歌单模块 ====================
     PLAYLIST_NOT_FOUND(4001, "歌单不存在",HttpStatus.NOT_FOUND),
 
