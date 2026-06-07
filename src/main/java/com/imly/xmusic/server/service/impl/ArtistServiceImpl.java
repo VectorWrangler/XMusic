@@ -18,6 +18,8 @@ import com.imly.xmusic.server.mapper.ArtistMapper;
 import com.imly.xmusic.server.mapper.SongArtistMapper;
 import com.imly.xmusic.server.service.ArtistService;
 import com.imly.xmusic.server.common.utils.S3Util;
+import com.imly.xmusic.server.vo.ArtistVO;
+import com.imly.xmusic.server.vo.ImageSizeVO;
 import com.imly.xmusic.server.vo.admin.ArtistAdminVO;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -29,6 +31,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -136,6 +139,60 @@ public class ArtistServiceImpl extends ServiceImpl<ArtistMapper, Artist> impleme
         this.removeById(id);
 
         log.info("删除艺人成功: id={}", id);
+    }
+
+    @Override
+    public List<ArtistVO> getTopArtists(int limit) {
+        // 查询所有艺人及其关联歌曲数
+        List<Artist> allArtists = this.list();
+        if (allArtists.isEmpty()) {
+            return Collections.emptyList();
+        }
+
+        // 批量统计每个艺人的歌曲数
+        List<Long> artistIds = allArtists.stream()
+                .map(Artist::getId)
+                .collect(Collectors.toList());
+
+        LambdaQueryWrapper<SongArtist> songWrapper = new LambdaQueryWrapper<>();
+        songWrapper.in(SongArtist::getArtistId, artistIds);
+        List<SongArtist> songArtists = songArtistMapper.selectList(songWrapper);
+
+        Map<Long, Long> artistSongCount = songArtists.stream()
+                .collect(Collectors.groupingBy(SongArtist::getArtistId, Collectors.counting()));
+
+        // 批量统计专辑数
+        LambdaQueryWrapper<AlbumArtist> albumWrapper = new LambdaQueryWrapper<>();
+        albumWrapper.in(AlbumArtist::getArtistId, artistIds);
+        List<AlbumArtist> albumArtists = albumArtistMapper.selectList(albumWrapper);
+
+        Map<Long, Long> artistAlbumCount = albumArtists.stream()
+                .collect(Collectors.groupingBy(AlbumArtist::getArtistId, Collectors.counting()));
+
+        // 按歌曲数降序排序，取前 limit 个
+        return allArtists.stream()
+                .sorted((a, b) -> {
+                    long countB = artistSongCount.getOrDefault(b.getId(), 0L);
+                    long countA = artistSongCount.getOrDefault(a.getId(), 0L);
+                    return Long.compare(countB, countA);
+                })
+                .limit(limit)
+                .map(artist -> {
+                    String avatarUrl = artist.getAvatarUrl() != null
+                            ? s3Util.generatePresignedUrl(artist.getAvatarUrl())
+                            : null;
+
+                    ArtistVO vo = new ArtistVO();
+                    vo.setId(artist.getId());
+                    vo.setName(artist.getName());
+                    vo.setCover(avatarUrl);
+                    vo.setCoverSize(ImageSizeVO.empty());
+                    vo.setDescription(artist.getIntro());
+                    vo.setMusicSize(artistSongCount.getOrDefault(artist.getId(), 0L));
+                    vo.setAlbumSize(artistAlbumCount.getOrDefault(artist.getId(), 0L));
+                    return vo;
+                })
+                .collect(Collectors.toList());
     }
 
     /**

@@ -18,6 +18,8 @@ import com.imly.xmusic.server.mapper.AlbumMapper;
 import com.imly.xmusic.server.mapper.ArtistMapper;
 import com.imly.xmusic.server.service.AlbumService;
 import com.imly.xmusic.server.common.utils.S3Util;
+import com.imly.xmusic.server.vo.AlbumVO;
+import com.imly.xmusic.server.vo.ImageSizeVO;
 import com.imly.xmusic.server.vo.admin.AlbumAdminVO;
 import com.imly.xmusic.server.vo.admin.ArtistSimpleVO;
 import lombok.RequiredArgsConstructor;
@@ -147,6 +149,46 @@ public class AlbumServiceImpl extends ServiceImpl<AlbumMapper, Album> implements
         this.removeById(id);
 
         log.info("删除专辑成功: id={}", id);
+    }
+
+    @Override
+    public List<AlbumVO> getNewAlbums(int limit) {
+        LambdaQueryWrapper<Album> wrapper = new LambdaQueryWrapper<>();
+        wrapper.orderByDesc(Album::getCreateTime);
+        wrapper.last("LIMIT " + Math.min(limit, 50));
+
+        List<Album> albums = this.list(wrapper);
+        if (albums.isEmpty()) {
+            return Collections.emptyList();
+        }
+
+        // 批量加载艺人
+        List<Long> albumIds = albums.stream().map(Album::getId).collect(Collectors.toList());
+        Map<Long, List<ArtistSimpleVO>> artistsMap = batchLoadAlbumArtists(albumIds);
+
+        return albums.stream()
+                .map(album -> {
+                    List<ArtistSimpleVO> artists = artistsMap.getOrDefault(album.getId(), Collections.emptyList());
+                    String artistNames = artists.stream()
+                            .map(ArtistSimpleVO::getName)
+                            .collect(Collectors.joining(" / "));
+
+                    String coverUrl = album.getCoverUrl() != null
+                            ? s3Util.generatePresignedUrl(album.getCoverUrl())
+                            : null;
+
+                    AlbumVO vo = new AlbumVO();
+                    vo.setId(album.getId());
+                    vo.setName(album.getName());
+                    vo.setCover(coverUrl);
+                    vo.setCoverSize(ImageSizeVO.empty());
+                    vo.setArtists(artistNames.isEmpty() ? null : artistNames);
+                    vo.setCreateTime(album.getCreateTime() != null
+                            ? album.getCreateTime().atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+                            : null);
+                    return vo;
+                })
+                .collect(Collectors.toList());
     }
 
     /**

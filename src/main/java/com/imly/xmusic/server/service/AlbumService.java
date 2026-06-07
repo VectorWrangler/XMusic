@@ -6,7 +6,10 @@ import com.imly.xmusic.server.dto.admin.AlbumQueryDTO;
 import com.imly.xmusic.server.dto.admin.AlbumUpdateDTO;
 import com.imly.xmusic.server.entity.Album;
 import com.imly.xmusic.server.common.result.PageResult;
+import com.imly.xmusic.server.vo.AlbumVO;
 import com.imly.xmusic.server.vo.admin.AlbumAdminVO;
+
+import java.util.List;
 
 /**
  * 专辑服务接口
@@ -52,4 +55,12 @@ public interface AlbumService extends IService<Album> {
      * @param id 专辑ID
      */
     void deleteAlbum(Long id);
+
+    /**
+     * 获取最新上架专辑（按创建时间倒序）
+     *
+     * @param limit 返回数量
+     * @return 专辑公开VO列表
+     */
+    List<AlbumVO> getNewAlbums(int limit);
 }
