@@ -1,0 +1,38 @@
+import request from '@/utils/request'
+import type { ArtistType, CoverType } from '@/typings/main'
+
+/** 首页推荐歌单分组 */
+export interface HomePlaylistSection {
+  name?: string
+  list?: CoverType[]
+}
+
+/** 首页推荐艺人分组 */
+export interface HomeArtistSection {
+  name?: string
+  list?: ArtistType[]
+}
+
+/** 首页推荐专辑分组 */
+export interface HomeAlbumSection {
+  name?: string
+  list?: CoverType[]
+}
+
+/** 首页统一推荐响应 */
+export interface HomeRecommendData {
+  playlist?: HomePlaylistSection
+  artist?: HomeArtistSection
+  album?: HomeAlbumSection
+}
+
+/**
+ * 获取首页聚合推荐（歌单 + 歌手 + 新碟）
+ * 登录后返回个性化歌单推荐
+ */
+export function fetchHomeRecommend() {
+  return request<HomeRecommendData>({
+    url: '/home/recommend',
+    method: 'GET',
+  })
+}

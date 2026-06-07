@@ -1,5 +1,33 @@
-import { SongType } from '@/typings/main'
+import { SongType, MetaData, CoverSize } from '@/typings/main'
 import { useDataStore, usePlayStore, useStatusStore } from '@/stores'
+import {isArray} from "lodash-es";
+
+/**
+ * 格式化歌曲列表（后端 SongVO → 前端 SongType）
+ * @param list 后端返回的歌曲数组
+ * @returns 格式化后的 SongType 数组
+ */
+export const formatSongsList = (list: any[]): SongType[] => {
+  if (!list || !Array.isArray(list)) return []
+  return list.map((item: any) => ({
+    id: item.id,
+    name: item.name || '未知歌曲',
+    artists: item.artists?.map((a: any) => ({ id: a.id, name: a.name })) ?? [],
+    album: item.album ? { id: item.album.id, name: item.album.name } : { id: 0, name: '未知专辑' },
+    cover: item.cover || '',
+    coverSize: item.coverSize,
+    duration: item.duration ?? 0,
+    originCoverType: item.originCoverType,
+    free: item.free ?? 0,
+    mv: item.mv ?? null,
+    isCloud: item.isCloud,
+    size: item.size,
+    trackNumber: item.trackNumber,
+    createTime: item.createTime,
+    updateTime: item.updateTime,
+    playCount: item.playCount,
+  }))
+}
 
 /**
  * 格式化评论数量
@@ -67,3 +95,5 @@ export const getPlayerInfoObj = (
 
   return { name, artist, album }
 }
+
+
