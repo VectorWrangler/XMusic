@@ -17,7 +17,6 @@ import com.imly.xmusic.server.mapper.UserRecentPlayMapper;
 import com.imly.xmusic.server.service.RecentPlayService;
 import com.imly.xmusic.server.service.SongService;
 import com.imly.xmusic.server.vo.ProgressItemVO;
-import com.imly.xmusic.server.vo.RecentPlayItemVO;
 import com.imly.xmusic.server.vo.SongVO;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -79,7 +78,7 @@ public class RecentPlayServiceImpl extends ServiceImpl<UserRecentPlayMapper, Use
     }
 
     @Override
-    public PageResult<RecentPlayItemVO> getRecentPlayList(Long userId, PageDTO pageDTO) {
+    public PageResult<SongVO> getRecentPlayList(Long userId, PageDTO pageDTO) {
         Page<UserRecentPlay> page = new Page<>(pageDTO.getCurrent(), pageDTO.getSize());
         page = userRecentPlayMapper.selectPage(page,
                 new LambdaQueryWrapper<UserRecentPlay>()
@@ -92,11 +91,10 @@ public class RecentPlayServiceImpl extends ServiceImpl<UserRecentPlayMapper, Use
         }
 
         Map<Long, SongVO> songVOMap = loadSongVOMap(records);
-        Map<Long, Integer> progressMap = loadProgressMap(userId);
 
-        List<RecentPlayItemVO> items = records.stream()
-                .map(r -> toRecentPlayItem(r, songVOMap.get(r.getSongId()),
-                        progressMap.get(r.getSongId())))
+        List<SongVO> items = records.stream()
+                .map(r -> songVOMap.get(r.getSongId()))
+                .filter(Objects::nonNull)
                 .collect(Collectors.toList());
 
         return new PageResult<>(page.getCurrent(), page.getSize(), page.getTotal(), items);
@@ -245,25 +243,6 @@ public class RecentPlayServiceImpl extends ServiceImpl<UserRecentPlayMapper, Use
             }
         }
         return map;
-    }
-
-    private RecentPlayItemVO toRecentPlayItem(UserRecentPlay r, SongVO song, Integer progress) {
-        List<String> artists = song != null
-                ? Objects.requireNonNull(song.getArtists()).stream().map(IdNameDTO::getName).collect(Collectors.toList())
-                : Collections.emptyList();
-        String albumName = song != null && song.getAlbum() != null ? song.getAlbum().getName() : null;
-
-        return new RecentPlayItemVO(
-                r.getSongId(),
-                song != null ? song.getName() : null,
-                artists,
-                albumName,
-                song != null ? song.getCover() : null,
-                song != null ? song.getDuration() : null,
-                progress != null ? progress : 0,
-                r.getPlayCount(),
-                r.getPlayTime(),
-                r.getSource());
     }
 
     private ProgressItemVO toProgressItem(UserRecentPlay r, SongVO song, Integer progress) {

@@ -10,7 +10,7 @@ import com.imly.xmusic.server.dto.RecordPlayDTO
 import com.imly.xmusic.server.dto.SyncProgressDTO
 import com.imly.xmusic.server.service.RecentPlayService
 import com.imly.xmusic.server.vo.ProgressItemVO
-import com.imly.xmusic.server.vo.RecentPlayItemVO
+import com.imly.xmusic.server.vo.SongVO
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.Parameter
 import io.swagger.v3.oas.annotations.tags.Tag
@@ -37,7 +37,7 @@ class RecentPlayController(
     @GetMapping("/list")
     @RateLimit(key = RedisKeys.RECENT_RATE_LIST, maxRequests = 60, windowSeconds = 60)
     @Operation(summary = "获取最近播放列表", description = "分页获取当前用户的最近播放记录")
-    fun getRecentPlayList(@Valid pageDTO: PageDTO): Result<PageResult<RecentPlayItemVO>> {
+    fun getRecentPlayList(@Valid pageDTO: PageDTO): Result<PageResult<SongVO>> {
         return Result.success(recentPlayService.getRecentPlayList(requiredUserId, pageDTO))
     }
 

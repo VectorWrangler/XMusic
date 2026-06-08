@@ -7,6 +7,7 @@ import com.imly.xmusic.server.dto.RecordPlayDTO;
 import com.imly.xmusic.server.dto.SyncProgressDTO;
 import com.imly.xmusic.server.vo.ProgressItemVO;
 import com.imly.xmusic.server.vo.RecentPlayItemVO;
+import com.imly.xmusic.server.vo.SongVO;
 
 import java.util.List;
 import java.util.Map;
@@ -24,7 +25,7 @@ public interface RecentPlayService {
     /**
      * 获取最近播放列表（分页）
      */
-    PageResult<RecentPlayItemVO> getRecentPlayList(Long userId, PageDTO pageDTO);
+    PageResult<SongVO> getRecentPlayList(Long userId, PageDTO pageDTO);
 
     /**
      * 移除单首歌曲的最近播放记录
