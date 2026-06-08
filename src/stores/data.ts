@@ -12,6 +12,7 @@ import {
 } from '@/service/api/like'
 import { fetchUserPlaylists } from '@/service/api/playlist'
 import { fetchDailySongs } from '@/service/api/home'
+import { fetchRecentList, clearRecentHistory } from '@/service/api/recent'
 import { formatSongsList } from '@/utils/format'
 
 const musicDB = localforage.createInstance({
@@ -67,6 +68,9 @@ export const useDataStore = defineStore(
       timestamp: null,
       list: [],
     })
+
+    // 最近播放
+    const historyList = ref<SongType[]>([])
 
     const userLikeData = ref<UserLikeDataType>({
       songs: [],
@@ -347,6 +351,37 @@ export const useDataStore = defineStore(
       )
     }
 
+    /** 加载最近播放列表（优先本地缓存，再服务端刷新） */
+    async function loadHistory() {
+      // 先从本地缓存恢复，实现即时渲染
+      const cached = await musicDB.getItem<SongType[]>('historyList')
+      if (cached && Array.isArray(cached) && cached.length > 0) {
+        historyList.value = cached
+      }
+
+      // 再从服务端拉取最新数据
+      try {
+        const { data } = await fetchRecentList({ current: 1, size: 100 })
+        if (data?.records) {
+          historyList.value = data.records
+          await musicDB.setItem('historyList', cloneDeep(toRaw(data.records)))
+        }
+      } catch (e) {
+        console.error('loadHistory 失败:', e)
+      }
+    }
+
+    /** 清空最近播放 */
+    async function clearHistory() {
+      try {
+        await clearRecentHistory()
+      } catch (e) {
+        console.error('clearHistory API 失败:', e)
+      }
+      historyList.value = []
+      await musicDB.removeItem('historyList')
+    }
+
     /** 清除所有用户数据（退出登录时调用） */
     async function clearUserData() {
       likeSongsList.value = {
@@ -361,9 +396,11 @@ export const useDataStore = defineStore(
       userCreatedPlaylists.value = []
       personalFM.value = { playIndex: 0, list: [] }
       dailySongsData.value = { timestamp: null, list: [] }
+      historyList.value = []
 
       await Promise.all([
         musicDB.removeItem('likeSongsList'),
+        musicDB.removeItem('historyList'),
         backgroundDB.removeItem('image'),
       ])
     }
@@ -395,6 +432,7 @@ export const useDataStore = defineStore(
       userLikeData,
       likeSongsList,
       userCreatedPlaylists,
+      historyList,
       coverVersion,
       likeDataLoading,
       // getters
@@ -418,6 +456,8 @@ export const useDataStore = defineStore(
       setPersonalFMList,
       setDailySongsList,
       loadDailySongsData,
+      loadHistory,
+      clearHistory,
     }
   },
   {

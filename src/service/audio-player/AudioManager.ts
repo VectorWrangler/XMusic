@@ -5,6 +5,7 @@ import { AudioEngine } from './AudioEngine'
 import { SpectrumManager } from './SpectrumManager'
 import type { LoopMode, SpectrumData } from '@/typings/player'
 import { fetchSongUrl } from '@/service/api/song'
+import { recordPlay } from '@/service/api/recent'
 
 class AudioManager {
   private static instance: AudioManager | null = null
@@ -244,6 +245,11 @@ class AudioManager {
       store.playStatus = true
     }
     await engine.playSong(song)
+
+    // 新播放（非续播）上报到最近播放记录
+    if (resetProgress && !this.isRestoringPersisted) {
+      recordPlay(song.id, song.duration).catch(() => {})
+    }
   }
 
   togglePlay(): void {
