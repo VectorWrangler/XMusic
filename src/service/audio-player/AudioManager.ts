@@ -6,6 +6,7 @@ import { SpectrumManager } from './SpectrumManager'
 import type { LoopMode, SpectrumData } from '@/typings/player'
 import { fetchSongUrl } from '@/service/api/song'
 import { recordPlay } from '@/service/api/recent'
+import { useLyricStore } from '@/stores/lyric'
 
 class AudioManager {
   private static instance: AudioManager | null = null
@@ -51,7 +52,10 @@ class AudioManager {
 
   private setupPlayUrlGetter(): void {
     this.engine!.setPlayUrlGetter(async (song: SongType) => {
-      if (song.path) return song.path
+      if (song.path) {
+        const { convertFileSrc } = await import('@tauri-apps/api/core')
+        return convertFileSrc(song.path)
+      }
       const response = await fetchSongUrl(song.id)
       return response.data || ''
     })
@@ -246,9 +250,26 @@ class AudioManager {
     }
     await engine.playSong(song)
 
-    // 新播放（非续播）上报到最近播放记录
-    if (resetProgress && !this.isRestoringPersisted) {
+    // 新播放（非续播）上报到最近播放记录（本地文件不上报）
+    if (resetProgress && !this.isRestoringPersisted && !song.path) {
       recordPlay(song.id, song.duration).catch(() => {})
+    }
+
+    // 本地歌曲异步加载内嵌歌词
+    if (song.path && resetProgress) {
+      this.loadLocalLyric(song.path)
+    }
+  }
+
+  private async loadLocalLyric(path: string) {
+    try {
+      const { invoke } = await import('@tauri-apps/api/core')
+      const lyric: string = await invoke('read_local_lyric', { path })
+      if (lyric) {
+        useLyricStore().setLocalLyric(lyric)
+      }
+    } catch {
+      // 无歌词或读取失败，静默忽略
     }
   }
 

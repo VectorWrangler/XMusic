@@ -6,6 +6,8 @@ export const useSettingStore = defineStore(
   SetupStoreId.Setting,
   () => {
     // state
+    /** 本地音乐目录列表 */
+    const localFilesPath = ref<string[]>([])
     /** 播放器跟随封面主色 */
     const playerFollowCoverColor = ref<boolean>(true)
     /** 菜单展开项 */
@@ -116,6 +118,7 @@ export const useSettingStore = defineStore(
 
     return {
       // state
+      localFilesPath,
       playerFollowCoverColor,
       menuExpandedKeys,
       menuShowCover,

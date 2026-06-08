@@ -150,6 +150,56 @@ export const useLyricStore = defineStore(SetupStoreId.Lyrics, () => {
   }
 
   /**
+   * 从原始 LRC 文本加载本地歌曲歌词
+   * 两行时间相同时，第一行为原文，第二行为译文
+   */
+  const setLocalLyric = (rawLrc: string) => {
+    if (!rawLrc) {
+      currentLyric.value = { lrcData: [], yrcData: [], currentIndex: -1 }
+      return
+    }
+    try {
+      const rawLines = parseLrc(rawLrc)
+      const merged: LyricLine[] = []
+
+      for (let i = 0; i < rawLines.length; i++) {
+        const curr = rawLines[i]
+        const next = rawLines[i + 1]
+
+        if (
+          next &&
+          Math.abs(curr.startTime - next.startTime) < 0.001 &&
+          !curr.translatedLyric
+        ) {
+          // 相同时间戳：当前行原文 + 下一行译文
+          const translatedText = next.words.map((w) => w.word).join('')
+          const afterNext = rawLines[i + 2]
+          merged.push({
+            ...curr,
+            translatedLyric: translatedText,
+            endTime: afterNext?.startTime ?? (curr.startTime + 5),
+          })
+          i++ // 跳过译文行
+        } else {
+          merged.push({
+            ...curr,
+            endTime: next?.startTime ?? (curr.startTime + 5),
+          })
+        }
+      }
+
+      currentLyric.value = {
+        lrcData: merged.filter((l) => l.words.length > 0),
+        yrcData: [],
+        currentIndex: -1,
+      }
+      lyricIndex.value = -1
+    } catch {
+      currentLyric.value = { lrcData: [], yrcData: [], currentIndex: -1 }
+    }
+  }
+
+  /**
    * 更新歌词索引
    */
   const updateIndex = (time: number, offset = 0) => {
@@ -198,6 +248,7 @@ export const useLyricStore = defineStore(SetupStoreId.Lyrics, () => {
     hasYrc,
     currentLine,
     loadLyric,
+    setLocalLyric,
     updateIndex,
     reset,
   }

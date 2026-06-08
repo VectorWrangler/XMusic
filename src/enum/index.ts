@@ -7,6 +7,7 @@ export enum SetupStoreId {
   Play = 'play-store',
   Lyrics = 'lyrics-store',
   Data = 'data-store',
+  Local = 'local-store',
 }
 
 export enum LocalforageKeys {
