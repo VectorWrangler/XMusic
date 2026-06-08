@@ -7,6 +7,7 @@ import { useDataStore, usePlayStore, useSettingStore, useStatusStore } from '@/s
 import { sortFieldOptions, sortOrderOptions } from '@/utils/meta'
 import { useAudioManager } from '@/service/audio-player/AudioManager'
 import { showMessage } from '@/utils/appEvents'
+import SongListMenu from '@/components/Menu/SongListMenu.vue'
 
 const dataStore = useDataStore()
 const playStore = usePlayStore()
@@ -86,11 +87,17 @@ const scrollIndex = ref<number>(0)
 const floatToolShow = ref<boolean>(true)
 
 // 右键菜单
-// const songListMenuRef = ref<InstanceType<typeof SongListMenu> | null>(null)
+const songListMenuRef = ref<InstanceType<typeof SongListMenu> | null>(null)
 
 const handleShowMenu = (e: MouseEvent, song: SongType, index: number) => {
-  e.preventDefault()
-  showMessage('warning', `开发中：点击歌曲为 ${song.name}，第 ${index + 1} 首`)
+  songListMenuRef.value?.openDropdown(
+    e,
+    listData.value,
+    song,
+    index,
+    props.playListId,
+    props.isDailyRecommend,
+  )
 }
 
 // 列表元素
@@ -443,11 +450,9 @@ onBeforeUnmount(() => {
         </div>
       </Transition>
       <!-- 右键菜单 -->
-      <!--<SongListMenu-->
-      <!--  ref="songListMenuRef"-->
-      <!--  :hiddenCover="hiddenCover || settingStore.hiddenCovers.list"-->
-      <!--  @removeSong="removeSong"-->
-      <!--/>-->
+      <SongListMenu
+        ref="songListMenuRef"
+      />
       <!-- 列表操作 -->
       <Teleport to="body">
         <Transition name="fade" mode="out-in">

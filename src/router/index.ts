@@ -11,6 +11,11 @@ const router = createRouter({
       component: () => import('@/views/home.vue'),
     },
     {
+      path: '/daily-songs',
+      name: 'daily-songs',
+      component: () => import('@/views/daily-songs.vue'),
+    },
+    {
       path: '/like',
       name: 'like',
       component: () => import('@/views/liked.vue'),

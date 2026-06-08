@@ -198,7 +198,7 @@ onMounted(() => {
             :height="90"
             description="根据你的音乐口味 · 每日更新"
             size="small"
-            @click="showMessage('info', '即将上线，敬请期待')"
+            @click="router.push('/daily-songs')"
         />
         <!--我喜欢的音乐-->
         <PlaylistCard
