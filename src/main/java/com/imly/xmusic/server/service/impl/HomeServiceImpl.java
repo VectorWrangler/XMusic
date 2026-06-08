@@ -8,12 +8,12 @@ import com.imly.xmusic.server.vo.*;
 import com.imly.xmusic.server.vo.playlist.PlaylistDetailVO;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Collections;
 import java.util.List;
-import java.util.Random;
 
 /**
  * 首页推荐服务实现
@@ -22,6 +22,8 @@ import java.util.Random;
 @Service
 @RequiredArgsConstructor
 public class HomeServiceImpl implements HomeService {
+
+    private static final int DAILY_LIMIT = 30;
 
     private final PlaylistService playlistService;
     private final ArtistService artistService;
@@ -58,23 +60,17 @@ public class HomeServiceImpl implements HomeService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<SongVO> getDailySongs(int limit) {
-        // 查询播放量最高的歌曲池（取 top 200 作为候选池，从中随机选取）
+    @Cacheable(value = "dailySongs", key = "T(java.time.LocalDate).now().toString()",
+            unless = "#result == null || #result.isEmpty()")
+    public List<SongVO> getDailySongs() {
         LambdaQueryWrapper<Song> wrapper = new LambdaQueryWrapper<>();
-        wrapper.orderByDesc(Song::getPlayCount);
-        wrapper.last("LIMIT 200");
+        wrapper.last("ORDER BY RANDOM() LIMIT " + DAILY_LIMIT);
 
-        List<Song> songPool = songMapper.selectList(wrapper);
-        if (songPool.isEmpty()) {
+        List<Song> songs = songMapper.selectList(wrapper);
+        if (songs.isEmpty()) {
             return Collections.emptyList();
         }
 
-        // 从候选池中随机选取 limit 首
-        Random random = new Random();
-        int actualLimit = Math.min(limit, songPool.size());
-        Collections.shuffle(songPool, random);
-        List<Song> selected = songPool.subList(0, actualLimit);
-
-        return songService.convertAndFill(selected);
+        return songService.convertAndFill(songs);
     }
 }

@@ -6,6 +6,7 @@ import com.imly.xmusic.server.dto.admin.AlbumQueryDTO;
 import com.imly.xmusic.server.dto.admin.AlbumUpdateDTO;
 import com.imly.xmusic.server.entity.Album;
 import com.imly.xmusic.server.common.result.PageResult;
+import com.imly.xmusic.server.vo.AlbumDetailVO;
 import com.imly.xmusic.server.vo.AlbumVO;
 import com.imly.xmusic.server.vo.admin.AlbumAdminVO;
 
@@ -63,4 +64,12 @@ public interface AlbumService extends IService<Album> {
      * @return 专辑公开VO列表
      */
     List<AlbumVO> getNewAlbums(int limit);
+
+    /**
+     * 获取专辑详情（含歌曲列表）
+     *
+     * @param id 专辑ID
+     * @return 专辑详情VO
+     */
+    AlbumDetailVO getAlbumDetail(Long id);
 }

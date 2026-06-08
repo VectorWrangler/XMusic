@@ -13,13 +13,18 @@ import com.imly.xmusic.server.dto.admin.AlbumUpdateDTO;
 import com.imly.xmusic.server.entity.Album;
 import com.imly.xmusic.server.entity.AlbumArtist;
 import com.imly.xmusic.server.entity.Artist;
+import com.imly.xmusic.server.entity.Song;
 import com.imly.xmusic.server.mapper.AlbumArtistMapper;
 import com.imly.xmusic.server.mapper.AlbumMapper;
 import com.imly.xmusic.server.mapper.ArtistMapper;
+import com.imly.xmusic.server.mapper.SongMapper;
 import com.imly.xmusic.server.service.AlbumService;
+import com.imly.xmusic.server.service.SongService;
 import com.imly.xmusic.server.common.utils.S3Util;
+import com.imly.xmusic.server.vo.AlbumDetailVO;
 import com.imly.xmusic.server.vo.AlbumVO;
 import com.imly.xmusic.server.vo.ImageSizeVO;
+import com.imly.xmusic.server.vo.SongVO;
 import com.imly.xmusic.server.vo.admin.AlbumAdminVO;
 import com.imly.xmusic.server.vo.admin.ArtistSimpleVO;
 import lombok.RequiredArgsConstructor;
@@ -42,6 +47,8 @@ public class AlbumServiceImpl extends ServiceImpl<AlbumMapper, Album> implements
     private final AlbumMapper albumMapper;
     private final AlbumArtistMapper albumArtistMapper;
     private final ArtistMapper artistMapper;
+    private final SongMapper songMapper;
+    private final SongService songService;
     private final S3Util s3Util;
 
     @Override
@@ -166,6 +173,9 @@ public class AlbumServiceImpl extends ServiceImpl<AlbumMapper, Album> implements
         List<Long> albumIds = albums.stream().map(Album::getId).collect(Collectors.toList());
         Map<Long, List<ArtistSimpleVO>> artistsMap = batchLoadAlbumArtists(albumIds);
 
+        // 批量统计歌曲数
+        Map<Long, Long> albumSongCount = batchCountAlbumSongs(albumIds);
+
         return albums.stream()
                 .map(album -> {
                     List<ArtistSimpleVO> artists = artistsMap.getOrDefault(album.getId(), Collections.emptyList());
@@ -183,12 +193,53 @@ public class AlbumServiceImpl extends ServiceImpl<AlbumMapper, Album> implements
                     vo.setCover(coverUrl);
                     vo.setCoverSize(ImageSizeVO.empty());
                     vo.setArtists(artistNames.isEmpty() ? null : artistNames);
+                    vo.setCount(albumSongCount.getOrDefault(album.getId(), 0L));
                     vo.setCreateTime(album.getCreateTime() != null
                             ? album.getCreateTime().atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
                             : null);
                     return vo;
                 })
                 .collect(Collectors.toList());
+    }
+
+    @Override
+    public AlbumDetailVO getAlbumDetail(Long id) {
+        Album album = this.getById(id);
+        if (album == null) {
+            throw new BusinessException(ErrorCode.ALBUM_NOT_FOUND);
+        }
+
+        // 查询专辑歌曲
+        LambdaQueryWrapper<Song> songWrapper = new LambdaQueryWrapper<>();
+        songWrapper.eq(Song::getAlbumId, id);
+        songWrapper.orderByAsc(Song::getId);
+        List<Song> songs = songMapper.selectList(songWrapper);
+        List<SongVO> trackVOs = songs.isEmpty()
+                ? Collections.emptyList()
+                : songService.convertAndFill(songs);
+
+        // 艺人名
+        List<ArtistSimpleVO> artists = getArtistsByAlbumId(id);
+        String artistNames = artists.stream()
+                .map(ArtistSimpleVO::getName)
+                .collect(Collectors.joining(" / "));
+
+        String coverUrl = album.getCoverUrl() != null
+                ? s3Util.generatePresignedUrl(album.getCoverUrl())
+                : null;
+
+        AlbumDetailVO vo = new AlbumDetailVO();
+        vo.setId(album.getId());
+        vo.setName(album.getName());
+        vo.setCover(coverUrl);
+        vo.setCoverSize(ImageSizeVO.empty());
+        vo.setArtists(artistNames.isEmpty() ? null : artistNames);
+        vo.setCount((long) trackVOs.size());
+        vo.setCreateTime(album.getCreateTime() != null
+                ? album.getCreateTime().atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+                : null);
+        vo.setTracks(trackVOs);
+        return vo;
     }
 
     /**
@@ -276,6 +327,22 @@ public class AlbumServiceImpl extends ServiceImpl<AlbumMapper, Album> implements
                                 : null
                 ))
                 .collect(Collectors.toList());
+    }
+
+    /**
+     * 批量统计各专辑的歌曲数
+     */
+    private Map<Long, Long> batchCountAlbumSongs(List<Long> albumIds) {
+        if (albumIds == null || albumIds.isEmpty()) {
+            return Collections.emptyMap();
+        }
+
+        LambdaQueryWrapper<Song> wrapper = new LambdaQueryWrapper<>();
+        wrapper.in(Song::getAlbumId, albumIds);
+        List<Song> songs = songMapper.selectList(wrapper);
+
+        return songs.stream()
+                .collect(Collectors.groupingBy(Song::getAlbumId, Collectors.counting()));
     }
 
     /**

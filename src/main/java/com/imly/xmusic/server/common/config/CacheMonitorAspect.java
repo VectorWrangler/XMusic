@@ -15,8 +15,10 @@ public class CacheMonitorAspect {
     @Around("@annotation(cacheable)")
     public Object monitorCache(ProceedingJoinPoint joinPoint, Cacheable cacheable) throws Throwable {
         String methodName = joinPoint.getSignature().toShortString();
-        String cacheName = cacheable.value()[0];
-        Object key = joinPoint.getArgs()[0];
+        String cacheName = cacheable.value().length > 0 ? cacheable.value()[0] : "unknown";
+        String key = joinPoint.getArgs().length > 0
+                ? String.valueOf(joinPoint.getArgs()[0])
+                : String.join(",", cacheable.key());
 
         log.info("🔍 缓存调用检查 - 方法: {}, 缓存名: {}, 键: {}", methodName, cacheName, key);
 

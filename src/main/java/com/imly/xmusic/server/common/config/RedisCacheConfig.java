@@ -141,6 +141,9 @@ public class RedisCacheConfig {
         // 歌单歌曲列表 - 2小时
         configs.put("playlistSongs", buildConfig(Duration.ofHours(2)));
 
+        // 每日歌曲推荐 - 24小时（每天刷新一次）
+        configs.put("dailySongs", buildConfig(Duration.ofHours(24)));
+
         // 用户简单信息 - 10分钟
         configs.put("simpleUserInfo", buildConfig(Duration.ofMinutes(10)));
 

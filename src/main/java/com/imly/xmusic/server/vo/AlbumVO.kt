@@ -19,6 +19,9 @@ data class AlbumVO(
     @field:Schema(description = "艺人名称（逗号分隔）")
     var artists: String? = null,
 
+    @field:Schema(description = "歌曲数量")
+    var count: Long? = null,
+
     @field:Schema(description = "创建时间（毫秒时间戳）")
     var createTime: Long? = null
 )

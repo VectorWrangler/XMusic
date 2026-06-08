@@ -5,10 +5,8 @@ import com.imly.xmusic.server.service.HomeService
 import com.imly.xmusic.server.vo.HomeRecommendVO
 import com.imly.xmusic.server.vo.SongVO
 import io.swagger.v3.oas.annotations.Operation
-import io.swagger.v3.oas.annotations.Parameter
 import io.swagger.v3.oas.annotations.tags.Tag
 import org.springframework.web.bind.annotation.GetMapping
-import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RestController
 
 @RestController
@@ -24,10 +22,8 @@ class HomeController(
     }
 
     @GetMapping("/songs/daily")
-    @Operation(summary = "每日歌曲推荐", description = "随机获取高播放量歌曲作为每日推荐")
-    fun getDailySongs(
-        @Parameter(description = "返回数量，默认20") @RequestParam(defaultValue = "20") limit: Int
-    ): Result<List<SongVO>> {
-        return Result.success(homeService.getDailySongs(limit))
+    @Operation(summary = "每日歌曲推荐", description = "每日随机推荐 30 首歌曲，Redis 缓存 24 小时")
+    fun getDailySongs(): Result<List<SongVO>> {
+        return Result.success(homeService.getDailySongs())
     }
 }

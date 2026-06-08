@@ -19,10 +19,9 @@ public interface HomeService {
     HomeRecommendVO getHomeRecommend(Long userId);
 
     /**
-     * 获取每日歌曲推荐（高播放量歌曲随机选取）
+     * 获取每日歌曲推荐，30首（高播放量歌曲随机选取）
      *
-     * @param limit 返回数量
      * @return 歌曲VO列表
      */
-    List<SongVO> getDailySongs(int limit);
+    List<SongVO> getDailySongs();
 }
