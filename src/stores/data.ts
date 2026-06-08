@@ -89,6 +89,17 @@ export const useDataStore = defineStore(
     // 用户创建的歌单（菜单用）
     const userCreatedPlaylists = ref<CoverType[]>([])
 
+    // 歌单封面版本号（递增以强制刷新浏览器缓存）
+    const coverVersion = ref(0)
+    function bumpCoverVersion() {
+      coverVersion.value++
+    }
+    function getCoverUrl(url?: string) {
+      if (!url) return url
+      const sep = url.includes('?') ? '&' : '?'
+      return `${url}${sep}v=${coverVersion.value}`
+    }
+
     // getters
     const personalFMSong = computed(() => {
       return personalFM.value.list?.[personalFM.value.playIndex] || defaultMusicData
@@ -384,6 +395,7 @@ export const useDataStore = defineStore(
       userLikeData,
       likeSongsList,
       userCreatedPlaylists,
+      coverVersion,
       likeDataLoading,
       // getters
       personalFMSong,
@@ -400,6 +412,8 @@ export const useDataStore = defineStore(
       addCreatedPlaylist,
       removeCreatedPlaylist,
       clearUserData,
+      bumpCoverVersion,
+      getCoverUrl,
 
       setPersonalFMList,
       setDailySongsList,

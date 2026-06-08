@@ -23,3 +23,19 @@ export function fetchUserLikeDetail() {
     method: 'GET',
   })
 }
+
+/** 喜欢歌曲 */
+export function likeSong(songId: number) {
+  return request<void>({
+    url: `/like/${songId}`,
+    method: 'POST',
+  })
+}
+
+/** 取消喜欢歌曲 */
+export function unlikeSong(songId: number) {
+  return request<void>({
+    url: `/like/${songId}/cancel`,
+    method: 'POST',
+  })
+}
