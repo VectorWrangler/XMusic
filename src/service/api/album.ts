@@ -2,14 +2,12 @@ import request from '@/utils/request'
 import { CoverType } from '@/typings/main'
 
 /**
- * 获取专辑/歌单详情（含歌曲列表）
- * 后端歌单/专辑统一使用 PlaylistDetailVO，包含 tracks 字段
+ * 获取专辑详情（含歌曲列表）
  */
 export function fetchAlbumDetail(id: number) {
   return request<CoverType>({
-    url: '/playlist',
+    url: `/albums/${id}`,
     method: 'GET',
-    params: { id },
   })
 }
 

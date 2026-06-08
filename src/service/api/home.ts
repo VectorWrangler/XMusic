@@ -36,3 +36,13 @@ export function fetchHomeRecommend() {
     method: 'GET',
   })
 }
+
+/**
+ * 获取每日歌曲推荐（30 首，Redis 缓存 24h）
+ */
+export function fetchDailySongs() {
+  return request<import('@/typings/main').SongType[]>({
+    url: '/songs/daily',
+    method: 'GET',
+  })
+}

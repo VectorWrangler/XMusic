@@ -154,6 +154,13 @@ export const copyData = async (text: any, message?: string) => {
 }
 
 /**
+ * 延时工具
+ * @param ms 毫秒数
+ */
+export const sleep = (ms: number): Promise<void> =>
+  new Promise((resolve) => setTimeout(resolve, ms))
+
+/**
  * 洗牌数组（Fisher-Yates）
  */
 export const shuffleArray = <T>(arr: T[]): T[] => {

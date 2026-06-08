@@ -1,6 +1,6 @@
-import { defineStore } from 'pinia'
-import { SetupStoreId } from '@/enum'
-import { TimeFormat } from '@/composables/useTimeFormat'
+import {defineStore} from 'pinia'
+import {SetupStoreId} from '@/enum'
+import {TimeFormat} from '@/composables/useTimeFormat'
 
 export const useSettingStore = defineStore(
   SetupStoreId.Setting,
@@ -24,8 +24,6 @@ export const useSettingStore = defineStore(
     const showSongOperations = ref<boolean>(true)
     /** 封面显示配置 */
     const hiddenCovers = reactive<{
-      /** 为我推荐 */
-      home: boolean
       /** 歌单广场 */
       playlist: boolean
       /** 排行榜 */
@@ -49,7 +47,6 @@ export const useSettingStore = defineStore(
       /** 视频详情页 */
       videoDetail: boolean
     }>({
-      home: false,
       playlist: false,
       toplist: false,
       artist: false,
@@ -100,6 +97,20 @@ export const useSettingStore = defineStore(
     const autoHidePlayerMeta = ref<boolean>(true)
     /** AMLL歌词渲染混合模式 */
     const lyricsBlendMode = ref<'screen' | 'plus-lighter'>('screen')
+    /** 首页栏目顺序和显示配置 */
+    const homePageSections = ref<Array<{
+      key: "playlist" | "artist" | "video" | "album";
+      name: string;
+      visible: boolean;
+      order: number;
+    }>>(
+      [
+        {key: "playlist", name: "专属歌单", visible: true, order: 0},
+        {key: "artist", name: "歌手推荐", visible: true, order: 1},
+        {key: "video", name: "推荐 MV", visible: true, order: 2},
+        {key: "album", name: "新碟上架", visible: true, order: 3},
+      ]
+    )
 
     // getters
 
@@ -132,6 +143,7 @@ export const useSettingStore = defineStore(
       progressAdjustLyric,
       autoHidePlayerMeta,
       lyricsBlendMode,
+      homePageSections,
 
       // getters
     }

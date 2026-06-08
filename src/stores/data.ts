@@ -11,6 +11,8 @@ import {
   fetchUserLikeSongs,
 } from '@/service/api/like'
 import { fetchUserPlaylists } from '@/service/api/playlist'
+import { fetchDailySongs } from '@/service/api/home'
+import { formatSongsList } from '@/utils/format'
 
 const musicDB = localforage.createInstance({
   name: 'music-data',
@@ -140,6 +142,36 @@ export const useDataStore = defineStore(
     function setDailySongsList(list: SongType[], timestamp?: number) {
       dailySongsData.value.list = list
       dailySongsData.value.timestamp = timestamp ?? Date.now()
+    }
+
+    /** 检查每日推荐是否需要刷新（无缓存或跨天） */
+    function isDailyStale(): boolean {
+      if (!dailySongsData.value.timestamp || dailySongsData.value.list.length === 0) return true
+      const cached = new Date(dailySongsData.value.timestamp)
+      const now = new Date()
+      return cached.getFullYear() !== now.getFullYear()
+        || cached.getMonth() !== now.getMonth()
+        || cached.getDate() !== now.getDate()
+    }
+
+    /**
+     * 加载每日歌曲推荐到 store（跨天自动刷新）
+     */
+    async function loadDailySongsData() {
+      if (!isDailyStale()) return
+
+      try {
+        const { data, error } = await fetchDailySongs()
+        if (error || !data) {
+          console.warn('加载每日推荐失败:', error)
+          return
+        }
+        const list = formatSongsList(data as any[])
+        setDailySongsList(list)
+        console.log(`✅ 已加载每日推荐: ${list.length} 首歌曲`)
+      } catch (err) {
+        console.error('loadDailySongsData 失败:', err)
+      }
     }
 
     /**
@@ -371,6 +403,7 @@ export const useDataStore = defineStore(
 
       setPersonalFMList,
       setDailySongsList,
+      loadDailySongsData,
     }
   },
   {

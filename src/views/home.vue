@@ -127,6 +127,11 @@ const recLoading = ref(true)
 // 获取全部推荐
 const getAllRecData = async () => {
   try {
+    // 每日推荐歌曲（跨天自动刷新）
+    if (authStore.isLogin) {
+      dataStore.loadDailySongsData()
+    }
+
     // 歌单推荐
     if (authStore.isLogin) {
       try {
