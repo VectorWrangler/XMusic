@@ -7,6 +7,7 @@ import com.imly.xmusic.server.dto.admin.ArtistUpdateDTO;
 import com.imly.xmusic.server.entity.Artist;
 import com.imly.xmusic.server.common.result.PageResult;
 import com.imly.xmusic.server.vo.ArtistVO;
+import com.imly.xmusic.server.vo.SongVO;
 import com.imly.xmusic.server.vo.admin.ArtistAdminVO;
 
 import java.util.List;
@@ -63,4 +64,14 @@ public interface ArtistService extends IService<Artist> {
      * @return 艺人公开VO列表
      */
     List<ArtistVO> getTopArtists(int limit);
+
+    /**
+     * 获取单个艺人详情（公开）
+     */
+    ArtistVO getArtistDetail(Long id);
+
+    /**
+     * 获取艺人的歌曲列表
+     */
+    List<SongVO> getArtistSongs(Long artistId);
 }
