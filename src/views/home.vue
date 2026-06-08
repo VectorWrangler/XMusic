@@ -116,7 +116,7 @@ const formatArtistsList = (list: any[]): ArtistType[] => {
   if (!list || !Array.isArray(list)) return []
   return list.map((item: any) => ({
     ...item,
-    cover: item.cover || item.avatarUrl || '/images/artist.jpg?asset',
+    cover: item.cover || item.avatarUrl || '/img/artist.png?asset',
     musicSize: item.musicSize ?? 0,
   }))
 }

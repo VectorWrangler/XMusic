@@ -40,13 +40,13 @@ const router = useRouter();
           <div v-if="!hiddenCover" class="cover">
             <XImg
                 :src="item.coverSize?.m || item.cover"
-                default-src="/images/artist.jpg?asset"
+                default-src="/img/artist.png?asset"
                 class="cover-img"
             />
             <!-- 封面背板 -->
             <XImg
                 :src="item.coverSize?.m || item.cover"
-                default-src="/images/artist.jpg?asset"
+                default-src="/img/artist.png?asset"
                 class="cover-shadow"
             />
             <!-- 图标 -->

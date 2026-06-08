@@ -1,6 +1,7 @@
 import { NScrollbar } from 'naive-ui'
 import { showMessage } from '@/utils/appEvents'
 import { SongType } from '@/typings/main'
+import router from '@/router'
 
 const openedModals = new Set<string>()
 
@@ -118,7 +119,8 @@ export const openDescModal = (content: string, title: string = '歌单简介') =
  * @returns
  */
 export const openJumpArtist = async (data: SongType['artists'], id?: number) => {
-  showMessage('warning', '开发中')
+  if (!id) return
+  router.push({ name: 'artist', query: { id } })
 }
 
 /** 打开应用关闭确认弹窗 */
