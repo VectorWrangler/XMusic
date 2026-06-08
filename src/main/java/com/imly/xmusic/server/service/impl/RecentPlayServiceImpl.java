@@ -20,6 +20,9 @@ import com.imly.xmusic.server.vo.ProgressItemVO;
 import com.imly.xmusic.server.vo.SongVO;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
+import org.springframework.cache.annotation.Caching;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -49,6 +52,7 @@ public class RecentPlayServiceImpl extends ServiceImpl<UserRecentPlayMapper, Use
 
     @Override
     @Transactional
+    @CacheEvict(value = "recentPlay", allEntries = true)
     public String recordPlay(Long userId, RecordPlayDTO dto) {
         Song song = songMapper.selectById(dto.getSongId());
         if (song == null) {
@@ -78,6 +82,8 @@ public class RecentPlayServiceImpl extends ServiceImpl<UserRecentPlayMapper, Use
     }
 
     @Override
+    @Cacheable(value = "recentPlay", key = "#userId + '_' + #pageDTO.current + '_' + #pageDTO.size",
+            unless = "#result == null || #result.records.isEmpty()")
     public PageResult<SongVO> getRecentPlayList(Long userId, PageDTO pageDTO) {
         Page<UserRecentPlay> page = new Page<>(pageDTO.getCurrent(), pageDTO.getSize());
         page = userRecentPlayMapper.selectPage(page,
@@ -102,6 +108,7 @@ public class RecentPlayServiceImpl extends ServiceImpl<UserRecentPlayMapper, Use
 
     @Override
     @Transactional
+    @CacheEvict(value = "recentPlay", allEntries = true)
     public void removeSong(Long userId, Long songId) {
         int deleted = userRecentPlayMapper.delete(
                 new LambdaQueryWrapper<UserRecentPlay>()
@@ -118,6 +125,7 @@ public class RecentPlayServiceImpl extends ServiceImpl<UserRecentPlayMapper, Use
 
     @Override
     @Transactional
+    @CacheEvict(value = "recentPlay", allEntries = true)
     public Map<String, Integer> batchRemove(Long userId, BatchRemoveDTO dto) {
         int deleted = userRecentPlayMapper.delete(
                 new LambdaQueryWrapper<UserRecentPlay>()
@@ -135,6 +143,7 @@ public class RecentPlayServiceImpl extends ServiceImpl<UserRecentPlayMapper, Use
 
     @Override
     @Transactional
+    @CacheEvict(value = "recentPlay", allEntries = true)
     public Map<String, Integer> clearAll(Long userId) {
         int deleted = userRecentPlayMapper.delete(
                 new LambdaQueryWrapper<UserRecentPlay>()
