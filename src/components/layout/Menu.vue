@@ -50,6 +50,12 @@ const menuOptions = computed<MenuOption[] | MenuGroupOption[]>(() => {
       icon: () => <SvgIcon name="FolderMusic"/>,
     },
     {
+      key: 'chat',
+      link: 'chat',
+      label: 'AI 助手',
+      icon: () => <SvgIcon name="Message"/>,
+    },
+    {
       key: 'divider-2',
       type: 'divider',
     },

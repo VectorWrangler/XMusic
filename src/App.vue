@@ -1,10 +1,11 @@
 <script setup lang="ts">
 // 主内容
 import { useElementSize } from '@vueuse/core'
-import { useAuthStore, useDataStore, useSettingStore, useThemeStore, useUIStore } from '@/stores'
+import { useAuthStore, useDataStore, usePlayStore, useSettingStore, useThemeStore, useUIStore } from '@/stores'
 import Provider from '@/components/global/Provider.vue'
 import { useBlobURLManager } from '@/service/resource/BlobURLManager'
 import {useDesktopLyricEvents} from "@/composables/useDesktopLyricEvents";
+import ChatPanel from "@/components/chat/ChatPanel.vue";
 
 const authStore = useAuthStore()
 const uiStore = useUIStore()
@@ -12,6 +13,7 @@ const dataStore = useDataStore()
 const themeStore = useThemeStore()
 const settingStore = useSettingStore()
 const {initDesktopLyricEvents} = useDesktopLyricEvents()
+const playStore = usePlayStore()
 
 const blobURLManager = useBlobURLManager()
 
@@ -19,6 +21,12 @@ const contentRef = ref<HTMLElement | null>(null)
 
 // 主内容高度
 const { height: contentHeight } = useElementSize(contentRef)
+
+// 播放栏显示时，主内容区底部留出空间
+const mainContentStyle = computed(() => ({
+  '--layout-height': contentHeight.value,
+  bottom: (uiStore.showPlayBar && playStore.isHasPlayer) ? '80px' : '0',
+}))
 
 // 加载背景图
 const loadBackgroundImage = async () => {
@@ -122,7 +130,7 @@ onMounted(() => {
             ref="contentRef"
             id="main-content"
             :native-scrollbar="false"
-            :style="{ '--layout-height': contentHeight }"
+            :style="mainContentStyle"
             :content-style="{
               display: 'grid',
               gridTemplateRows: '1fr',
@@ -147,13 +155,15 @@ onMounted(() => {
                 </div>
               </Transition>
             </RouterView>
-            <n-back-top :right="40" :bottom="120">
+            <n-back-top :right="40" :bottom="uiStore.showPlayBar && playStore.isHasPlayer ? 200 : 120">
               <SvgIcon :size="22" name="Up" />
             </n-back-top>
           </n-layout>
         </n-layout>
       </n-layout>
       <PlayList />
+      <!--音乐助手聊天面板-->
+      <ChatPanel />
       <!--全局播放器-->
       <MainPlayer />
       <!--全屏播放页-->
