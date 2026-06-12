@@ -8,12 +8,3 @@
 
 # Reasonix
 .reasonix/
-
-# Root-level residuals (actual project files are in Tauri-PC/ and Backend/)
-node_modules/
-dist/
-api-docs.json
-src-tauri/
-src/
-public/
-windows/
