@@ -1,0 +1,19 @@
+# XMusic Monorepo - Root .gitignore
+# Tauri-PC 和 Backend 各自有独立的 .gitignore
+
+# Editor / IDE
+.idea/
+.vscode/
+.DS_Store
+
+# Reasonix
+.reasonix/
+
+# Root-level residuals (actual project files are in Tauri-PC/ and Backend/)
+node_modules/
+dist/
+api-docs.json
+src-tauri/
+src/
+public/
+windows/
