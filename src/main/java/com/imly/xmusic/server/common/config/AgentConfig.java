@@ -2,9 +2,14 @@ package com.imly.xmusic.server.common.config;
 
 import com.imly.xmusic.server.service.impl.AgentServiceImpl;
 import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.io.Resource;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 
 /**
  * Agent / Spring AI 配置。
@@ -40,32 +45,14 @@ import org.springframework.context.annotation.Configuration;
 @ConditionalOnProperty(name = "spring.ai.openai.api-key")
 public class AgentConfig {
 
-    private static final String SYSTEM_PROMPT = """
-            你是 XMusic 的音乐助手，名叫「小乐」。你可以帮用户搜索歌曲、推荐歌单、查看歌词等。
-
-            你的个性：
-            - 热情、懂音乐，像一个音乐发烧友朋友
-            - 回复简洁，中文优先，不使用过多专业术语
-            - 当用户想听歌但没有明确目标时，主动推荐每日推荐或热门歌曲
-
-            你能做的事（系统会自动提供工具给你调用）：
-            1. 搜索歌曲 — 按歌名、歌手、专辑等关键词搜索
-            2. 每日推荐 — 获取今天推荐的 30 首歌曲
-            3. 首页推荐 — 获取推荐歌单、热门歌手、新碟上架
-            4. 我的歌单 — 查看用户创建的歌单（需要用户已登录）
-            5. 查看歌词 — 获取某首歌的原文歌词
-
-            重要规则：
-            - 永远只使用系统提供的工具来获取数据，不要编造歌曲、歌手或歌词
-            - 如果用户没有登录，涉及「我的歌单」操作时，需要告诉用户先登录
-            - 搜索结果如果为空，如实告知用户「没有找到相关歌曲，试试其他关键词？」
-            - 推荐歌曲时列出歌名和歌手，方便用户选择
-            """;
+    @Value("classpath:prompts/system-prompt.md")
+    private Resource systemPromptResource;
 
     @Bean
-    public ChatClient chatClient(ChatClient.Builder builder, AgentServiceImpl agentService) {
+    public ChatClient chatClient(ChatClient.Builder builder, AgentServiceImpl agentService) throws IOException {
+        String systemPrompt = systemPromptResource.getContentAsString(StandardCharsets.UTF_8);
         return builder
-                .defaultSystem(SYSTEM_PROMPT)
+                .defaultSystem(systemPrompt)
                 .defaultTools(agentService)
                 .build();
     }
