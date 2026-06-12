@@ -37,6 +37,14 @@ export function fetchSearchSongs(params: SearchSongsParams) {
  * @param ids 歌曲 ID 数组
  * @returns 包含 songs 数组的对象
  */
+/** 根据 ID 获取单个歌曲详情 */
+export function fetchSongById(songId: number) {
+  return request<SongType>({
+    url: `/songs/${songId}`,
+    method: 'GET',
+  })
+}
+
 export async function fetchSongDetail(
   ids: number[],
 ): Promise<{ songs: SongType[] }> {
