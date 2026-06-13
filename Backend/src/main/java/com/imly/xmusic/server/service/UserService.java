@@ -93,6 +93,13 @@ public interface UserService extends IService<User> {
     PageResult<UserVO> queryUserPage(UserQueryDTO request);
 
     /**
+     * 更新用户信息（只更新非 null 字段）
+     * @param id 用户ID
+     * @param dto 更新数据
+     */
+    void updateUser(Long id, com.imly.xmusic.server.dto.admin.UserUpdateDTO dto);
+
+    /**
      * 物理删除用户
      * @param id 用户ID
      */

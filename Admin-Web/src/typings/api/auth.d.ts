@@ -6,15 +6,18 @@ declare namespace Api {
    */
   namespace Auth {
     interface LoginToken {
-      token: string;
+      accessToken: string;
       refreshToken: string;
+      expiresIn: number;
     }
 
     interface UserInfo {
-      userId: string;
+      userId: number;
       userName: string;
+      nickname: string;
       roles: string[];
-      buttons: string[];
+      avatarUrl: string;
+      lastLoginTime: string;
     }
   }
 }

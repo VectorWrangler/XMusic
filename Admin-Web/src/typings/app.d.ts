@@ -555,6 +555,41 @@ declare namespace App {
           };
           creativity: string;
         };
+        manage: {
+          user: {
+            title: string;
+            userName: string;
+            nickName: string;
+            userEmail: string;
+            userStatus: string;
+            userRole: string;
+            registerTime: string;
+            lastLoginTime: string;
+            addUser: string;
+            editUser: string;
+            form: {
+              userName: string;
+              nickName: string;
+              userEmail: string;
+              userRole: string;
+            };
+            status: {
+              normal: string;
+              disabled: string;
+              banned: string;
+              cancelled: string;
+            };
+            roles: {
+              user: string;
+              admin: string;
+            };
+          };
+          role: {
+            title: string;
+            roleName: string;
+            roleCode: string;
+          };
+        };
       };
       form: {
         required: string;

@@ -3,7 +3,6 @@ package com.imly.xmusic.server.service;
 import com.imly.xmusic.server.dto.LoginDTO;
 import com.imly.xmusic.server.dto.RefreshTokenDTO;
 import com.imly.xmusic.server.dto.RegisterByMailDTO;
-import com.imly.xmusic.server.dto.admin.AdminPWDLoginDTO;
 import com.imly.xmusic.server.vo.auth.LoginVO;
 import com.imly.xmusic.server.vo.auth.RefreshTokenVO;
 
@@ -21,7 +20,7 @@ public interface AuthService {
     /**
      * 管理员登录
      */
-    LoginVO adminLoginWithPWD(AdminPWDLoginDTO loginDTO);
+    LoginVO adminLoginWithPWD(LoginDTO loginDTO);
 
     /**
      * 刷新 Token

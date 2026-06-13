@@ -3,6 +3,7 @@ package com.imly.xmusic.server.controller.admin
 import com.imly.xmusic.server.common.result.PageResult
 import com.imly.xmusic.server.common.result.Result
 import com.imly.xmusic.server.dto.admin.UserQueryDTO
+import com.imly.xmusic.server.dto.admin.UserUpdateDTO
 import com.imly.xmusic.server.service.UserService
 import com.imly.xmusic.server.vo.admin.UserVO
 import io.swagger.v3.oas.annotations.Operation
@@ -29,6 +30,13 @@ class UserAdminController(
     @Operation(summary = "删除用户")
     fun deleteUser(@PathVariable id: Long): Result<Unit> {
         userService.deleteUser(id)
+        return Result.success(Unit)
+    }
+
+    @PatchMapping("/{id}")
+    @Operation(summary = "更新用户")
+    fun updateUser(@PathVariable id: Long, @Valid @RequestBody dto: UserUpdateDTO): Result<Unit> {
+        userService.updateUser(id, dto)
         return Result.success(Unit)
     }
 

@@ -225,7 +225,10 @@ const local: App.I18n.Schema = {
     404: '页面不存在',
     500: '服务器错误',
     'iframe-page': '外链页面',
-    home: '首页'
+    home: '首页',
+    manage: '系统管理',
+    manage_user: '用户管理',
+    manage_role: '角色管理'
   },
   page: {
     login: {
@@ -302,6 +305,41 @@ const local: App.I18n.Schema = {
         desc5: 'Soybean 刚才把工作台页面随便写了一些，凑合能看了！'
       },
       creativity: '创意'
+    },
+    manage: {
+      user: {
+        title: '用户管理',
+        userName: '用户名',
+        nickName: '昵称',
+        userEmail: '邮箱',
+        userStatus: '状态',
+        userRole: '角色',
+        registerTime: '注册时间',
+        lastLoginTime: '最后登录时间',
+        addUser: '新增用户',
+        editUser: '编辑用户',
+        form: {
+          userName: '请输入用户名',
+          nickName: '请输入昵称',
+          userEmail: '请输入邮箱',
+          userRole: '请选择角色'
+        },
+        status: {
+          normal: '正常',
+          disabled: '禁用',
+          banned: '封禁',
+          cancelled: '注销'
+        },
+        roles: {
+          user: '普通用户',
+          admin: '管理员'
+        }
+      },
+      role: {
+        title: '角色管理',
+        roleName: '角色名称',
+        roleCode: '角色编码'
+      }
     }
   },
   form: {

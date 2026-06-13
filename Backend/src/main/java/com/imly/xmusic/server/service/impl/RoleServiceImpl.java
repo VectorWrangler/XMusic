@@ -19,4 +19,9 @@ public class RoleServiceImpl extends ServiceImpl<RoleMapper,Role> implements Rol
     public List<RoleVO> getAllRoles() {
         return RoleVO.from(list());
     }
+
+    @Override
+    public void deleteRole(Long id) {
+        removeById(id);
+    }
 }

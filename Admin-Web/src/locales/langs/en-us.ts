@@ -229,7 +229,10 @@ const local: App.I18n.Schema = {
     404: 'Page Not Found',
     500: 'Server Error',
     'iframe-page': 'Iframe',
-    home: 'Home'
+    home: 'Home',
+    manage: 'System Management',
+    manage_user: 'User Management',
+    manage_role: 'Role Management'
   },
   page: {
     login: {
@@ -306,6 +309,41 @@ const local: App.I18n.Schema = {
         desc5: 'Soybean just wrote some of the workbench pages casually, and it was enough to see!'
       },
       creativity: 'Creativity'
+    },
+    manage: {
+      user: {
+        title: 'User Management',
+        userName: 'Username',
+        nickName: 'Nickname',
+        userEmail: 'Email',
+        userStatus: 'Status',
+        userRole: 'Role',
+        registerTime: 'Register Time',
+        lastLoginTime: 'Last Login Time',
+        addUser: 'Add User',
+        editUser: 'Edit User',
+        form: {
+          userName: 'Please enter username',
+          nickName: 'Please enter nickname',
+          userEmail: 'Please enter email',
+          userRole: 'Please select role'
+        },
+        status: {
+          normal: 'Normal',
+          disabled: 'Disabled',
+          banned: 'Banned',
+          cancelled: 'Cancelled'
+        },
+        roles: {
+          user: 'User',
+          admin: 'Admin'
+        }
+      },
+      role: {
+        title: 'Role Management',
+        roleName: 'Role Name',
+        roleCode: 'Role Code'
+      }
     }
   },
   form: {

@@ -15,4 +15,9 @@ public  interface RoleService extends IService<Role> {
      */
     List<RoleVO> getAllRoles();
 
+    /**
+     * 删除角色
+     */
+    void deleteRole(Long id);
+
 }

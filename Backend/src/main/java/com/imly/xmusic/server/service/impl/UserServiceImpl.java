@@ -258,4 +258,37 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
         }
         log.info("批量删除用户成功: {}", ids);
     }
+
+    @Override
+    @Transactional
+    public void updateUser(Long id, com.imly.xmusic.server.dto.admin.UserUpdateDTO dto) {
+        User user = getById(id);
+        if (user == null) {
+            throw new BusinessException(ErrorCode.USER_NOT_EXIST);
+        }
+
+        // 更新用户字段（只更新非 null）
+        if (dto.getUsername() != null) user.setUsername(dto.getUsername());
+        if (dto.getNickname() != null) user.setNickname(dto.getNickname());
+        if (dto.getEmail() != null) user.setEmail(dto.getEmail());
+        if (dto.getStatus() != null) {
+            user.setStatus(com.imly.xmusic.server.common.enums.user.UserStatus.fromCode(dto.getStatus()));
+        }
+        updateById(user);
+
+        // 更新角色（若传了 roleCodes）
+        if (dto.getRoleCodes() != null) {
+            List<Long> roleIds = new java.util.ArrayList<>();
+            for (String code : dto.getRoleCodes()) {
+                Role role = roleMapper.selectOne(
+                        new LambdaQueryWrapper<Role>().eq(Role::getCode, code));
+                if (role != null) {
+                    roleIds.add(role.getId());
+                }
+            }
+            assignRoles(id, roleIds);
+        }
+
+        log.info("更新用户成功: {}", id);
+    }
 }
