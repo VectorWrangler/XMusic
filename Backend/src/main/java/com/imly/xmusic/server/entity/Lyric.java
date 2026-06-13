@@ -33,10 +33,14 @@ public class Lyric implements Serializable {
     /** 歌词格式: lrc/yrc/txt */
     private LyricFormat format;
 
-    /** 原始格式歌词（带时间戳） */
+    /** 歌词文件 S3 Key */
+    private String lyricKey;
+
+    /** 原始格式歌词（带时间戳），从 S3 读取，不存入数据库 */
+    @TableField(exist = false)
     private String content;
 
-    /** 纯文本歌词（去掉时间戳，由后端维护） */
+    /** 纯文本歌词（用于全文搜索，存入数据库） */
     private String contentText;
 
     /**

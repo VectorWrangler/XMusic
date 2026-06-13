@@ -253,6 +253,11 @@ public class SongServiceImpl extends ServiceImpl<SongMapper, Song> implements So
             }
         }
 
+        // 更新歌词（S3文件Key + 纯文本）
+        if (dto.getLyricKey() != null || dto.getLyricText() != null) {
+            saveLyric(id, dto.getLyricKey(), dto.getLyricFormat(), dto.getLyricText());
+        }
+
         log.info("更新歌曲成功: id={}, name={}", song.getId(), song.getName());
         return toAdminSongVO(song);
     }
@@ -281,8 +286,39 @@ public class SongServiceImpl extends ServiceImpl<SongMapper, Song> implements So
             batchInsertSongArtists(song.getId(), dto.getArtistIds());
         }
 
+        // 保存歌词（S3文件Key + 纯文本）
+        if (StringUtils.isNotBlank(dto.getLyricKey())) {
+            saveLyric(song.getId(), dto.getLyricKey(), dto.getLyricFormat(), dto.getLyricText());
+        }
+
         log.info("创建歌曲成功: id={}, name={}", song.getId(), song.getName());
         return toAdminSongVO(song);
+    }
+
+    /**
+     * 保存歌词：S3文件Key存入 lyric_key，纯文本存入 content_text
+     * 已存在则更新，不存在则新增
+     */
+    private void saveLyric(Long songId, String lyricKey, String lyricFormat, String lyricText) {
+        LambdaQueryWrapper<Lyric> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(Lyric::getSongId, songId)
+               .eq(Lyric::getType, LyricType.ORIGINAL);
+        Lyric existing = lyricMapper.selectOne(wrapper);
+
+        if (existing != null) {
+            if (lyricKey != null) existing.setLyricKey(lyricKey);
+            if (lyricFormat != null) existing.setFormat(LyricFormat.fromCode(lyricFormat));
+            if (lyricText != null) existing.setContentText(lyricText);
+            lyricMapper.updateById(existing);
+        } else {
+            Lyric lyric = new Lyric();
+            lyric.setSongId(songId);
+            lyric.setType(LyricType.ORIGINAL);
+            lyric.setLyricKey(lyricKey);
+            lyric.setFormat(LyricFormat.fromCode(lyricFormat != null ? lyricFormat : "lrc"));
+            lyric.setContentText(lyricText);
+            lyricMapper.insert(lyric);
+        }
     }
 
     /**
@@ -472,14 +508,32 @@ public class SongServiceImpl extends ServiceImpl<SongMapper, Song> implements So
         LyricContentVO translated = null;
 
         for (Lyric lyric : lyrics) {
+            // 从 S3 读取歌词原始内容
+            String content = loadLyricContent(lyric);
+
             if (LyricType.ORIGINAL.equals(lyric.getType())) {
-                original = new LyricContentVO(lyric.getFormat(), lyric.getContent());
+                original = new LyricContentVO(lyric.getFormat(), content);
             } else if (LyricType.TRANSLATED.equals(lyric.getType())) {
-                translated = new LyricContentVO(lyric.getFormat(), lyric.getContent());
+                translated = new LyricContentVO(lyric.getFormat(), content);
             }
         }
 
         return new SongLyricVO(original, translated);
+    }
+
+    /**
+     * 从 S3 加载歌词原始内容（带时间戳的原始格式）
+     */
+    private String loadLyricContent(Lyric lyric) {
+        if (StringUtils.isNotBlank(lyric.getLyricKey())) {
+            try {
+                return s3Util.readFileContent(lyric.getLyricKey());
+            } catch (Exception e) {
+                log.warn("从S3读取歌词失败: lyricKey={}", lyric.getLyricKey(), e);
+            }
+        }
+        // 降级：返回数据库中的纯文本
+        return lyric.getContentText();
     }
 
     /**

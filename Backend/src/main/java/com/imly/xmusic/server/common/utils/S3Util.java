@@ -385,6 +385,25 @@ public class S3Util {
         return UUID.randomUUID() + extension;
     }
 
+    /**
+     * 读取文件内容为字符串（用于小文件如歌词）
+     * @param objectKey 对象key
+     * @return 文件内容字符串
+     */
+    public String readFileContent(String objectKey) {
+        try {
+            GetObjectRequest request = GetObjectRequest.builder()
+                    .bucket(bucketName)
+                    .key(objectKey)
+                    .build();
+            ResponseInputStream<GetObjectResponse> response = s3Client.getObject(request);
+            return new String(response.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            log.error("读取文件内容失败: {}", objectKey, e);
+            throw new RuntimeException("读取文件内容失败", e);
+        }
+    }
+
     private boolean isPublicDir(String objectKey) {
         if (objectKey == null || objectKey.isEmpty()) return false;
         return s3Properties.getPublicDirs().stream()
