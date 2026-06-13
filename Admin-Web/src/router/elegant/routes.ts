@@ -40,6 +40,17 @@ export const generatedRoutes: GeneratedRoute[] = [
     }
   },
   {
+    name: 'artist',
+    path: '/artist',
+    component: 'layout.base$view.artist',
+    meta: {
+      title: 'artist',
+      i18nKey: 'route.artist',
+      order: 3,
+      icon: 'ph:microphone-stage'
+    }
+  },
+  {
     name: 'home',
     path: '/home',
     component: 'layout.base$view.home',

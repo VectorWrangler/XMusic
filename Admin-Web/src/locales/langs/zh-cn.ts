@@ -227,6 +227,7 @@ const local: App.I18n.Schema = {
     'iframe-page': '外链页面',
     home: '首页',
     manage: '系统管理',
+    artist: '艺人管理',
     manage_user: '用户管理',
     manage_role: '角色管理'
   },
@@ -340,6 +341,14 @@ const local: App.I18n.Schema = {
         roleName: '角色名称',
         roleCode: '角色编码'
       }
+    },
+    artist: {
+      title: '艺人管理',
+      artistName: '艺人名称',
+      intro: '简介',
+      createTime: '创建时间',
+      addArtist: '新增艺人',
+      editArtist: '编辑艺人'
     }
   },
   form: {

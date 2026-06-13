@@ -590,6 +590,14 @@ declare namespace App {
             roleCode: string;
           };
         };
+        artist: {
+          title: string;
+          artistName: string;
+          intro: string;
+          createTime: string;
+          addArtist: string;
+          editArtist: string;
+        };
       };
       form: {
         required: string;

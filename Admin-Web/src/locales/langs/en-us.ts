@@ -231,6 +231,7 @@ const local: App.I18n.Schema = {
     'iframe-page': 'Iframe',
     home: 'Home',
     manage: 'System Management',
+    artist: 'Artist Management',
     manage_user: 'User Management',
     manage_role: 'Role Management'
   },
@@ -344,6 +345,14 @@ const local: App.I18n.Schema = {
         roleName: 'Role Name',
         roleCode: 'Role Code'
       }
+    },
+    artist: {
+      title: 'Artist Management',
+      artistName: 'Artist Name',
+      intro: 'Intro',
+      createTime: 'Create Time',
+      addArtist: 'Add Artist',
+      editArtist: 'Edit Artist'
     }
   },
   form: {
