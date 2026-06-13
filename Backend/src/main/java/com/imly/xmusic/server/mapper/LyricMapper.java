@@ -12,7 +12,7 @@ import java.util.List;
 public interface LyricMapper extends BaseMapper<Lyric> {
 
     @Select("""
-    SELECT type, format, content FROM lyric
+    SELECT type, format, lyric_key, content_text FROM lyric
     WHERE song_id = #{songId} AND type IN ('original', 'translated')
     """)
     List<Lyric> selectBySongId(@Param("songId") Long songId);
