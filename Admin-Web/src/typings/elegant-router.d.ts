@@ -20,9 +20,14 @@ declare module "@elegant-router/types" {
     "403": "/403";
     "404": "/404";
     "500": "/500";
+    "artist": "/artist";
     "home": "/home";
     "iframe-page": "/iframe-page/:url";
     "login": "/login/:module(pwd-login|code-login|register|reset-pwd|bind-wechat)?";
+    "manage": "/manage";
+    "manage_role": "/manage/role";
+    "manage_user": "/manage/user";
+    "song": "/song";
   };
 
   /**
@@ -57,9 +62,12 @@ declare module "@elegant-router/types" {
     | "403"
     | "404"
     | "500"
+    | "artist"
     | "home"
     | "iframe-page"
     | "login"
+    | "manage"
+    | "song"
   >;
 
   /**
@@ -81,7 +89,11 @@ declare module "@elegant-router/types" {
     | "500"
     | "iframe-page"
     | "login"
+    | "artist"
     | "home"
+    | "manage_role"
+    | "manage_user"
+    | "song"
   >;
 
   /**
