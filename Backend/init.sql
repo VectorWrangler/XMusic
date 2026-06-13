@@ -214,7 +214,6 @@ CREATE TABLE IF NOT EXISTS "lyric"
     "type"         VARCHAR(20) NOT NULL,      -- 'original' 原文, 'translated' 翻译
     "format"       VARCHAR(10) DEFAULT 'lrc', -- lrc, yrc, txt
     "lyric_key"    VARCHAR(255) NULL,          -- 歌词文件 S3 Key
-    "content"      TEXT        NULL,          -- 原始格式歌词（带时间戳），不再写入，改为从 S3 读取
     "content_text" TEXT        NULL,          -- 纯文本歌词（用于全文搜索，由后端维护）
     "content_fts"  TSVECTOR    NULL,          -- 纯文本歌词全文搜索向量（数据库自动维护）
     "create_time"  TIMESTAMP   DEFAULT CURRENT_TIMESTAMP,

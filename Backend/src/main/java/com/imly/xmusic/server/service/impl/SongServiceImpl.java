@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.imly.xmusic.server.common.enums.music.LyricFormat;
 import com.imly.xmusic.server.common.exception.BusinessException;
 import com.imly.xmusic.server.common.enums.ErrorCode;
 import com.imly.xmusic.server.common.enums.music.LyricType;
