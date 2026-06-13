@@ -11,3 +11,7 @@
 "*.md"     eol=lf
 "*.yaml"   eol=lf
 "*.yml"    eol=lf
+".env"     eol=lf
+".npmrc"   eol=lf
+".oxfmtrc.json" eol=lf
+".oxlintrc.json" eol=lf
