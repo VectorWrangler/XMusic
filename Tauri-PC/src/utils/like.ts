@@ -42,14 +42,14 @@ export const toLikeSong: DebouncedFunc<(song: SongType) => Promise<void>> = debo
           dataStore.bumpCoverVersion()
           dataStore.likeSongsList.detail = {
             ...detail,
-            cover: dataStore.getCoverUrl(detail.cover),
+            cover: dataStore.getCoverUrl(detail.cover) || '',
             coverSize: detail.coverSize
               ? {
                   ...detail.coverSize,
-                  s: dataStore.getCoverUrl(detail.coverSize.s),
-                  m: dataStore.getCoverUrl(detail.coverSize.m),
-                  l: dataStore.getCoverUrl(detail.coverSize.l),
-                  xl: dataStore.getCoverUrl(detail.coverSize.xl),
+                  s: dataStore.getCoverUrl(detail.coverSize.s) || '',
+                  m: dataStore.getCoverUrl(detail.coverSize.m) || '',
+                  l: dataStore.getCoverUrl(detail.coverSize.l) || '',
+                  xl: dataStore.getCoverUrl(detail.coverSize.xl) || '',
                 }
               : detail.coverSize,
           }

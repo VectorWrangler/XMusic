@@ -123,6 +123,8 @@ const mapSongs = (raw: LocalSongRaw[]): SongType[] =>
     duration: s.duration * 1000,
     size: s.size,
     path: s.path,
+    free: 0 as const,
+    mv: null,
   }))
 
 const doScan = async (dirs: string[]) => {
