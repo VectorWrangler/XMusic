@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import {LyricLine} from '@shared/lyrics'
 import {DesktopLyricAlign} from '@shared/lyric_window'
-import {getNowPlayingCurrentMs} from "@windows/shared/useNowPlayingSync";
+import {useLineTick} from "@windows/desktop_lyric/composables/useLineTick";
 
 const props = defineProps<{
   line: LyricLine
@@ -82,7 +82,6 @@ const setWordRef = (el: Element | { $el?: Element } | null, index: number): void
 }
 
 let resizeObs: ResizeObserver | null = null
-let rafId = 0
 let lastTransform = ''
 let lastWordProgress: string[] = []
 
@@ -91,9 +90,8 @@ const resetRenderCache = (): void => {
   lastWordProgress = [];
 };
 
-const renderFrame = (): void => {
-  const currentMs = getNowPlayingCurrentMs()
-
+/** per-frame 更新回调：由父组件的单 RAF 循环统一调度 */
+const update = (currentMs: number): void => {
   if (contentRef.value) {
     const transform = getScrollTransform(currentMs)
     if (transform !== lastTransform) {
@@ -112,8 +110,10 @@ const renderFrame = (): void => {
       }
     }
   }
-  rafId = requestAnimationFrame(renderFrame)
 }
+
+// 注册到父组件集中 RAF；无 provider 时自动降级为自身 RAF
+useLineTick(update)
 
 watch(
     () => props.fontSize,
@@ -136,14 +136,9 @@ onMounted(() => {
     resizeObs.observe(containerRef.value);
     containerRef.value.addEventListener("transitionend", onTransitionEnd);
   }
-  renderFrame();
 });
 
 onBeforeUnmount(() => {
-  if (rafId !== 0) {
-    cancelAnimationFrame(rafId);
-    rafId = 0;
-  }
   resizeObs?.disconnect();
   resizeObs = null;
   containerRef.value?.removeEventListener("transitionend", onTransitionEnd);

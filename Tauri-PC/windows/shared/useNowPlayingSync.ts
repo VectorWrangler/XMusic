@@ -73,15 +73,6 @@ export const useNowPlayingSync = (options: NowPlayingSyncOptions): NowPlayingSyn
     playing.value = snap.playing
     primaryIndex.value = -1
     resetAnchor(snap.position, snap.sendTimestamp)
-    // 日志
-    const firstLine = snap.lyric[0]?.words?.map((w) => w.word).join('') || ''
-    const lastLine =
-      snap.lyric[snap.lyric.length - 1]?.words?.map((w) => w.word).join('') || ''
-    console.log(
-      `[${logTag}] 收到快照: track=${snap.track?.name ?? '无'}, ` +
-        `lyric=${snap.lyric.length}行, ` +
-        `首行="${firstLine}", 尾行="${lastLine}"`,
-    )
   }
 
   const syncOnce = (): void => {

@@ -2,6 +2,7 @@
 import type {DesktopLyricSettings} from '@shared/lyric_window'
 import {DEFAULT_DESKTOP_LYRIC} from '@shared/lyric_window'
 import {useHoverState} from '@windows/desktop_lyric/composables/useHoverState'
+import {useLineTickProvider} from '@windows/desktop_lyric/composables/useLineTick'
 import {useNowPlayingSync} from '@windows/shared/useNowPlayingSync'
 import {pickPrimaryIndex} from '@windows/shared/utils/lyric_sync'
 import {getArtistsText} from '@windows/shared/utils/track-helper'
@@ -19,6 +20,9 @@ import {WebviewWindow} from "@tauri-apps/api/webviewWindow";
 import {emit} from "@tauri-apps/api/event";
 
 const config = reactive<DesktopLyricSettings>({...DEFAULT_DESKTOP_LYRIC})
+
+// 启动单 RAF 循环：子组件 LyricLine 通过 useLineTick 注册更新回调
+useLineTickProvider()
 
 const {track, lyric, playing, primaryIndex} = useNowPlayingSync({
   pickIndex: pickPrimaryIndex,
