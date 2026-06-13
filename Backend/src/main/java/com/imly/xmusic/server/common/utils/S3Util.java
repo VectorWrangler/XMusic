@@ -404,6 +404,23 @@ public class S3Util {
         }
     }
 
+    /**
+     * 列出指定前缀下的所有对象
+     */
+    public List<S3Object> listObjects(String prefix) {
+        try {
+            ListObjectsV2Request request = ListObjectsV2Request.builder()
+                    .bucket(bucketName)
+                    .prefix(prefix)
+                    .build();
+            ListObjectsV2Response response = s3Client.listObjectsV2(request);
+            return response.contents();
+        } catch (S3Exception e) {
+            log.error("列出对象失败: prefix={}", prefix, e);
+            return List.of();
+        }
+    }
+
     private boolean isPublicDir(String objectKey) {
         if (objectKey == null || objectKey.isEmpty()) return false;
         return s3Properties.getPublicDirs().stream()

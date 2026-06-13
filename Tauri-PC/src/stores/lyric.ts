@@ -4,6 +4,7 @@ import { fetchLyric } from '@/service/api/song'
 import type { SongLyric } from '@/typings/main'
 import { LyricLine, parseLrc, parseYrc } from '@applemusic-like-lyrics/lyric'
 import { SetupStoreId } from '@/enum'
+import { alignLyricLines, alignLyrics } from '@/utils/lyricParser'
 
 interface CacheItem {
   lyric: SongLyric
@@ -85,7 +86,18 @@ export const useLyricStore = defineStore(SetupStoreId.Lyrics, () => {
 
         const { original, translated } = response.data
 
-        // 解析原文歌词
+        // ── 歌词解析与翻译合并（两轮对齐）─────────────────────────────
+        //
+        // 后端可能返回两种格式：
+        //   A. 原文和译文交错在 original.content 中（同本地 LRC）
+        //   B. 原文在 original.content，译文在 translated.content（独立字段）
+        //   C. 两者都有（交错 + 独立翻译互补）
+        //
+        // 处理流程：
+        //   第 1 轮：alignLyricLines 合并 original 内部的交错译文
+        //   第 2 轮：alignLyrics     补充合并 translated 字段的独立译文
+        //   两轮幂等，不会互相覆盖已填充的 translatedLyric ─────────────
+
         let lrcData: LyricLine[] = []
         let yrcData: LyricLine[] = []
 
@@ -94,17 +106,16 @@ export const useLyricStore = defineStore(SetupStoreId.Lyrics, () => {
             yrcData = parseLyricContent(original.content, 'yrc')
             lrcData = yrcData
           } else {
+            // 第 1 轮：合并原文内部的交错译文（相同时间戳 → translatedLyric）
             lrcData = parseLyricContent(original.content, 'lrc')
+            lrcData = alignLyricLines(lrcData, { maxTimeDiff: 1 })
           }
         }
 
-        // 合并翻译歌词
+        // 第 2 轮：补充合并独立翻译字段（300ms 容差双指针对齐）
         if (translated?.content && lrcData.length > 0) {
           const translatedLines = parseLyricContent(translated.content, 'lrc')
-          for (let i = 0; i < Math.min(lrcData.length, translatedLines.length); i++) {
-            lrcData[i].translatedLyric =
-              translatedLines[i].words?.map((w) => w.word).join('') || ''
-          }
+          lrcData = alignLyrics(lrcData, translatedLines, 'translatedLyric')
         }
 
         const lyric: SongLyric = {
@@ -133,6 +144,9 @@ export const useLyricStore = defineStore(SetupStoreId.Lyrics, () => {
       return
     }
 
+    // 立即清除旧歌词，防止并发读取（如 pushFull）获取到上一首歌的歌词
+    currentLyric.value = { lrcData: [], yrcData: [], currentIndex: -1 }
+    lyricIndex.value = -1
     loading.value = true
     error.value = null
 
@@ -151,7 +165,12 @@ export const useLyricStore = defineStore(SetupStoreId.Lyrics, () => {
 
   /**
    * 从原始 LRC 文本加载本地歌曲歌词
-   * 两行时间相同时，第一行为原文，第二行为译文
+   *
+   * 本地 LRC 文件内原文和译文交错排列，通过相同时间戳关联：
+   *   [00:10.00] 原文行
+   *   [00:10.00] 译文行
+   *
+   * 使用 alignLyricLines 单数组合并：group[0]=原文，group[1]=译文，group[2]=音译
    */
   const setLocalLyric = (rawLrc: string) => {
     if (!rawLrc) {
@@ -160,36 +179,9 @@ export const useLyricStore = defineStore(SetupStoreId.Lyrics, () => {
     }
     try {
       const rawLines = parseLrc(rawLrc)
-      const merged: LyricLine[] = []
-
-      for (let i = 0; i < rawLines.length; i++) {
-        const curr = rawLines[i]
-        const next = rawLines[i + 1]
-
-        if (
-          next &&
-          Math.abs(curr.startTime - next.startTime) < 0.001 &&
-          !curr.translatedLyric
-        ) {
-          // 相同时间戳：当前行原文 + 下一行译文
-          const translatedText = next.words.map((w) => w.word).join('')
-          const afterNext = rawLines[i + 2]
-          merged.push({
-            ...curr,
-            translatedLyric: translatedText,
-            endTime: afterNext?.startTime ?? (curr.startTime + 5),
-          })
-          i++ // 跳过译文行
-        } else {
-          merged.push({
-            ...curr,
-            endTime: next?.startTime ?? (curr.startTime + 5),
-          })
-        }
-      }
-
+      const aligned = alignLyricLines(rawLines, { maxTimeDiff: 1 })
       currentLyric.value = {
-        lrcData: merged.filter((l) => l.words.length > 0),
+        lrcData: aligned.filter((l) => l.words.length > 0),
         yrcData: [],
         currentIndex: -1,
       }

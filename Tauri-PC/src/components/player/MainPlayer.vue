@@ -5,6 +5,7 @@ import {
   useStatusStore,
   useUIStore,
   useDataStore,
+  useLyricStore,
 } from '@/stores'
 import { coverLoaded } from '@/utils/helper'
 import { openChangeRate } from '@/utils/modal'
@@ -20,6 +21,7 @@ const dataStore = useDataStore()
 const playStore = usePlayStore()
 const statusStore = useStatusStore()
 const settingStore = useSettingStore()
+const lyricStore = useLyricStore()
 
 const { togglePlay, prev, next } = useAudioManager()
 
@@ -60,6 +62,8 @@ if (inTauri) {
     () => playStore.playStatus,
     (playing) => {
       if (playing) {
+        // 播放开始时推送全量状态，确保桌面歌词窗口拿到最新数据
+        sync!.pushFull()
         sync!.start()
       } else {
         sync!.pushPosition()
@@ -84,6 +88,16 @@ if (inTauri) {
     () => statusStore.showDesktopLyricWindow,
     (show) => {
       if (show && playStore.playSong.id !== 0) {
+        sync!.pushFull()
+      }
+    },
+  )
+
+  // 歌词异步加载完成后推送全量数据，确保桌面歌词窗口收到正确的歌词
+  watch(
+    () => lyricStore.loading,
+    (loading, wasLoading) => {
+      if (!loading && wasLoading && playStore.playSong.id !== 0) {
         sync!.pushFull()
       }
     },

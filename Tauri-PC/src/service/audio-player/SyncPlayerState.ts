@@ -5,6 +5,7 @@ export const useSyncPlayerState = () => {
   let rafId: number | null = null
   let syncFrameCounter = 0
   let unwatchLyric: (() => void) | null = null
+  let pushFullInProgress = false
   const SYNC_EVERY_N_FRAMES = 12
 
   const playStore = usePlayStore()
@@ -17,6 +18,11 @@ export const useSyncPlayerState = () => {
 
   const pushFull = async (): Promise<void> => {
     if (!inTauri) return
+    // 未播放时不推送全量状态，避免启动时5次无效IPC调用
+    if (!playStore.playStatus) return
+    // 防止并发调用堆积（多个 watch 同时触发）
+    if (pushFullInProgress) return
+    pushFullInProgress = true
     try {
       const invoke = await getInvoke()
       const track = playStore.playSong
@@ -59,6 +65,8 @@ export const useSyncPlayerState = () => {
       })
     } catch (error) {
       console.error('[SyncPlayerState] pushFull 失败:', error)
+    } finally {
+      pushFullInProgress = false
     }
   }
 
