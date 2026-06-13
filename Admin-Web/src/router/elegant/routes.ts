@@ -120,5 +120,16 @@ export const generatedRoutes: GeneratedRoute[] = [
         }
       }
     ]
+  },
+  {
+    name: 'song',
+    path: '/song',
+    component: 'layout.base$view.song',
+    meta: {
+      title: 'song',
+      i18nKey: 'route.song',
+      order: 4,
+      icon: 'meteor-icons:list-music'
+    }
   }
 ];

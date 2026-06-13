@@ -231,6 +231,7 @@ const local: App.I18n.Schema = {
     'iframe-page': 'Iframe',
     home: 'Home',
     manage: 'System Management',
+    song: 'Song Management',
     artist: 'Artist Management',
     manage_user: 'User Management',
     manage_role: 'Role Management'
@@ -353,6 +354,36 @@ const local: App.I18n.Schema = {
       createTime: 'Create Time',
       addArtist: 'Add Artist',
       editArtist: 'Edit Artist'
+    },
+    song: {
+      title: 'Song Management',
+      songName: 'Song Name',
+      artistName: 'Artist',
+      albumName: 'Album',
+      audioFile: 'Audio File',
+      lyricFile: 'Lyric File',
+      lyricText: 'Lyric Content',
+      duration: 'Duration',
+      fileSize: 'Size',
+      playCount: 'Plays',
+      createTime: 'Create Time',
+      mv: 'MV',
+      keyword: 'Keyword',
+      preview: 'Preview',
+      addSong: 'Add Song',
+      editSong: 'Edit Song',
+      uploaded: 'Uploaded',
+      lyricUploaded: 'Lyric Uploaded',
+      uploading: 'Uploading...',
+      browserNoSupport: 'Your browser does not support audio',
+      form: {
+        songName: 'Enter song name',
+        searchArtists: 'Search artists',
+        searchAlbums: 'Search albums',
+        selectAudio: 'Select audio file',
+        selectLyric: 'Select lyric file',
+        mvId: 'MV ID'
+      }
     }
   },
   form: {

@@ -598,6 +598,36 @@ declare namespace App {
           addArtist: string;
           editArtist: string;
         };
+        song: {
+          title: string;
+          songName: string;
+          artistName: string;
+          albumName: string;
+          audioFile: string;
+          lyricFile: string;
+          lyricText: string;
+          duration: string;
+          fileSize: string;
+          playCount: string;
+          createTime: string;
+          mv: string;
+          keyword: string;
+          preview: string;
+          addSong: string;
+          editSong: string;
+          uploaded: string;
+          lyricUploaded: string;
+          uploading: string;
+          browserNoSupport: string;
+          form: {
+            songName: string;
+            searchArtists: string;
+            searchAlbums: string;
+            selectAudio: string;
+            selectLyric: string;
+            mvId: string;
+          };
+        };
       };
       form: {
         required: string;

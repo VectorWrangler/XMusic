@@ -227,6 +227,7 @@ const local: App.I18n.Schema = {
     'iframe-page': '外链页面',
     home: '首页',
     manage: '系统管理',
+    song: '歌曲管理',
     artist: '艺人管理',
     manage_user: '用户管理',
     manage_role: '角色管理'
@@ -349,6 +350,36 @@ const local: App.I18n.Schema = {
       createTime: '创建时间',
       addArtist: '新增艺人',
       editArtist: '编辑艺人'
+    },
+    song: {
+      title: '歌曲管理',
+      songName: '歌曲名称',
+      artistName: '艺人',
+      albumName: '专辑',
+      audioFile: '音频文件',
+      lyricFile: '歌词文件',
+      lyricText: '歌词内容',
+      duration: '时长',
+      fileSize: '大小',
+      playCount: '播放量',
+      createTime: '创建时间',
+      mv: '关联MV',
+      keyword: '关键词',
+      preview: '试听预览',
+      addSong: '新增歌曲',
+      editSong: '编辑歌曲',
+      uploaded: '已上传',
+      lyricUploaded: '歌词已上传',
+      uploading: '上传中...',
+      browserNoSupport: '您的浏览器不支持音频播放',
+      form: {
+        songName: '请输入歌曲名称',
+        searchArtists: '搜索艺人',
+        searchAlbums: '搜索专辑',
+        selectAudio: '选择音频文件上传',
+        selectLyric: '选择歌词文件上传',
+        mvId: 'MV ID'
+      }
     }
   },
   form: {
