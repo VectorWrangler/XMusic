@@ -114,14 +114,19 @@ const handlePwdLogin = async () => {
   try {
     const valid = await pwdLoginFormRef.value.validate()
     if (valid) {
-      await authStore.login(pwdLoginModel.identifier, pwdLoginModel.password, '')
-      showLoadingBar('finish')
-      emit('login-success')
+      const success = await authStore.login(pwdLoginModel.identifier, pwdLoginModel.password, '')
+      if (success) {
+        emit('login-success')
+      } else {
+        showLoadingBar('error')
+        showMessage('error', '登录失败，请检查账号和密码')
+      }
     } else {
       showLoadingBar('error')
     }
   } catch (error) {
     showLoadingBar('error')
+    showMessage('error', '登录异常，请稍后重试')
   } finally {
     pwdLoginLoading.value = false
   }
@@ -138,14 +143,19 @@ const handleCodeLogin = async () => {
     const valid = await codeLoginFormRef.value.validate()
     if (valid) {
       const code = codeLoginModel.code.join('')
-      await authStore.login(codeLoginModel.identifier, '', code)
-      showLoadingBar('finish')
-      emit('login-success')
+      const success = await authStore.login(codeLoginModel.identifier, '', code)
+      if (success) {
+        emit('login-success')
+      } else {
+        showLoadingBar('error')
+        showMessage('error', '登录失败，请检查验证码是否正确')
+      }
     } else {
       showLoadingBar('error')
     }
   } catch (error) {
     showLoadingBar('error')
+    showMessage('error', '登录异常，请稍后重试')
   } finally {
     codeLoginLoading.value = false
   }
