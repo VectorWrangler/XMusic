@@ -1,0 +1,33 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+src-tauri/target/
+
+# IDE
+.idea/
+.vscode/
+*.iml
+
+# Git
+.git/
+.gitattributes
+.gitignore
+
+# Docs
+*.md
+
+# Env files
+.env
+.env.*
+
+# Logs
+*.log
+
+# Docker
+Dockerfile
+.dockerignore
+
+# Tauri native (won't work in container)
+src-tauri/

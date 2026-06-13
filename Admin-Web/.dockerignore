@@ -1,0 +1,35 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+
+# IDE
+.idea/
+.vscode/
+*.iml
+
+# Git
+.git/
+.gitattributes
+.gitignore
+
+# Docs
+*.md
+!CLAUDE.md
+
+# Env files (保留 .env 和 .env.prod，Vite 构建需要)
+.env.local
+.env.*.local
+
+# Logs
+*.log
+
+# Docker
+Dockerfile
+.dockerignore
+
+# Test
+__tests__/
+*.test.ts
+*.spec.ts

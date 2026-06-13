@@ -1,0 +1,40 @@
+# ============================================
+# Root .dockerignore — 用于 Backend Docker 构建上下文
+# Backend/Dockerfile 从项目根目录构建（需要父 POM）
+# ============================================
+
+# Git
+.git/
+
+# IDE
+.idea/
+.vscode/
+*.iml
+
+# Node (Admin-Web / Tauri-PC)
+Admin-Web/node_modules/
+Admin-Web/dist/
+Tauri-PC/node_modules/
+Tauri-PC/dist/
+Tauri-PC/src-tauri/target/
+
+# Backend build output
+Backend/target/
+
+# Docker files
+.dockerignore
+docker-compose.yml
+.env.docker
+**/Dockerfile
+
+# Docs
+*.md
+!CLAUDE.md
+docs/
+
+# Logs
+*.log
+
+# OS
+.DS_Store
+Thumbs.db

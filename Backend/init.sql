@@ -632,3 +632,27 @@ CREATE TRIGGER trigger_update_user_recent_play
     AFTER INSERT ON playback_history
     FOR EACH ROW
     EXECUTE FUNCTION update_user_recent_play();
+
+
+-- ==================== 初始数据 ====================
+
+-- 角色
+INSERT INTO "role" ("id", "code", "name", "create_time", "update_time")
+VALUES (1, 'user', '普通用户', NOW(), NOW()),
+       (2, 'admin', '管理员', NOW(), NOW())
+ON CONFLICT DO NOTHING;
+
+-- 管理员账户（密码: admin123，BCrypt 加密）
+INSERT INTO "user" ("id", "username", "password", "nickname", "avatar_url", "status", "email", "qq_openid", "login_type", "register_time", "update_time", "last_login_time")
+VALUES (1, 'admin', '$2a$10$1Jhh4m7BjlD3unv5QsakoexiTDNdQBBl5.o.zTSA.2fHLKwQ.oeK6', '系统管理员', 'avatar/admin.jpg', 'normal', 'admin@xmusic.com', NULL, 'system', '2026-04-18 14:06:12.936135', '2026-04-18 14:06:12.936135', '2026-04-18 14:06:12.936135')
+ON CONFLICT DO NOTHING;
+
+-- 管理员角色关联
+INSERT INTO "user_role" ("id", "user_id", "role_id", "create_time")
+VALUES (1, 1, 2, NOW())
+ON CONFLICT DO NOTHING;
+
+-- 管理员信息扩展
+INSERT INTO "user_profile" ("id", "user_id", "birthday", "school", "province", "city", "district", "signature", "gender", "phone", "hobby", "create_time", "update_time")
+VALUES (1, 1, NULL, NULL, NULL, NULL, NULL, '系统管理员', 0, NULL, NULL, NOW(), NOW())
+ON CONFLICT DO NOTHING;

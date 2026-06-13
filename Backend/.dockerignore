@@ -1,0 +1,25 @@
+# Maven
+target/
+.mvn/wrapper/maven-wrapper.jar
+
+# IDE
+.idea/
+.vscode/
+*.iml
+
+# Git
+.git/
+.gitattributes
+.gitignore
+
+# Docs
+docs/
+*.md
+!CLAUDE.md
+
+# Logs
+*.log
+
+# Docker
+Dockerfile
+.dockerignore

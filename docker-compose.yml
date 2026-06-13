@@ -1,0 +1,145 @@
+# ============================================
+# XMusic — Docker Compose 全栈编排
+# ============================================
+# 启动:  docker compose --env-file .env.docker up -d
+# 停止:  docker compose down
+# 重建:  docker compose up -d --build
+# ============================================
+
+name: xmusic
+
+services:
+  # ==================== PostgreSQL 17 + pgvector ====================
+  postgres:
+    image: pgvector/pgvector:pg17
+    container_name: xmusic-postgres
+    restart: always
+    ports:
+      - "${POSTGRES_HOST_PORT:-5532}:5432"
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-xmusic}
+      POSTGRES_USER: ${POSTGRES_USER:-xmusic_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-xmusic123}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./Backend/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-xmusic_user} -d ${POSTGRES_DB:-xmusic}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    networks:
+      - xmusic-net
+
+  # ==================== Redis 7.2 ====================
+  redis:
+    image: redis:7.2-alpine
+    container_name: xmusic-redis
+    restart: always
+    ports:
+      - "${REDIS_HOST_PORT:-6379}:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks:
+      - xmusic-net
+
+  # ==================== RustFS (S3 兼容对象存储) ====================
+  rustfs:
+    image: rustfs/rustfs:latest
+    container_name: xmusic-rustfs
+    restart: unless-stopped
+    ports:
+      - "${RUSTFS_API_PORT:-9000}:9000"
+      - "${RUSTFS_CONSOLE_PORT:-9001}:9001"
+    environment:
+      RUSTFS_ACCESS_KEY: ${RUSTFS_ACCESS_KEY:-admin}
+      RUSTFS_SECRET_KEY: ${RUSTFS_SECRET_KEY:-123456}
+      RUSTFS_CORS_ALLOWED_ORIGINS: "*"
+      RUSTFS_CONSOLE_CORS_ALLOWED_ORIGINS: "*"
+      RUSTFS_VOLUMES: /data
+      RUSTFS_OBS_LOGGER_LEVEL: warn
+      RUSTFS_OBS_LOG_DIRECTORY: /logs
+      RUSTFS_OBS_ENVIRONMENT: production
+    volumes:
+      - rustfs_data:/data
+    # RustFS 是精简镜像，不含 curl；backend 启动后 S3Util 会自行重试连接
+    networks:
+      - xmusic-net
+
+  # ==================== Backend (Spring Boot) ====================
+  backend:
+    build:
+      context: .
+      dockerfile: Backend/Dockerfile
+    container_name: xmusic-backend
+    restart: always
+    ports:
+      - "${BACKEND_PORT:-8080}:8080"
+    environment:
+      # Spring profile
+      SPRING_PROFILES_ACTIVE: docker
+      # PostgreSQL
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_NAME: ${POSTGRES_DB:-xmusic}
+      DB_USERNAME: ${POSTGRES_USER:-xmusic_user}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:-xmusic123}
+      # Redis
+      REDIS_HOST: redis
+      REDIS_PORT: "6379"
+      REDIS_PASSWORD: ""
+      # JWT
+      JWT_SECRET: ${JWT_SECRET}
+      # S3 / RustFS
+      S3_ENDPOINT: http://rustfs:9000
+      S3_REGION: ${S3_REGION:-us-east-1}
+      S3_ACCESS_KEY: ${RUSTFS_ACCESS_KEY:-xmusic}
+      S3_SECRET_KEY: ${RUSTFS_SECRET_KEY:-xmusic_123}
+      S3_BUCKET: ${S3_BUCKET:-xmusic}
+      # Spring AI
+      OPENAI_API_KEY: ${OPENAI_API_KEY}
+      OPENAI_BASE_URL: ${OPENAI_BASE_URL:-https://api.deepseek.com}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rustfs:
+        condition: service_started
+    networks:
+      - xmusic-net
+
+  # ==================== Admin-Web (Vue3 管理后台) ====================
+  admin-web:
+    build:
+      context: ./Admin-Web
+      dockerfile: Dockerfile
+    container_name: xmusic-admin-web
+    restart: always
+    ports:
+      - "${ADMIN_WEB_PORT:-9527}:80"
+    depends_on:
+      - backend
+    networks:
+      - xmusic-net
+
+# ==================== 持久化卷 ====================
+volumes:
+  postgres_data:
+    name: xmusic-postgres
+  redis_data:
+    name: xmusic-redis
+  rustfs_data:
+    name: xmusic-rustfs
+
+# ==================== 网络 ====================
+networks:
+  xmusic-net:
+    name: xmusic-net
+    driver: bridge

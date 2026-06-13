@@ -200,6 +200,64 @@ pnpm dev
 
 管理后台默认运行在 `http://localhost:9527`。
 
+### 5. 使用 Docker Compose（一键启动全部服务）
+
+如果已安装 Docker，可以用 Compose 一键启动 PostgreSQL、Redis、RustFS（S3）、Backend 和 Admin-Web，无需手动安装数据库和对象存储。
+
+```bash
+# 1. 启动全部服务（首次会构建 Backend 和 Admin-Web 镜像，耗时较长）
+docker compose --env-file .env.docker up -d --build
+
+# 2. 查看各服务状态
+docker compose ps
+
+# 3. 查看 Backend 日志（等待启动完成）
+docker compose logs -f backend
+```
+
+启动后各服务访问地址：
+
+| 服务 | 地址 | 说明 |
+| --- | --- | --- |
+| Backend API | `http://localhost:8080` | REST API + Swagger (`/swagger-ui`) |
+| Admin-Web | `http://localhost:9527` | 管理后台（Nginx 静态托管） |
+| PostgreSQL | `localhost:5532` | 数据库（已自动执行 `init.sql` 建表） |
+| Redis | `localhost:6379` | 缓存 |
+| RustFS API | `http://localhost:9000` | S3 兼容对象存储 |
+| RustFS Console | `http://localhost:9001` | RustFS 管理控制台 |
+
+**首次启动后需要配置 RustFS**：进入控制台 `http://localhost:9001`，用管理员账号（`admin` / `123456`）登录，创建一对 Access Key（`xmusic` / `xmusic_123`），然后更新 `.env.docker` 中的 `S3_ACCESS_KEY` 和 `S3_SECRET_KEY` 并重启 Backend：
+
+```bash
+docker compose --env-file .env.docker up -d --build backend
+```
+
+**常用命令**：
+
+```bash
+# 仅重建 Backend（代码改动后）
+docker compose --env-file .env.docker up -d --build backend
+
+# 仅重建 Admin-Web
+docker compose --env-file .env.docker up -d --build admin-web
+
+# 停止全部服务
+docker compose down
+
+# 停止并清除所有数据（数据库、缓存、文件）
+docker compose down -v
+```
+
+**Tauri-PC 桌面客户端**不在 Compose 中运行（Tauri 原生层需要系统 WebView 和 Rust 编译），仍在宿主机启动：
+
+```bash
+cd Tauri-PC
+pnpm install
+pnpm dev
+```
+
+Tauri-PC 的 Vite dev server 已配置 `/api` 代理到 `http://localhost:8080`，可直接连接 Compose 中的 Backend。
+
 ---
 
 ## 子项目详情
