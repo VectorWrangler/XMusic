@@ -228,10 +228,7 @@ COMMENT ON COLUMN "lyric"."id" IS '歌词ID（主键）';
 COMMENT ON COLUMN "lyric"."song_id" IS '歌曲ID';
 COMMENT ON COLUMN "lyric"."type" IS '歌词类型: original(原文)/translated(翻译)';
 COMMENT ON COLUMN "lyric"."format" IS '歌词格式: lrc/yrc/txt';
-COMMENT ON COLUMN "lyric"."content" IS '原始格式歌词（带时间戳）';
 COMMENT ON COLUMN "lyric"."content_text" IS '纯文本歌词（去掉时间戳，由后端维护）';
-COMMENT ON COLUMN "lyric"."file_key" IS '歌词文件对象存储Key';
-COMMENT ON COLUMN "lyric"."is_current" IS '是否为当前使用的版本';
 COMMENT ON COLUMN "lyric"."content_fts" IS '纯文本歌词全文搜索向量（数据库自动维护）';
 COMMENT ON COLUMN "lyric"."create_time" IS '创建时间';
 COMMENT ON COLUMN "lyric"."update_time" IS '更新时间';
@@ -239,7 +236,6 @@ COMMENT ON COLUMN "lyric"."update_time" IS '更新时间';
 -- 创建索引
 CREATE INDEX "idx_lyric_song_id" ON "lyric" ("song_id");
 CREATE INDEX "idx_lyric_type" ON "lyric" ("type");
-CREATE INDEX "idx_lyric_is_current" ON "lyric" ("is_current");
 CREATE INDEX "idx_lyric_content_fts" ON "lyric" USING GIN ("content_fts");
 
 -- 6. 歌曲-艺人关联表（多对多）
