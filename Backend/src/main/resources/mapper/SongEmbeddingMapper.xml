@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.imly.xmusic.server.mapper.SongEmbeddingMapper">
+
+    <!--
+        余弦距离相似度查询（pgvector <=> 操作符）
+        <=> 返回余弦距离（0=完全相同，2=完全相反），值越小越相似
+    -->
+    <select id="findSimilarSongIds" resultType="java.lang.Long">
+        SELECT se2.song_id
+        FROM song_embedding se
+        JOIN song_embedding se2 ON se2.song_id != se.song_id
+        WHERE se.song_id = #{songId}
+        ORDER BY se.embedding &lt;=&gt; se2.embedding
+        LIMIT #{limit}
+    </select>
+
+</mapper>

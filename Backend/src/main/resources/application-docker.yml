@@ -79,3 +79,7 @@ logging:
   level:
     com.imly.xmusic: DEBUG
     org.springframework.security: DEBUG
+
+# ---------- Embedding 微服务 ----------
+embedding-service:
+  base-url: ${EMBEDDING_SERVICE_URL:http://embedding-service:8000}

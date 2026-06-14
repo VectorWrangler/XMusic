@@ -634,6 +634,43 @@ CREATE TRIGGER trigger_update_user_recent_play
     EXECUTE FUNCTION update_user_recent_play();
 
 
+-- ==================== 向量存储表 ====================
+
+-- 启用 pgvector 扩展（幂等）
+CREATE EXTENSION IF NOT EXISTS vector;
+
+-- 歌曲特征向量表
+CREATE TABLE IF NOT EXISTS song_embedding
+(
+    "id"          BIGSERIAL PRIMARY KEY,
+    "song_id"     BIGINT       NOT NULL UNIQUE,
+    "embedding"   VECTOR(65),
+    "model"       VARCHAR(50)   DEFAULT 'librosa_mfcc_chroma_bpm',
+    "version"     INTEGER       DEFAULT 1,
+    "create_time" TIMESTAMP     DEFAULT CURRENT_TIMESTAMP,
+    "update_time" TIMESTAMP     DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "fk_embedding_song_id" FOREIGN KEY ("song_id") REFERENCES "song" ("id") ON DELETE CASCADE
+);
+
+COMMENT ON TABLE "song_embedding" IS '歌曲特征向量表（用于相似度推荐）';
+COMMENT ON COLUMN "song_embedding"."id" IS '主键ID';
+COMMENT ON COLUMN "song_embedding"."song_id" IS '歌曲ID';
+COMMENT ON COLUMN "song_embedding"."embedding" IS '特征向量（65维，基于Librosa提取）';
+COMMENT ON COLUMN "song_embedding"."model" IS '生成向量的模型/算法名称';
+COMMENT ON COLUMN "song_embedding"."version" IS '向量版本号，用于算法升级时重新生成';
+COMMENT ON COLUMN "song_embedding"."create_time" IS '创建时间';
+COMMENT ON COLUMN "song_embedding"."update_time" IS '更新时间';
+
+CREATE INDEX IF NOT EXISTS idx_song_embedding_vector
+    ON song_embedding
+    USING hnsw (embedding vector_cosine_ops);
+
+COMMENT ON INDEX idx_song_embedding_vector IS '特征向量相似度搜索索引（HNSW/余弦距离）';
+
+CREATE INDEX IF NOT EXISTS idx_song_embedding_song_id ON song_embedding (song_id);
+CREATE INDEX IF NOT EXISTS idx_song_embedding_model ON song_embedding (model);
+
 -- ==================== 初始数据 ====================
 
 -- 角色

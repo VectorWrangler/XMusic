@@ -16,6 +16,7 @@ import com.imly.xmusic.server.dto.admin.SongQueryDTO;
 import com.imly.xmusic.server.dto.admin.SongUpdateDTO;
 import com.imly.xmusic.server.entity.*;
 import com.imly.xmusic.server.mapper.*;
+import com.imly.xmusic.server.service.EmbeddingServiceClient;
 import com.imly.xmusic.server.service.ImageService;
 import com.imly.xmusic.server.service.SongService;
 import com.imly.xmusic.server.common.utils.S3Util;
@@ -56,6 +57,8 @@ public class SongServiceImpl extends ServiceImpl<SongMapper, Song> implements So
     private final AlbumMapper albumMapper;
     private final LyricMapper lyricMapper;
     private final ImageService imageService;
+    private final SongEmbeddingMapper songEmbeddingMapper;
+    private final EmbeddingServiceClient embeddingServiceClient;
 
     @Lazy
     @Autowired
@@ -546,6 +549,78 @@ public class SongServiceImpl extends ServiceImpl<SongMapper, Song> implements So
     public void incrementPlayCount(Long id) {
         songMapper.incrementPlayCount(id);
         log.info("增加歌曲播放次数: id={}", id);
+    }
+
+    /**
+     * 获取相似歌曲推荐
+     * <p>
+     * 基于 pgvector 余弦距离，从最相似的 5 首中随机返回 1 首。
+     * 若无向量数据，异步触发向量生成，同时 fallback 到随机推荐。
+     * </p>
+     *
+     * @param id 源歌曲ID
+     * @return 随机选中的相似歌曲 VO
+     */
+    @Override
+    public SongVO getSimilarSong(Long id) {
+        // 1. 校验歌曲存在
+        Song sourceSong = this.getById(id);
+        if (sourceSong == null) {
+            throw new BusinessException(ErrorCode.SONG_NOT_FOUND);
+        }
+
+        // 2. 查询 top 5 相似歌曲 ID（带缓存，通过代理调用以触发 @Cacheable）
+        List<Long> similarIds = self.getSimilarSongIds(id);
+
+        Long pickedId;
+        if (similarIds.isEmpty()) {
+            // 无向量：异步触发生成 + fallback 随机推荐
+            log.info("相似推荐: songId={} 无特征向量，fallback 随机推荐", id);
+            embeddingServiceClient.triggerEmbeddingGeneration(id);
+            pickedId = getRandomSongId(id);
+        } else {
+            // 有向量：从 top 5 中随机选 1 首
+            pickedId = similarIds.get(new Random().nextInt(similarIds.size()));
+            log.info("相似推荐: songId={} → picked={} (candidates={})", id, pickedId, similarIds);
+        }
+
+        // 3. 加载完整歌曲信息
+        Song pickedSong = this.getById(pickedId);
+        if (pickedSong == null) {
+            throw new BusinessException(ErrorCode.SONG_NOT_FOUND);
+        }
+
+        List<SongVO> voList = convertAndFill(List.of(pickedSong));
+        return voList.getFirst();
+    }
+
+    /**
+     * 随机获取一首歌曲 ID（排除自身）。
+     */
+    private Long getRandomSongId(Long excludeId) {
+        LambdaQueryWrapper<Song> wrapper = new LambdaQueryWrapper<>();
+        wrapper.ne(Song::getId, excludeId)
+               .last("ORDER BY RANDOM() LIMIT 1");
+        Song song = songMapper.selectOne(wrapper);
+        if (song == null) {
+            throw new BusinessException(ErrorCode.SONG_NOT_FOUND);
+        }
+        return song.getId();
+    }
+
+    /**
+     * 查询与指定歌曲最相似的 N 首歌曲 ID（带缓存）。
+     * 无向量时返回空列表而非抛异常，由调用方 fallback。
+     */
+    @Override
+    @Cacheable(value = "similarSongs", key = "#songId", unless = "#result == null")
+    public List<Long> getSimilarSongIds(Long songId) {
+        List<Long> similarIds = songEmbeddingMapper.findSimilarSongIds(songId, 5);
+        if (similarIds == null) {
+            similarIds = Collections.emptyList();
+        }
+        log.debug("相似歌曲查询: songId={} → top5={}", songId, similarIds);
+        return similarIds;
     }
 
     /**

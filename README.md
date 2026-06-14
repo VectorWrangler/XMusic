@@ -10,18 +10,21 @@
 [![Rust](https://img.shields.io/badge/Rust-2021-000000?logo=rust)](https://www.rust-lang.org/)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17-4169E1?logo=postgresql)](https://www.postgresql.org/)
 [![Redis](https://img.shields.io/badge/Redis-7-DC382D?logo=redis)](https://redis.io/)
+[![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python)](https://www.python.org/)
+[![FastAPI](https://img.shields.io/badge/FastAPI-0.1-009688?logo=fastapi)](https://fastapi.tiangolo.com/)
 
 ---
 
 ## 简介
 
-**XMusic** 是一个全栈音乐播放器平台，包含三个子项目：
+**XMusic** 是一个全栈音乐播放器平台，包含四个子项目：
 
 | 模块 | 说明 | 技术栈 |
 |------|------|--------|
 | **Tauri-PC** | 桌面音乐播放器客户端 | Tauri v2 + Vue 3 + TypeScript + Rust |
 | **Admin-Web** | Web 管理后台 | Vue 3 + Vite + Naive UI + UnoCSS |
 | **Backend** | REST API 服务端 | Spring Boot 4 + Kotlin/Java + PostgreSQL + Redis |
+| **Embedding Service** | 音频特征向量微服务 | Python 3.12 + FastAPI + librosa + pgvector |
 
 ### 核心亮点
 
@@ -33,6 +36,7 @@
 - 🔐 **完整用户体系** — JWT 双令牌认证、邮箱验证码注册、角色权限管理
 - 📋 **歌单 & 收藏** — 创建/分享歌单、喜欢歌曲、最近播放、播放历史
 - 🔍 **多维度搜索** — 在线 API 搜索 + 本地 Fuse.js 模糊搜索
+- 🎯 **相似歌曲推荐** — 基于 pgvector 音频特征向量余弦相似度，智能推荐听感相似的歌曲
 - 🛡 **安全防护** — 限流、登录锁定、全局异常处理、统一响应格式
 
 ---
@@ -84,6 +88,17 @@ XMusic/
 │   │   └── converter/         #     MapStruct 对象转换器
 │   ├── init.sql               #   数据库初始化脚本（含触发器/存储过程）
 │   └── pom.xml
+│
+├── Embedding-Service/         # 音频特征向量微服务 (Python + FastAPI)
+│   ├── app/
+│   │   ├── main.py            #     FastAPI 应用入口
+│   │   ├── api/routes/        #     REST 端点 (health / embedding)
+│   │   ├── core/config.py     #     环境变量配置
+│   │   ├── models/schemas.py  #     Pydantic 模型
+│   │   └── services/          #     服务层 (db / s3 / audio / worker)
+│   ├── scripts/               #     CLI 工具 (批量向量生成)
+│   ├── Dockerfile
+│   └── pyproject.toml
 │
 ├── pom.xml                    # Maven 父 POM（聚合 Backend 模块）
 └── README.md
@@ -225,6 +240,7 @@ docker compose logs -f backend
 | Redis | `localhost:6379` | 缓存 |
 | RustFS API | `http://localhost:9000` | S3 兼容对象存储 |
 | RustFS Console | `http://localhost:9001` | RustFS 管理控制台 |
+| Embedding Service | `http://localhost:8000` | 音频特征向量生成 (`/health`) |
 
 **首次启动后需要配置 RustFS**：进入控制台 `http://localhost:9001`，用管理员账号（`admin` / `123456`）登录，创建一对 Access Key（`xmusic` / `xmusic_123`），然后更新 `.env.docker` 中的 `S3_ACCESS_KEY` 和 `S3_SECRET_KEY` 并重启 Backend：
 
@@ -309,6 +325,18 @@ Tauri-PC 的 Vite dev server 已配置 `/api` 代理到 `http://localhost:8080`�
 - 安全防护（限流注解、登录锁定、全局异常处理）
 
 详见 [Backend/README.md](Backend/README.md)
+
+### Embedding Service — 音频特征向量微服务
+
+为相似歌曲推荐提供音频特征向量生成能力，Backend 在向量缺失时异步触发，同时 fallback 到随机推荐保证用户体验。
+
+**主要功能：**
+- `POST /api/embedding/generate` — 按歌曲 ID 生成 65 维音频特征向量（librosa MFCC+Chroma+BPM）
+- `GET /health` — 健康检查
+- CLI 批量模式 — `scripts/batch_embed.py` 可为全库歌曲生成向量
+- 向量写入 pgvector 的 `song_embedding` 表，供 Backend 余弦相似度查询
+
+详见 [Embedding-Service/README.md](Embedding-Service/README.md)
 
 ---
 
@@ -416,6 +444,12 @@ cd Backend
 ./mvnw clean compile            # 编译
 ./mvnw clean package -DskipTests # 打包
 ./mvnw test                     # 运行测试
+
+# === Embedding Service ===
+cd Embedding-Service
+uv sync                          # 安装依赖
+uv run uvicorn app.main:app --reload  # 启动开发服务器
+uv run python scripts/batch_embed.py --dry-run  # 查看缺少向量的歌曲
 ```
 
 ---

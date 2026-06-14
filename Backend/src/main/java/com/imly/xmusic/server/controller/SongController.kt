@@ -39,4 +39,13 @@ class SongController(
     fun getSongLyric(@Parameter(description = "歌曲ID") @PathVariable id: Long): Result<SongLyricVO> {
         return Result.success(songService.getLyric(id))
     }
+
+    @GetMapping("/{id}/similar")
+    @Operation(
+        summary = "获取相似歌曲推荐",
+        description = "基于音频特征向量（pgvector 余弦距离），从最相似的 5 首歌曲中随机返回 1 首"
+    )
+    fun getSimilarSong(@Parameter(description = "歌曲ID") @PathVariable id: Long): Result<SongVO> {
+        return Result.success(songService.getSimilarSong(id))
+    }
 }

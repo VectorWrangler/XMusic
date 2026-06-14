@@ -116,4 +116,23 @@ public interface SongService extends IService<Song> {
      * @return 艺人简单VO列表
      */
     List<ArtistSimpleVO> getArtistsBySongId(Long songId);
+
+    /**
+     * 获取相似歌曲推荐
+     * <p>
+     * 基于 pgvector 余弦距离，从最相似的 5 首中随机返回 1 首。
+     * </p>
+     *
+     * @param id 源歌曲ID
+     * @return 随机选中的相似歌曲 VO
+     */
+    SongVO getSimilarSong(Long id);
+
+    /**
+     * 查询与指定歌曲最相似的 N 首歌曲 ID（带缓存）。
+     *
+     * @param songId 源歌曲ID
+     * @return 相似歌曲 ID 列表（按相似度降序）
+     */
+    List<Long> getSimilarSongIds(Long songId);
 }

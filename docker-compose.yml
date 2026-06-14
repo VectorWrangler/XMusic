@@ -72,6 +72,34 @@ services:
     networks:
       - xmusic-net
 
+  # ==================== Embedding Service (Python 微服务) ====================
+  embedding-service:
+    build:
+      context: .
+      dockerfile: Embedding-Service/Dockerfile
+    container_name: xmusic-embedding-service
+    restart: always
+    ports:
+      - "${EMBEDDING_SERVICE_PORT:-8000}:8000"
+    environment:
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_NAME: ${POSTGRES_DB:-xmusic}
+      DB_USERNAME: ${POSTGRES_USER:-xmusic_user}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:-xmusic123}
+      S3_ENDPOINT: http://rustfs:9000
+      S3_REGION: ${S3_REGION:-us-east-1}
+      S3_ACCESS_KEY: ${RUSTFS_ACCESS_KEY:-xmusic}
+      S3_SECRET_KEY: ${RUSTFS_SECRET_KEY:-xmusic_123}
+      S3_BUCKET: ${S3_BUCKET:-xmusic}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rustfs:
+        condition: service_started
+    networks:
+      - xmusic-net
+
   # ==================== Backend (Spring Boot) ====================
   backend:
     build:

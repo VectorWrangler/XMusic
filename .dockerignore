@@ -38,3 +38,9 @@ docs/
 # OS
 .DS_Store
 Thumbs.db
+
+# Python (Embedding-Service)
+**/.venv/
+**/__pycache__/
+**/*.pyc
+Embedding-Service/.temp/
