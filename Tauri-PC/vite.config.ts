@@ -75,6 +75,10 @@ export default defineConfig({
       ignored: ['**/src-tauri/**'],
     },
     proxy: {
+      '/xmusic': {
+        target: 'http://localhost:9001',
+        changeOrigin: true,
+      },
       '/api': {
         target: 'http://localhost:8080',
         changeOrigin: true,

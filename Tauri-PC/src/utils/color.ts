@@ -9,6 +9,7 @@ import {
   themeFromSourceColor,
 } from '@material/material-color-utilities'
 import { argbToRgb, rgbToHex } from '@/utils/helper'
+import { inTauri } from '@/utils/env'
 import { chunk } from 'lodash-es'
 
 /**
@@ -157,10 +158,33 @@ export const getCoverColor = async (coverUrl: string) => {
   if (!coverUrl) return
   const themeStore = useThemeStore()
   const settingStore = useSettingStore()
+
+  let imageSrc: string
+
+  if (inTauri) {
+    // Tauri 环境：通过 Rust HTTP 插件下载图片，创建 blob URL，绕过 webview CORS
+    try {
+      const { fetch } = await import('@tauri-apps/plugin-http')
+      const response = await fetch(coverUrl, {
+        method: 'GET',
+        headers: { 'Accept': 'image/*' },
+      })
+      const blob = await response.blob()
+      imageSrc = URL.createObjectURL(blob)
+    } catch (err) {
+      console.error('[getCoverColor] Tauri fetch 失败:', err)
+      return
+    }
+  } else {
+    // 浏览器开发环境：通过 Vite proxy 同源加载
+    imageSrc = coverUrl.replace('http://localhost:9001', '')
+  }
+
   // 创建图像元素
   const image = new Image()
-  image.crossOrigin = 'Anonymous'
-  image.src = coverUrl
+  // Tauri 环境使用 blob URL 已是同源，无需 crossOrigin
+  if (!inTauri) image.crossOrigin = 'Anonymous'
+  image.src = imageSrc
   // 图像加载完成
   image.onload = () => {
     // 获取图片数据
@@ -171,7 +195,13 @@ export const getCoverColor = async (coverUrl: string) => {
     }
     // 获取任务栏封面颜色
     sendTaskbarCoverColor()
-    // 移除元素
+    // 释放 blob URL（Tauri 环境）
+    if (inTauri) URL.revokeObjectURL(imageSrc)
+    image.remove()
+  }
+  image.onerror = () => {
+    console.error('[getCoverColor] 封面图片加载失败:', coverUrl)
+    if (inTauri) URL.revokeObjectURL(imageSrc)
     image.remove()
   }
 }

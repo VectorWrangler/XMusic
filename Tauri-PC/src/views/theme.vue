@@ -138,6 +138,7 @@ const clearBackgroundImage = async () => {
         <n-switch
           v-model:value="themeStore.themeFollowCover"
           :disabled="isCustomBackground"
+          @update:value="(val: boolean) => { if (val) getCoverColor(playStore.songCover as string) }"
         />
       </n-card>
       <n-card class="set-item">

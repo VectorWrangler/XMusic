@@ -7,12 +7,13 @@ import {
   useOsTheme,
   zhCN,
 } from 'naive-ui'
-import { useThemeStore } from '@/stores'
-import { setColorSchemes } from '@/utils/color'
+import { usePlayStore, useThemeStore } from '@/stores'
+import { getCoverColor, setColorSchemes } from '@/utils/color'
 import themeColor from '@/assets/themeColor.json'
 import { appEvents, showMessage } from '@/utils/appEvents'
 
 const themeStore = useThemeStore()
+const playStore = usePlayStore()
 
 const osTheme = useOsTheme()
 
@@ -116,7 +117,7 @@ const getThemeMainColor = () => {
     if (!!color) return setColorSchemes(color, 'dark')
   }
   // 封面模式
-  if (themeStore.themeFollowCover && themeStore.songCoverTheme) {
+  if (themeStore.themeFollowCover && themeStore.songCoverTheme?.main) {
     const coverColor = themeStore.songCoverTheme
     if (!coverColor) return {}
     return setColorSchemes(coverColor, themeType)
@@ -273,7 +274,6 @@ const changeGlobalTheme = () => {
         ...specificStyles,
       }
     }
-    showMessage('info', '成功切换')
   } catch (error) {
     themeOverrides.value = {}
     console.error('切换主题色出现错误：', error)
@@ -304,6 +304,16 @@ watch(
     theme.value,
   ],
   () => changeGlobalTheme(),
+)
+
+// 歌曲切换时重新提取封面颜色
+watch(
+  () => playStore.playSong.id,
+  (newId, oldId) => {
+    if (newId && newId !== oldId && themeStore.themeFollowCover) {
+      getCoverColor(playStore.songCover as string)
+    }
+  },
 )
 
 // 自定义颜色更改
