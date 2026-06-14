@@ -109,6 +109,17 @@ export const generatedRoutes: GeneratedRoute[] = [
         }
       },
       {
+        name: 'manage_song-tag',
+        path: '/manage/song-tag',
+        component: 'view.manage_song-tag',
+        meta: {
+          title: 'manage_song-tag',
+          i18nKey: 'route.manage_song-tag',
+          order: 3,
+          icon: 'carbon:tag'
+        }
+      },
+      {
         name: 'manage_user',
         path: '/manage/user',
         component: 'view.manage_user',

@@ -11,6 +11,7 @@ import {getCacheData} from '@/utils/cache'
 import {fetchUserPlaylists} from '@/service/api/playlist'
 import {fetchTopArtists} from '@/service/api/artist'
 import {fetchNewAlbums} from '@/service/api/album'
+import {fetchHomeRecommend} from '@/service/api/home'
 import type {ArtistType, CoverType} from '@/typings/main'
 
 interface RecItemTypeBase {
@@ -33,6 +34,7 @@ interface RecDataType {
   artist: RecItemArtist
   video: RecItemCover
   album: RecItemCover
+  systemPlaylist: RecItemCover
 }
 
 const router = useRouter()
@@ -84,10 +86,15 @@ const recData = ref<RecDataType>({
     type: 'album',
     path: '/discover/new',
   },
+  systemPlaylist: {
+    name: '系统推荐',
+    list: [] as CoverType[],
+    type: 'playlist',
+  },
 })
 
 const sortedRecData = computed(() => {
-  return settingStore.homePageSections
+  const sections = settingStore.homePageSections
       .filter((section) => section.visible)
       .sort((a, b) => a.order - b.order)
       .map((section) => {
@@ -95,6 +102,13 @@ const sortedRecData = computed(() => {
         return recData.value[key]
       })
       .filter((item) => item)
+
+  // 系统推荐歌单有数据时插入到最前面
+  if (recData.value.systemPlaylist.list.length > 0) {
+    sections.unshift(recData.value.systemPlaylist)
+  }
+
+  return sections
 })
 
 /**
@@ -167,6 +181,18 @@ const getAllRecData = async () => {
       )
     } catch (error) {
       console.error('Error getting new albums:', error)
+    }
+
+    // 系统推荐歌单（精选/流行/民谣/电音/国风）
+    try {
+      const homeRes = await fetchHomeRecommend()
+      const systemPlaylist = (homeRes as any)?.data?.systemPlaylist ?? (homeRes as any)?.systemPlaylist
+      if (systemPlaylist?.list) {
+        recData.value.systemPlaylist.name = systemPlaylist.name || '系统推荐'
+        recData.value.systemPlaylist.list = formatCoverList(systemPlaylist.list)
+      }
+    } catch (error) {
+      console.error('Error getting system playlists:', error)
     }
   } catch (error) {
     window.$message.error('个性化推荐获取出错')

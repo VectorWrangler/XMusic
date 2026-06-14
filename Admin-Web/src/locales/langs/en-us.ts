@@ -234,7 +234,8 @@ const local: App.I18n.Schema = {
     song: 'Song Management',
     artist: 'Artist Management',
     manage_user: 'User Management',
-    manage_role: 'Role Management'
+    manage_role: 'Role Management',
+    'manage_song-tag': 'Song Tag'
   },
   page: {
     login: {
@@ -345,6 +346,19 @@ const local: App.I18n.Schema = {
         title: 'Role Management',
         roleName: 'Role Name',
         roleCode: 'Role Code'
+      },
+      'song-tag': {
+        title: 'Song Tags',
+        tag: 'Tag',
+        styleName: 'Name',
+        description: 'Description',
+        styleLimit: 'Song Limit',
+        enabled: 'Enabled',
+        seedSongs: 'Seed Songs',
+        addStyle: 'Add Tag',
+        editStyle: 'Edit Tag',
+        manageSeeds: 'Manage Seeds',
+        selectSeeds: 'Select Seeds'
       }
     },
     artist: {

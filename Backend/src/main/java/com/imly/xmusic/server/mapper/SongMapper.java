@@ -11,6 +11,8 @@ import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
 import org.apache.ibatis.annotations.Update;
 
+import java.util.List;
+
 @Mapper
 public interface SongMapper extends BaseMapper<Song> {
 
@@ -24,4 +26,13 @@ public interface SongMapper extends BaseMapper<Song> {
      * 多维搜索：按曲名、歌手名、专辑名模糊匹配
      */
     IPage<Song> searchByKeyword(Page<Song> page, @Param("keyword") String keyword);
+
+    /**
+     * 随机选取指定数量的歌曲 ID（排除指定 ID 列表）
+     *
+     * @param excludeIds 需要排除的歌曲 ID 列表
+     * @param limit      返回数量上限
+     * @return 随机歌曲 ID 列表
+     */
+    List<Long> selectRandomSongIds(@Param("excludeIds") List<Long> excludeIds, @Param("limit") int limit);
 }

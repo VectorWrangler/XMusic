@@ -24,6 +24,7 @@ export interface HomeRecommendData {
   playlist?: HomePlaylistSection
   artist?: HomeArtistSection
   album?: HomeAlbumSection
+  systemPlaylist?: HomePlaylistSection
 }
 
 /**

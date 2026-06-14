@@ -273,6 +273,7 @@ CREATE TABLE IF NOT EXISTS "playlist"
     "description" TEXT,
     "song_count"  INTEGER               DEFAULT 0,
     "play_count"  INTEGER               DEFAULT 0,
+    "tag"         VARCHAR(30)            DEFAULT NULL,
     "create_time" TIMESTAMP             DEFAULT CURRENT_TIMESTAMP,
     "update_time" TIMESTAMP             DEFAULT CURRENT_TIMESTAMP,
 
@@ -280,7 +281,7 @@ CREATE TABLE IF NOT EXISTS "playlist"
     CONSTRAINT "fk_playlist_user_id" FOREIGN KEY ("user_id") REFERENCES "user" ("id") ON DELETE CASCADE,
 
     -- 检查约束
-    CONSTRAINT "ck_playlist_type" CHECK ("type" IN ('NORMAL', 'FAVORITE')),
+    CONSTRAINT "ck_playlist_type" CHECK ("type" IN ('NORMAL', 'FAVORITE', 'RECENT', 'SYSTEM')),
     CONSTRAINT "ck_playlist_privacy" CHECK ("privacy" IN (0, 1, 2))
 );
 
@@ -295,6 +296,7 @@ COMMENT ON COLUMN "playlist"."type" IS '歌单类型: NORMAL(普通)/FAVORITE(�
 COMMENT ON COLUMN "playlist"."privacy" IS '隐私设置: 0-公开, 1-仅自己可见, 2-仅粉丝可见';
 COMMENT ON COLUMN "playlist"."cover_url" IS '歌单封面URL';
 COMMENT ON COLUMN "playlist"."description" IS '歌单描述';
+COMMENT ON COLUMN "playlist"."tag" IS '歌单风格标签：curated(精选)/pop(流行)/folk(民谣)/electronic(电音)/chinese(国风)';
 COMMENT ON COLUMN "playlist"."song_count" IS '歌曲数量（冗余字段）';
 COMMENT ON COLUMN "playlist"."play_count" IS '歌单播放次数';
 COMMENT ON COLUMN "playlist"."create_time" IS '创建时间';
@@ -317,6 +319,11 @@ CREATE INDEX "idx_playlist_type_privacy" ON "playlist" ("type", "privacy");
 CREATE UNIQUE INDEX "uk_user_favorite_playlist"
     ON "playlist" ("user_id")
     WHERE "type" = 'FAVORITE';
+
+-- 唯一约束：每个风格标签只能有一个 SYSTEM 歌单
+CREATE UNIQUE INDEX "uk_system_playlist_tag"
+    ON "playlist" ("tag")
+    WHERE "type" = 'SYSTEM';
 
 
 -- 8. 歌单歌曲关联表
@@ -693,3 +700,52 @@ ON CONFLICT DO NOTHING;
 INSERT INTO "user_profile" ("id", "user_id", "birthday", "school", "province", "city", "district", "signature", "gender", "phone", "hobby", "create_time", "update_time")
 VALUES (1, 1, NULL, NULL, NULL, NULL, NULL, '系统管理员', 0, NULL, NULL, NOW(), NOW())
 ON CONFLICT DO NOTHING;
+
+-- ==================== 歌曲标签相关 ====================
+
+-- 歌曲标签表
+CREATE TABLE IF NOT EXISTS "tag" (
+    "id"            BIGSERIAL PRIMARY KEY,
+    "tag"           VARCHAR(30)  NOT NULL UNIQUE,
+    "name"          VARCHAR(50)  NOT NULL,
+    "description"   VARCHAR(500) DEFAULT '',
+    "song_limit"    INTEGER      NOT NULL DEFAULT 50,
+    "enabled"       BOOLEAN      NOT NULL DEFAULT TRUE,
+    "create_time"   TIMESTAMP    DEFAULT CURRENT_TIMESTAMP,
+    "update_time"   TIMESTAMP    DEFAULT CURRENT_TIMESTAMP
+);
+
+COMMENT ON TABLE "tag" IS '歌曲标签表';
+COMMENT ON COLUMN "tag"."tag" IS '标签标识：curated(精选)/pop(流行)/folk(民谣)/electronic(电音)/chinese(国风)';
+COMMENT ON COLUMN "tag"."name" IS '标签显示名称';
+COMMENT ON COLUMN "tag"."description" IS '描述';
+COMMENT ON COLUMN "tag"."song_limit" IS '歌曲数量上限';
+COMMENT ON COLUMN "tag"."enabled" IS '是否启用';
+
+-- 标签种子歌曲表（用于生成系统歌单）
+CREATE TABLE IF NOT EXISTS "tag_playlist_seed" (
+    "id"            BIGSERIAL PRIMARY KEY,
+    "tag_id"        BIGINT       NOT NULL,
+    "song_id"       BIGINT       NOT NULL,
+    "sort_order"    INTEGER      NOT NULL DEFAULT 0,
+    "create_time"   TIMESTAMP    DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "fk_tag_playlist_seed_tag_id" FOREIGN KEY ("tag_id") REFERENCES "tag" ("id") ON DELETE CASCADE,
+    CONSTRAINT "fk_tag_playlist_seed_song_id" FOREIGN KEY ("song_id") REFERENCES "song" ("id") ON DELETE CASCADE,
+    CONSTRAINT "uk_tag_playlist_seed_song" UNIQUE ("tag_id", "song_id")
+);
+
+COMMENT ON TABLE "tag_playlist_seed" IS '标签歌单种子歌曲表（用于生成系统歌单）';
+COMMENT ON COLUMN "tag_playlist_seed"."tag_id" IS '关联标签ID';
+COMMENT ON COLUMN "tag_playlist_seed"."song_id" IS '种子歌曲ID';
+COMMENT ON COLUMN "tag_playlist_seed"."sort_order" IS '排序序号';
+
+-- 插入默认标签数据
+INSERT INTO "tag" ("tag", "name", "description", "song_limit", "enabled")
+VALUES
+    ('curated', '精选', '每日精选好音乐', 50, TRUE),
+    ('pop', '流行', '热门流行歌曲', 50, TRUE),
+    ('folk', '民谣', '温暖民谣之声', 50, TRUE),
+    ('electronic', '电音', '电子音乐精选', 50, TRUE),
+    ('chinese', '国风', '国风音乐精选', 50, TRUE)
+ON CONFLICT ("tag") DO NOTHING;

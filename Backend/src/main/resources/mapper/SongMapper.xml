@@ -14,4 +14,22 @@
         ORDER BY s.create_time DESC
     </select>
 
+    <!--
+        随机选取指定数量的歌曲 ID（排除指定 ID 列表）
+        用于系统歌单向量查询不足时的 fallback 补充
+    -->
+    <select id="selectRandomSongIds" resultType="java.lang.Long">
+        SELECT s.id
+        FROM song s
+        WHERE 1=1
+        <if test="excludeIds != null and excludeIds.size() > 0">
+            AND s.id NOT IN
+            <foreach item="id" collection="excludeIds" open="(" separator="," close=")">
+                #{id}
+            </foreach>
+        </if>
+        ORDER BY RANDOM()
+        LIMIT #{limit}
+    </select>
+
 </mapper>

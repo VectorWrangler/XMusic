@@ -172,6 +172,7 @@ const routeMap: RouteMap = {
   "login": "/login/:module(pwd-login|code-login|register|reset-pwd|bind-wechat)?",
   "manage": "/manage",
   "manage_role": "/manage/role",
+  "manage_song-tag": "/manage/song-tag",
   "manage_user": "/manage/user",
   "song": "/song"
 };

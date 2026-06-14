@@ -23,6 +23,7 @@ export const views: Record<LastLevelRouteKey, RouteComponent | (() => Promise<Ro
   artist: () => import("@/views/artist/index.vue"),
   home: () => import("@/views/home/index.vue"),
   manage_role: () => import("@/views/manage/role/index.vue"),
+  "manage_song-tag": () => import("@/views/manage/song-tag/index.vue"),
   manage_user: () => import("@/views/manage/user/index.vue"),
   song: () => import("@/views/song/index.vue"),
 };

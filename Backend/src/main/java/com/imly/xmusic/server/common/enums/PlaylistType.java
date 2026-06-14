@@ -25,7 +25,12 @@ public enum PlaylistType {
     /**
      * 最近播放
      */
-    RECENT("RECENT", "最近播放");
+    RECENT("RECENT", "最近播放"),
+
+    /**
+     * 系统歌单（自动生成）
+     */
+    SYSTEM("SYSTEM", "系统歌单");
 
     @EnumValue  // MyBatis Plus 存储到数据库的值
     @JsonValue  // JSON 序列化时的值

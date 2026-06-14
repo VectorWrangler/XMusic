@@ -51,6 +51,11 @@ public class Playlist implements Serializable {
     private PlaylistType type;
 
     /**
+     * 系统歌单风格标签：curated(精选)/pop(流行)/folk(民谣)/electronic(电音)/chinese(国风)
+     */
+    private String tag;
+
+    /**
      * 歌单封面URL(原图)
      */
     private String coverUrl;

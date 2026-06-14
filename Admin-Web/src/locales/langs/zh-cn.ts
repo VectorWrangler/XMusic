@@ -230,7 +230,8 @@ const local: App.I18n.Schema = {
     song: '歌曲管理',
     artist: '艺人管理',
     manage_user: '用户管理',
-    manage_role: '角色管理'
+    manage_role: '角色管理',
+    'manage_song-tag': '歌曲标签'
   },
   page: {
     login: {
@@ -341,6 +342,19 @@ const local: App.I18n.Schema = {
         title: '角色管理',
         roleName: '角色名称',
         roleCode: '角色编码'
+      },
+      'song-tag': {
+        title: '歌曲标签',
+        tag: '标签标识',
+        styleName: '标签名称',
+        description: '描述',
+        styleLimit: '歌曲数量',
+        enabled: '启用',
+        seedSongs: '种子歌曲',
+        addStyle: '新增标签',
+        editStyle: '编辑标签',
+        manageSeeds: '管理种子歌曲',
+        selectSeeds: '选择种子歌曲'
       }
     },
     artist: {

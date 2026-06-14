@@ -15,4 +15,25 @@
         LIMIT #{limit}
     </select>
 
+    <!--
+        批量相似度查询：以一组种子歌曲为中心，返回最相似的 N 首歌曲（去重、排除种子自身）
+        对每个种子查找相似歌曲，取与任一种子距离最小值，按距离升序取 top-N
+    -->
+    <select id="findSimilarSongIdsBatch" resultType="java.lang.Long">
+        SELECT se2.song_id
+        FROM song_embedding se
+        JOIN song_embedding se2 ON se2.song_id != se.song_id
+        WHERE se.song_id IN
+        <foreach item="seedId" collection="seedIds" open="(" separator="," close=")">
+            #{seedId}
+        </foreach>
+        AND se2.song_id NOT IN
+        <foreach item="seedId" collection="seedIds" open="(" separator="," close=")">
+            #{seedId}
+        </foreach>
+        GROUP BY se2.song_id
+        ORDER BY MIN(se.embedding &lt;=&gt; se2.embedding)
+        LIMIT #{limit}
+    </select>
+
 </mapper>

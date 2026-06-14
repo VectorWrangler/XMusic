@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.imly.xmusic.server.mapper.TagPlaylistSeedMapper">
+    <select id="findSongIdsByTagId" resultType="java.lang.Long">
+        SELECT ts.song_id FROM tag_playlist_seed ts WHERE ts.tag_id = #{tagId} ORDER BY ts.sort_order ASC, ts.id ASC
+    </select>
+</mapper>

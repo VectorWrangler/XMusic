@@ -26,6 +26,7 @@ declare module "@elegant-router/types" {
     "login": "/login/:module(pwd-login|code-login|register|reset-pwd|bind-wechat)?";
     "manage": "/manage";
     "manage_role": "/manage/role";
+    "manage_song-tag": "/manage/song-tag";
     "manage_user": "/manage/user";
     "song": "/song";
   };
@@ -92,6 +93,7 @@ declare module "@elegant-router/types" {
     | "artist"
     | "home"
     | "manage_role"
+    | "manage_song-tag"
     | "manage_user"
     | "song"
   >;

@@ -39,5 +39,8 @@ data class HomeRecommendVO(
     var artist: HomeArtistSection? = null,
 
     @field:Schema(description = "新碟上架")
-    var album: HomeAlbumSection? = null
+    var album: HomeAlbumSection? = null,
+
+    @field:Schema(description = "系统推荐歌单（精选/流行/民谣/电音/国风）")
+    var systemPlaylist: HomePlaylistSection? = null
 )

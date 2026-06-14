@@ -61,3 +61,12 @@ export function fetchSearchAlbums(name: string, size = 20) {
     params: { name, current: 1, size }
   });
 }
+
+/** 搜索歌曲（用于下拉选择） */
+export function fetchSearchSongs(keyword: string, size = 20) {
+  return request<Api.SongManage.SongList>({
+    url: '/songs',
+    method: 'GET',
+    params: { keyword, current: 1, size }
+  });
+}

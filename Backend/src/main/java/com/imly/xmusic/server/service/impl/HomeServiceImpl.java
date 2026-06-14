@@ -30,6 +30,7 @@ public class HomeServiceImpl implements HomeService {
     private final AlbumService albumService;
     private final SongService songService;
     private final SongMapper songMapper;
+    private final SongTagService songTagService;
 
     @Override
     public HomeRecommendVO getHomeRecommend(Long userId) {
@@ -51,10 +52,18 @@ public class HomeServiceImpl implements HomeService {
         // 新碟上架（最新 6 张）
         List<AlbumVO> newAlbums = albumService.getNewAlbums(6);
 
+        // 系统歌单（精选/流行/民谣/电音/国风）
+        List<PlaylistDetailVO> systemPlaylists = songTagService.getSystemPlaylists();
+        if (systemPlaylists.isEmpty() && !songTagService.isReady()) {
+            log.info("系统歌单尚未生成，异步触发生成...");
+            songTagService.refreshAll();
+        }
+
         HomeRecommendVO vo = new HomeRecommendVO();
         vo.setPlaylist(new HomePlaylistSection(playlistName, playlists));
         vo.setArtist(new HomeArtistSection("歌手推荐", topArtists));
         vo.setAlbum(new HomeAlbumSection("新碟上架", newAlbums));
+        vo.setSystemPlaylist(new HomePlaylistSection("系统推荐", systemPlaylists));
         return vo;
     }
 
