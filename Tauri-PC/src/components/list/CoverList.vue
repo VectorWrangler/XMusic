@@ -122,7 +122,7 @@ import { formatSongsList } from "@/utils/format";
 import { formatTimestamp } from "@/utils/time";
 import { useAudioManager } from "@/service/audio-player/AudioManager";
 import { fetchAlbumDetail } from "@/service/api/album";
-import { fetchPlaylistAllSongs } from "@/service/api/playlist";
+import { fetchPlaylistSongs } from "@/service/api/playlist";
 
 const props = defineProps<{
   data: CoverType[];
@@ -209,9 +209,10 @@ const getListData = async (id: number | string): Promise<SongType[]> => {
       return formatSongsList(tracks);
     }
     case "playlist": {
-      // 在线歌单：仅请求 100 首
-      const result = await fetchPlaylistAllSongs(Number(id), 100);
-      return formatSongsList(result.songs);
+      // 在线歌单：仅请求第一页 100 首
+      const { data, error } = await fetchPlaylistSongs(Number(id), { current: 1, size: 100 });
+      if (error || !data) throw error ?? new Error("获取歌单歌曲失败");
+      return formatSongsList(data.records);
     }
     default:
       return [];

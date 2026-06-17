@@ -21,6 +21,15 @@ const router = createRouter({
       component: () => import('@/views/artist/detail.vue'),
     },
     {
+      path: "/playlist",
+      name: "playlist",
+      beforeEnter: (to, _, next) => {
+        if (!to.query.id) next({path: "/403"});
+        else next();
+      },
+      component: () => import("@/views/list/playlist.vue"),
+    },
+    {
       path: '/like',
       name: 'like',
       component: () => import('@/views/liked.vue'),

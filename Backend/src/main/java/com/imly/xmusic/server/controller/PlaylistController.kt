@@ -3,9 +3,13 @@ package com.imly.xmusic.server.controller
 import com.imly.xmusic.server.common.enums.ErrorCode
 import com.imly.xmusic.server.common.enums.PlaylistType
 import com.imly.xmusic.server.common.exception.BusinessException
+import com.imly.xmusic.server.common.result.PageResult
+import com.imly.xmusic.server.common.result.Result
+import com.imly.xmusic.server.dto.PageDTO
 import com.imly.xmusic.server.dto.playlist.AddSongsToPlaylistDTO
 import com.imly.xmusic.server.dto.playlist.CreatePlaylistDTO
 import com.imly.xmusic.server.service.PlaylistService
+import com.imly.xmusic.server.vo.SongVO
 import com.imly.xmusic.server.vo.playlist.PlaylistDetailVO
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.Parameter
@@ -40,7 +44,7 @@ class PlaylistController(
         return Result.success(Unit)
     }
 
-    @GetMapping
+    @GetMapping("/detail")
     @Operation(summary = "查看歌单详情")
     fun playlistDetail(@RequestParam id: Long): Result<PlaylistDetailVO> {
         return Result.success(
@@ -59,6 +63,18 @@ class PlaylistController(
         return Result.success(Unit)
     }
 
+    @GetMapping("/{id}/songs")
+    @Operation(summary = "获取歌单歌曲（分页）")
+    fun getSongs(@Valid pageDTO: PageDTO, @PathVariable id: Long): Result<PageResult<SongVO?>?> {
+        return Result.success(playlistService.getPlaylistSongs(id, pageDTO))
+    }
+
+    @GetMapping("/{id}/songs/ids")
+    @Operation(summary = "获取用户喜欢的歌曲ID列表")
+    fun getSongIds(@PathVariable id: Long): Result<List<Long>> {
+        return Result.success(playlistService.getIds(id))
+    }
+
     @DeleteMapping("/{id}/songs")
     @Operation(summary = "从歌单移除歌曲")
     fun removeSongsFromPlaylist(
@@ -69,6 +85,8 @@ class PlaylistController(
         playlistService.removeSongsFromPlaylist(id, dto.songIds)
         return Result.success(Unit)
     }
+
+
 
     /**
      * 校验当前用户是歌单所有者或管理员，否则抛出权限异常
