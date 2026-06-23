@@ -1,11 +1,11 @@
-package com.imly.xmusic.server.service;
+package com.imly.xmusic.server.scheduled;
 
 import com.imly.xmusic.server.common.utils.S3Util;
 import com.imly.xmusic.server.mapper.LyricMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;
-import org.springframework.stereotype.Service;
+import org.springframework.stereotype.Component;
 import software.amazon.awssdk.services.s3.model.S3Object;
 
 import java.util.List;
@@ -18,9 +18,9 @@ import java.util.stream.Collectors;
  * 每天凌晨 3 点扫描 S3 lyrics/ 目录，删除在 lyric 表中没有对应记录的文件。
  */
 @Slf4j
-@Service
+@Component
 @RequiredArgsConstructor
-public class LyricCleanupService {
+public class LyricCleanupScheduledTask {
 
     private final S3Util s3Util;
     private final LyricMapper lyricMapper;

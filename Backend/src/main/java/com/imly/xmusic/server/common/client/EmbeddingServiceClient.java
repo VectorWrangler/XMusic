@@ -1,4 +1,4 @@
-package com.imly.xmusic.server.service;
+package com.imly.xmusic.server.common.client;
 
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -6,6 +6,8 @@ import org.springframework.http.MediaType;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
+
+import org.springframework.core.ParameterizedTypeReference;
 
 import java.util.Map;
 
@@ -44,7 +46,7 @@ public class EmbeddingServiceClient {
                     .contentType(MediaType.APPLICATION_JSON)
                     .body(Map.of("song_id", songId))
                     .retrieve()
-                    .body(Map.class);
+                    .body(new ParameterizedTypeReference<>() { });
 
             if (response != null) {
                 log.info("Embedding generation triggered: songId={}, status={}, message={}",

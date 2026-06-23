@@ -16,7 +16,7 @@ import com.imly.xmusic.server.dto.admin.SongQueryDTO;
 import com.imly.xmusic.server.dto.admin.SongUpdateDTO;
 import com.imly.xmusic.server.entity.*;
 import com.imly.xmusic.server.mapper.*;
-import com.imly.xmusic.server.service.EmbeddingServiceClient;
+import com.imly.xmusic.server.common.client.EmbeddingServiceClient;
 import com.imly.xmusic.server.service.ImageService;
 import com.imly.xmusic.server.service.SongService;
 import com.imly.xmusic.server.common.utils.S3Util;
