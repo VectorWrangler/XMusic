@@ -115,6 +115,17 @@ onMounted(() => {
           :focusable="false"
           quaternary
           circle
+          @click="router.push('chat')"
+        >
+          <template #icon>
+            <SvgIcon name="AI" :size="20" />
+          </template>
+        </n-button>
+        <n-button
+          data-tauri-no-drag-region
+          :focusable="false"
+          quaternary
+          circle
           @click="router.push('theme')"
         >
           <template #icon>

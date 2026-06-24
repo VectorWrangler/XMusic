@@ -15,12 +15,7 @@ const settingStore = useSettingStore()
 const {initDesktopLyricEvents} = useDesktopLyricEvents()
 const playStore = usePlayStore()
 const router = useRouter()
-function openChat() {
-  router.push({ name: 'chat' })
-}
-
 const blobURLManager = useBlobURLManager()
-
 const contentRef = ref<HTMLElement | null>(null)
 
 // 主内容高度
@@ -162,19 +157,6 @@ onMounted(() => {
             <n-back-top :right="40" :bottom="uiStore.showPlayBar && playStore.isHasPlayer ? 200 : 120">
               <SvgIcon :size="22" name="Up"/>
             </n-back-top>
-            <!--音乐助手浮动按钮-->
-            <Teleport to="body">
-              <div
-                class="chat-float-btn"
-                :style="{
-                  bottom: `${(uiStore.showPlayBar && playStore.isHasPlayer ? 200 : 120) + 60}px`,
-                }"
-              >
-                <n-float-button @click="openChat">
-                  <SvgIcon name="Message" :size="24" />
-                </n-float-button>
-              </div>
-            </Teleport>
           </n-layout>
         </n-layout>
       </n-layout>
