@@ -10,5 +10,10 @@ export const useLocalStore = defineStore(SetupStoreId.Local, () => {
     localSongs.value = cloneDeep(songs)
   }
 
-  return { localSongs, updateLocalSong }
+  /** 检查给定 ID 是否为本地歌单（暂未实现本地歌单功能，始终返回 false） */
+  function isLocalPlaylist(_id: number): boolean {
+    return false
+  }
+
+  return { localSongs, updateLocalSong, isLocalPlaylist }
 })
