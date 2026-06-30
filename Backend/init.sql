@@ -57,6 +57,13 @@ COMMENT ON COLUMN "role"."name" IS '角色名称';
 COMMENT ON COLUMN "role"."create_time" IS '创建时间';
 COMMENT ON COLUMN "role"."update_time" IS '更新时间';
 
+-- 初始化默认角色
+INSERT INTO "role" ("code", "name", "create_time", "update_time")
+VALUES
+    ('user', '普通用户', NOW(), NOW()),
+    ('admin', '管理员', NOW(), NOW())
+ON CONFLICT ("code") DO NOTHING;
+
 -- 3. 用户-角色关联表
 CREATE TABLE IF NOT EXISTS "user_role"
 (
