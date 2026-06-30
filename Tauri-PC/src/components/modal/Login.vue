@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { ref, reactive, onBeforeUnmount } from 'vue'
+import { ref, reactive, onBeforeUnmount, onMounted } from 'vue'
 import type { FormInst, FormRules } from 'naive-ui'
 import { NTabs, NTabPane, NForm, NFormItem, NInput, NInputOtp, NButton } from 'naive-ui'
 import { fetchSendCode } from '@/service/api/auth'
-import { useAuthStore } from '@/stores'
+import { useAuthStore, useDataStore } from '@/stores'
 import { appEvents, showMessage, showLoadingBar } from '@/utils/appEvents'
 
 const emit = defineEmits<{
@@ -11,6 +11,7 @@ const emit = defineEmits<{
 }>()
 
 const authStore = useAuthStore()
+const dataStore = useDataStore()
 
 // 登录类型切换（与 n-tabs 的 value 绑定）
 const loginType = ref<'password' | 'code'>('password')
@@ -116,6 +117,7 @@ const handlePwdLogin = async () => {
     if (valid) {
       const success = await authStore.login(pwdLoginModel.identifier, pwdLoginModel.password, '')
       if (success) {
+        dataStore.saveLastUsername(pwdLoginModel.identifier)
         emit('login-success')
       } else {
         showLoadingBar('error')
@@ -145,6 +147,7 @@ const handleCodeLogin = async () => {
       const code = codeLoginModel.code.join('')
       const success = await authStore.login(codeLoginModel.identifier, '', code)
       if (success) {
+        dataStore.saveLastUsername(codeLoginModel.identifier)
         emit('login-success')
       } else {
         showLoadingBar('error')
@@ -160,6 +163,15 @@ const handleCodeLogin = async () => {
     codeLoginLoading.value = false
   }
 }
+
+// 初始化：自动填充上一次登录的用户名
+onMounted(() => {
+  const lastUsername = dataStore.loadLastUsername()
+  if (lastUsername) {
+    pwdLoginModel.identifier = lastUsername
+    codeLoginModel.identifier = lastUsername
+  }
+})
 
 // 清理定时器
 onBeforeUnmount(() => {

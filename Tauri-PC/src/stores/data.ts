@@ -93,6 +93,9 @@ export const useDataStore = defineStore(
     // 用户创建的歌单（菜单用）
     const userCreatedPlaylists = ref<CoverType[]>([])
 
+    // 上一次登录的用户名
+    const lastUsername = ref('')
+
     // 歌单封面版本号（递增以强制刷新浏览器缓存）
     const coverVersion = ref(0)
     function bumpCoverVersion() {
@@ -382,6 +385,16 @@ export const useDataStore = defineStore(
       await musicDB.removeItem('historyList')
     }
 
+    /** 保存上一次登录的用户名 */
+    function saveLastUsername(username: string) {
+      lastUsername.value = username
+    }
+
+    /** 加载上一次登录的用户名 */
+    function loadLastUsername(): string {
+      return lastUsername.value
+    }
+
     /** 清除所有用户数据（退出登录时调用） */
     async function clearUserData() {
       likeSongsList.value = {
@@ -397,6 +410,7 @@ export const useDataStore = defineStore(
       personalFM.value = { playIndex: 0, list: [] }
       dailySongsData.value = { timestamp: null, list: [] }
       historyList.value = []
+      // 注意：不清理 lastUsername，退出登录后仍保留以便下次自动填充
 
       await Promise.all([
         musicDB.removeItem('likeSongsList'),
@@ -435,6 +449,7 @@ export const useDataStore = defineStore(
       historyList,
       coverVersion,
       likeDataLoading,
+      lastUsername,
       // getters
       personalFMSong,
       isLikeSong,
@@ -449,6 +464,8 @@ export const useDataStore = defineStore(
       loadUserCreatedPlaylists,
       addCreatedPlaylist,
       removeCreatedPlaylist,
+      saveLastUsername,
+      loadLastUsername,
       clearUserData,
       bumpCoverVersion,
       getCoverUrl,
@@ -463,7 +480,7 @@ export const useDataStore = defineStore(
   {
     persist: {
       storage: localStorage,
-      pick: ['searchHistory','userLikeData', 'likeSongsList'],
+      pick: ['searchHistory','userLikeData', 'likeSongsList', 'lastUsername'],
     },
   },
 )
